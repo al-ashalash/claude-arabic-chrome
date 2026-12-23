@@ -123,8 +123,8 @@ function check(name, expect, got) {
 }
 function $(id) { return document.getElementById(id); }
 var H = document.documentElement, EXT = "../extension/";
-var ENGINE = ["data-cml", "data-cml-rtl", "data-cml-route", "data-cml-body"];
-function setOn(route) { H.setAttribute("data-cml", "on"); H.setAttribute("dir", "rtl"); H.setAttribute("lang", "ar"); H.setAttribute("data-cml-rtl", "v2");
+var ENGINE = ["data-cml", "data-cml-rtl", "data-cml-flip", "data-cml-route", "data-cml-body"];   // (هـ3) ومعها سمة القلب
+function setOn(route) { H.setAttribute("data-cml", "on"); H.setAttribute("dir", "rtl"); H.setAttribute("data-cml-flip", ""); H.setAttribute("lang", "ar"); H.setAttribute("data-cml-rtl", "v2");
   if (route) H.setAttribute("data-cml-route", route); else H.removeAttribute("data-cml-route"); }
 function setOff() { ENGINE.forEach(function (a) { H.removeAttribute(a); }); H.removeAttribute("dir"); H.setAttribute("lang", "en"); }
 function sheetsOf() { return ["s-base", "s-rtl", "s-point"].map(function (id) { return $(id).sheet; }); }
@@ -194,7 +194,7 @@ function tocAt(w) {
     f.onload = function () {
       var d = f.contentDocument, h = d.documentElement, p = d.getElementById("td"), out = [];
       out.push(getComputedStyle(p).animationName);
-      h.setAttribute("data-cml", "on"); h.setAttribute("dir", "rtl"); h.setAttribute("data-cml-rtl", "v2"); h.setAttribute("data-cml-route", "full");
+      h.setAttribute("data-cml", "on"); h.setAttribute("dir", "rtl"); h.setAttribute("data-cml-flip", ""); h.setAttribute("data-cml-rtl", "v2"); h.setAttribute("data-cml-route", "full");
       out.push(getComputedStyle(p).animationName);
       d.getElementById("tdRoot").classList.add("TocDrawer-module-scss-module__Zq5iJ__closing");
       out.push(getComputedStyle(p).animationName);
@@ -275,7 +275,7 @@ function tocAt(w) {
   setOn("full");
   check("وفي المسار الكامل المتن RTL", "rtl", getComputedStyle($("main-content")).direction);
   // والاتجاه مطفأٌ (data-cml="on" بلا dir="rtl"): لا قاعدة نقطية
-  H.removeAttribute("dir"); H.removeAttribute("data-cml-rtl");
+  H.removeAttribute("dir"); H.removeAttribute("data-cml-rtl"); H.removeAttribute("data-cml-flip");   // (هـ3) المحرّك يرفع سمة القلب مع dir
   check("ومع التعريب بلا قلب الاتجاه: لا سهم مقلوب ولا جزيرة ولا إطار مبدَّل", "-|ltr|FilterDrawer-module-scss-module__Zq3eF__panel-out",
         sc("iNext") + "|" + getComputedStyle($("mq")).direction + "|" + anim("fd"));
   setOff();

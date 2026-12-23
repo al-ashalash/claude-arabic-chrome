@@ -53,13 +53,13 @@ function hello() { var r = null; if (HELLO) HELLO({ type: "cml-hello" }, {}, fun
 (async function () {
   await wait(700);
   check("الجدول: الحارس للتطبيق (meta.siteLang)، والنطاق من القاموس المبنيّ", "true/app", CMLConst.domain("app").meta.siteLang + "/" + CLAUDE_L10N.domain);
-  check("★ الموقع بالإنجليزية: الإضافة تعمل (اتجاه ولغة وترجمة)", "rtl|ar|on|محادثة جديدة", snap());
+  check("★ الموقع بالإنجليزية: الإضافة تعمل (اتجاه ولغة وترجمة)", "rtl|ar|on|دردشة جديدة", snap());
   check("جواب النافذة: لا لغةَ أجنبية", "null/true", hello());
   // ★ (ر29-ب، ١٣ جمادى الأولى ١٤٤٨هـ — ملاحظة ر30-أ) الموقع يكتب لغته الإنجليزية بعد كتابتنا وهي عاملة (claude.ai يكتب en-US عند تركيب تطبيقه):
   // تعود lang=ar في الحال والإضافة عاملة، والإنجليزية التي كتبها هي الأصل المستعاد (يمتحنه الإيقاف بعد en-GB أدناه)
   H.setAttribute("lang", "en-US");
   await wait(500);
-  check("★ (ر29-ب) الموقع يكتب الإنجليزية بعد كتابتنا وهي عاملة: تعود lang=ar والإضافة عاملة", "rtl|ar|on|محادثة جديدة|null/true", snap() + "|" + hello());
+  check("★ (ر29-ب) الموقع يكتب الإنجليزية بعد كتابتنا وهي عاملة: تعود lang=ar والإضافة عاملة", "rtl|ar|on|دردشة جديدة|null/true", snap() + "|" + hello());
   // الموقع يكتب لغةً أخرى اختارها المستخدم في حسابه
   H.setAttribute("lang", "xx-YY");
   await wait(500);
@@ -73,14 +73,14 @@ function hello() { var r = null; if (HELLO) HELLO({ type: "cml-hello" }, {}, fun
   // الموقع يعود إلى الإنجليزية
   H.setAttribute("lang", "en-US");
   await wait(600);
-  check("★ عودة الموقع إلى الإنجليزية: تعود الإضافة", "rtl|ar|on|محادثة جديدة", snap());
+  check("★ عودة الموقع إلى الإنجليزية: تعود الإضافة", "rtl|ar|on|دردشة جديدة", snap());
   // عربيةُ الموقع نفسه (إن أتاحها يومًا) تُقدَّم على الإضافة
   H.setAttribute("lang", "ar-SA");
   await wait(500);
   check("★ الموقع بعربيته هو (ar-SA): الإضافة تتنحّى", "-|ar-SA|-|New chat", snap());
   H.setAttribute("lang", "en-US");
   await wait(600);
-  check("ثم تعود بالإنجليزية", "rtl|ar|on|محادثة جديدة", snap());
+  check("ثم تعود بالإنجليزية", "rtl|ar|on|دردشة جديدة", snap());
   // ★ الموقع يعيد رسم الجذر فيمحو سماتنا ويكتب لغةً أجنبية معًا: لا يُثبَّت شيءٌ فوقها (مراقب التثبيت لا يسبق الحارس)
   H.removeAttribute("dir"); H.removeAttribute("data-cml"); H.setAttribute("lang", "xx-YY");
   await wait(600);
@@ -95,7 +95,7 @@ function hello() { var r = null; if (HELLO) HELLO({ type: "cml-hello" }, {}, fun
   MOCK.localStore.cml_enabled = true;
   MOCK.fireChanged({ cml_enabled: { newValue: true } }, "local");
   await wait(500);
-  check("والتشغيل يعيدها", "rtl|ar|on|محادثة جديدة", snap());
+  check("والتشغيل يعيدها", "rtl|ar|on|دردشة جديدة", snap());
   // ★★ (ر24-أ، ٨ جمادى الأولى ١٤٤٨هـ — مراجعة Codex CX-005) الحكم بمصدر الطفرة لا بالمساواة: الموقع يكتب القيمة نفسها التي كتبناها
   // ١) en→(نحن)ar ثم الموقع يكتب ar بـsetAttribute (يتيح عربيته يومًا): تخمد، وتبقى لغته، ودير يعود إلى أصله (لم يكتبه الموقع)
   H.setAttribute("lang", "ar");
@@ -104,14 +104,14 @@ function hello() { var r = null; if (HELLO) HELLO({ type: "cml-hello" }, {}, fun
   check("★ (ر24-أ، CX-005) وجواب النافذة يحمل لغة الموقع ar", "ar/false", hello());
   H.setAttribute("lang", "en-US");
   await wait(600);
-  check("★ (ر24-أ، CX-005) ثم يكتب الموقع الإنجليزية: تعود الإضافة", "rtl|ar|on|محادثة جديدة", snap());
+  check("★ (ر24-أ، CX-005) ثم يكتب الموقع الإنجليزية: تعود الإضافة", "rtl|ar|on|دردشة جديدة", snap());
   // ٢) إعادة رسم الجذر كلّه بعربية الموقع: يمحو سماتنا ويكتب lang=ar وdir=rtl كما نكتبهما — خامدة، وقيمتا الموقع باقيتان (لا يُرجعهما الإطفاء)
   H.removeAttribute("data-cml"); H.removeAttribute("data-cml-rtl"); H.removeAttribute("dir"); H.setAttribute("lang", "ar"); H.setAttribute("dir", "rtl");
   await wait(600);
   check("★ (ر24-أ، CX-005) إعادة رسم الجذر بعربية الموقع (lang=ar وdir=rtl كقيمتينا): خامدة، وlang وdir للموقع باقيتان", "rtl|ar|-|New chat", snap());
   H.removeAttribute("dir"); H.setAttribute("lang", "en-US");
   await wait(600);
-  check("★ (ر24-أ، CX-005) وإعادة رسمه بالإنجليزية: تعود الإضافة", "rtl|ar|on|محادثة جديدة", snap());
+  check("★ (ر24-أ، CX-005) وإعادة رسمه بالإنجليزية: تعود الإضافة", "rtl|ar|on|دردشة جديدة", snap());
   // ٣) كتابتنا وكتابة الموقع متداخلتان في مهمةٍ واحدة (دفعة طفراتٍ واحدة): الترتيب يحكم
   // ٣أ) الإطفاء ثم في المهمة نفسها: التشغيل (نكتب en→ar) ثم الموقع يكتب ar ⇒ خامدة
   MOCK.localStore.cml_enabled = false;
@@ -135,7 +135,7 @@ function hello() { var r = null; if (HELLO) HELLO({ type: "cml-hello" }, {}, fun
   var oursAfter = H.getAttribute("lang");
   await wait(600);
   fo.disconnect();
-  check("★ (ر24-أ، CX-005) في مهمةٍ واحدة: يكتب الموقع en-GB ثم نكتب ar ⇒ لا تخمد ولو لحظة (كتابتنا لا تُحسب للموقع)", "ar|0|rtl|ar|on|محادثة جديدة", oursAfter + "|" + flick + "|" + snap());
+  check("★ (ر24-أ، CX-005) في مهمةٍ واحدة: يكتب الموقع en-GB ثم نكتب ar ⇒ لا تخمد ولو لحظة (كتابتنا لا تُحسب للموقع)", "ar|0|rtl|ar|on|دردشة جديدة", oursAfter + "|" + flick + "|" + snap());
   MOCK.localStore.cml_enabled = false;
   MOCK.fireChanged({ cml_enabled: { newValue: false } }, "local");
   await wait(500);
@@ -151,7 +151,7 @@ function hello() { var r = null; if (HELLO) HELLO({ type: "cml-hello" }, {}, fun
   check("★ (ر24-أ، CX-005) في مهمةٍ واحدة: يكتب الموقع xx-YY ثم نكتب ar فوقها ⇒ تخمد ويعود xx-YY (آخر ما كتبه الموقع يُحكم به لا القيمة الحاضرة)", "ar|-|xx-YY|-|New chat", oursOver + "|" + snap());
   H.setAttribute("lang", "en-US");
   await wait(600);
-  check("ثم بالإنجليزية تعود", "rtl|ar|on|محادثة جديدة", snap());
+  check("ثم بالإنجليزية تعود", "rtl|ar|on|دردشة جديدة", snap());
   check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
   document.title = "sitelang " + pass + "/" + total;
   var h = document.createElement("p");

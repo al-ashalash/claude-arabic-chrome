@@ -902,7 +902,9 @@
         return pGetLocal(env, [L.overrides, L.patterns, K.SYNC_GEN]).then(function (r) {
           if (typeof gen === "number" && (r[K.SYNC_GEN] || 0) !== gen) return { stale: true };
           var res = g.CMLShared.applyTermEdits(r[L.overrides], r[L.patterns], lang, ops,
-            { textMax: LIM ? Math.ceil(LIM.valMax / 2) : Infinity, maxTerms: C.IMPORT_MAX_TERMS, maxRules: C.IMPORT_MAX_RULES, // ★ (ر29-ي) تصحيح الواجهة بلا حدّ طول
+            // ★ (هـ5-ز) وتصحيح الفقرة كذلك بلا حدّ طولٍ على الجهاز (كان LIM.valMax، أي BLOCK_VAL_MAX 8000، حدَّ الحفظ والمزامنة معًا):
+            // BLOCK_VAL_MAX بقي حدَّ المزامنة وحدها في lim مساحة الفقرات، فما جاوزه لا يُرفع (sanitizePayload) ويبقى محليًّا بعد كل دمج (withLocalExtras)
+            { textMax: Infinity, maxTerms: C.IMPORT_MAX_TERMS, maxRules: C.IMPORT_MAX_RULES, // ★ (ر29-ي) تصحيح الواجهة بلا حدّ طول
               keyRe: LIM && LIM.keyRe });
           var w = {};
           if (res.ovChanged) w[L.overrides] = res.overrides;
@@ -1520,7 +1522,8 @@
     });
   });
   // ★★ مساحات تصحيحات الفقرات (المرحلة ٢، قرار المالك ق٢): لكل نطاقٍ ذي متون مساحةٌ بأدنى أولوية —
-  // مفاتيح سحابةٍ مستقلة (cmlbm_/cmlbc_)، ومفاتيحها بصماتٌ وقيمها قوالب حتى BLOCK_VAL_MAX، والقواعد فيها فارغة
+  // مفاتيح سحابةٍ مستقلة (cmlbm_/cmlbc_)، ومفاتيحها بصماتٌ وقيمها قوالب حتى BLOCK_VAL_MAX، والقواعد فيها فارغة. ★ (هـ5-ز) BLOCK_VAL_MAX
+  // حدُّ المزامنة وحدها: التصحيح الأطول يُحفظ على الجهاز (editLocal بلا حدّ طول) ولا يُرفع، ويبقى محليًّا بعد كل دمج (withLocalExtras)
   // دائمًا (cml_block_pat). الفيضُ كما في مساحات النطاقات: لا يُدفع ما لا يسع، ويبقى محليًّا بحالٍ صريحة.
   var BLOCK_SPACES = {};
   (C.DOMAINS || []).forEach(function (d) {

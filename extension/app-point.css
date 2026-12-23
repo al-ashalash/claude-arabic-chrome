@@ -1,7 +1,7 @@
 /* app-point.css — إصلاحاتٌ نقطية لتطبيق claude.ai وحده (كانت في base.css).
    تُحقن بعد base.css (الذي يعلن @layer cml-point, cml-imp أولًا)، فتبقى للنقطيات
    المهمّة الكلمةُ الأخيرة فوق مهمّات المحرّك (cml-imp) ومهمّات الموقع المطبَّقة. */
-/* --- Full RTL layout (only when the RTL toggle is ON: html dir="rtl") --- */
+/* --- Full RTL layout (only when the extension flips the page: html[data-cml-flip], هـ3 / R29N §4; dir="rtl" alone may be the site's own) --- */
 /* الإصلاحات النقطية كلها !important، وقانون الطبقات في المهمّات منقلب (المبكر
    يغلب) — فتُلفّ في @layer cml-point التي يعلنها base.css **قبل** طبقة
    مهمّات المحرّك cml-imp: فتبقى للنقطيات الكلمة الأخيرة فوق المحرّك وفوق مهمّات
@@ -9,17 +9,17 @@
 @layer cml-point {
 /* claude.ai pins its sidebar to the physical left; mirror it to the right and
    move the content offset, tracking the live --df-sidebar-width variable. */
-html[data-cml="on"][dir="rtl"] .dframe-sidebar { left: auto !important; right: 0 !important; }
-html[data-cml="on"][dir="rtl"] .dframe-content-inner { padding-left: 0 !important; padding-right: calc(var(--df-sidebar-width, 288px) + 16px) !important; }
+html[data-cml="on"][data-cml-flip] .dframe-sidebar { left: auto !important; right: 0 !important; }
+html[data-cml="on"][data-cml-flip] .dframe-content-inner { padding-left: 0 !important; padding-right: calc(var(--df-sidebar-width, 288px) + 16px) !important; }
 /* Sidebar chat/recents titles use Tailwind's text-left; realign right so RTL
    titles truncate on the correct (left) side instead of clipping their start. */
-html[data-cml="on"][dir="rtl"] .dframe-sidebar .text-left { text-align: right !important; }
+html[data-cml="on"][data-cml-flip] .dframe-sidebar .text-left { text-align: right !important; }
 /* Settings/other dialogs: claude.ai uses Tailwind `text-left` (physical left) on nav
    items and labels, leaving a gap before the RTL icon; realign to the right. */
-html[data-cml="on"][dir="rtl"] [role="dialog"] .text-left { text-align: right !important; }
+html[data-cml="on"][data-cml-flip] [role="dialog"] .text-left { text-align: right !important; }
 /* The hover "⋮ more options" button is pinned to the PHYSICAL right (right-[calc…]),
    which overlaps the RTL title's start; move it to the trailing (left) edge in RTL. */
-html[data-cml="on"][dir="rtl"] .dframe-sidebar [class*="right-[calc"] {
+html[data-cml="on"][data-cml-flip] .dframe-sidebar [class*="right-[calc"] {
   right: auto !important;
   left: calc((var(--df-row-h) - var(--df-row-ctl)) / 2) !important;
 }
@@ -29,15 +29,15 @@ html[data-cml="on"][dir="rtl"] .dframe-sidebar [class*="right-[calc"] {
    والمايك ومنتقي النموذج على right-0 — فيبقيان في الجهة الخطأ. نبدّلهما.
    (فُحصت الصفحة الحية 2026-08-16: هذه والنص الدالّ أدناه كل المثبَّت فيزيائيًا في
    الصندوق؛ إبهام التبديل المتحرك يُحسب بالإحداثيات الفعلية فهو محايد ولا يُمسّ.) */
-html[data-cml="on"][dir="rtl"] fieldset div.absolute.bottom-0.left-0 {
+html[data-cml="on"][data-cml-flip] fieldset div.absolute.bottom-0.left-0 {
   left: auto !important; right: 0 !important;
 }
-html[data-cml="on"][dir="rtl"] fieldset div.absolute.bottom-0.right-0 {
+html[data-cml="on"][data-cml-flip] fieldset div.absolute.bottom-0.right-0 {
   right: auto !important; left: 0 !important;
 }
 /* النص الدالّ (placeholder) مثبت left-0 بينما مؤشر الكتابة في RTL على اليمين —
    فيظهر الدالّ في طرفٍ والمؤشر في طرف. ننقله إلى جهة المؤشر. */
-html[data-cml="on"][dir="rtl"] fieldset span.pointer-events-none.absolute.left-0.top-0 {
+html[data-cml="on"][data-cml-flip] fieldset span.pointer-events-none.absolute.left-0.top-0 {
   left: auto !important; right: 0 !important;
 }
 
@@ -45,7 +45,7 @@ html[data-cml="on"][dir="rtl"] fieldset span.pointer-events-none.absolute.left-0
    ‎#pricing > .grid > .[direction:ltr]‎ فتُعرض البطاقات المعرَّبة كلها LTR («بلا التزام · ألغِ في أي وقت»،
    «ابتداءً من $100»…: 24 عنصرًا). البطاقات نفسها لا شأن لها بالاتجاه، فترتيبها في RTL مرآةُ ترتيبها
    في LTR كسائر الشبكات. والمحصور بـ#pricing لا يمسّ ‎[direction:ltr]‎ في غيرها (الشيفرة مثلًا). */
-html[data-cml="on"][dir="rtl"] #pricing .\[direction\:ltr\] {
+html[data-cml="on"][data-cml-flip] #pricing .\[direction\:ltr\] {
   direction: rtl !important;
 }
 
@@ -58,7 +58,7 @@ html[data-cml="on"][dir="rtl"] #pricing .\[direction\:ltr\] {
    (‎:where(:root[dir=rtl] input[dir=ltr]:is([type=email],…):placeholder-shown:not(:focus)){text-align:end}‎)، أي يمينًا في حقلٍ LTR،
    فلما جعلناه RTL صارت نهايته يسارًا فوقف النص المؤقت يسارًا. فالمحاذاة هنا «البداية» صراحةً، وهي اليمين في الحقل RTL، أيًّا كانت
    محاذاة الموقع (بقاعدته وبدونها، مركَّزًا وغير مركَّز). ومن أول حرفٍ يُكتب لا تنطبق القاعدتان، فيُقرأ البريد من اليسار كما أراد الموقع. */
-html[data-cml="on"][dir="rtl"] input[dir="ltr"]:is([type="email"], #email):not([placeholder=""]):placeholder-shown {
+html[data-cml="on"][data-cml-flip] input[dir="ltr"]:is([type="email"], #email):not([placeholder=""]):placeholder-shown {
   direction: rtl !important;
   text-align: start !important;
 }
@@ -75,7 +75,7 @@ html[data-cml="on"][dir="rtl"] input[dir="ltr"]:is([type="email"], #email):not([
    - وللترجمة: الترجمة العربية تبدأ بكلمةٍ عربية (الفعل أولًا)، فيحسم أولُ حرفٍ قويٍّ اتجاهَها. وما فيه اسمٌ لاتيني يعزله المحرّك كلَّه (RLI…PDI)
      فيُرسم من اليمين ولو بدأ بالاسم، لكن لا يقوم الرسم على العزل وحده.
    - ومعلَّقٌ على تشغيل الإضافة وقلب الصفحة كسائر هذه الطبقة، فبإطفاء أيٍّ منهما يعود الموقع كما هو حرفًا. */
-html[data-cml="on"][dir="rtl"] .row-start-2.text-center > p.max-w-\[42rem\].text-balance.sm\:-mx-10 {
+html[data-cml="on"][data-cml-flip] .row-start-2.text-center > p.max-w-\[42rem\].text-balance.sm\:-mx-10 {
   unicode-bidi: plaintext !important;
 }
 
@@ -86,17 +86,17 @@ html[data-cml="on"][dir="rtl"] .row-start-2.text-center > p.max-w-\[42rem\].text
    على حاله من اليمين، والإنجليزي القصير يمينًا كسائر القائمة. واتجاه العنصر (direction) كما هو، فلا يتغيّر موضعه.
    - المحدِّد: بنية القائمة كما قرأها المالك في متصفحه (legal-dom-20261101): الاسم span[data-cds="OverflowTooltip"] داخل button[data-slug]
      في القائمة العمودية div[role="toolbar"][aria-orientation="vertical"] داخل المعرض (.group/gallery). فيشمل كل معرضٍ بهذه البنية، ولا
-     يمسّ سائر OverflowTooltip في claude.ai (توسيعه لـ 3.1.0).
+     يمسّ سائر OverflowTooltip في claude.ai (توسيعه في الإصدار التالي لـ3.0.0، أي 4.0.0).
    - ومعلَّقٌ على تشغيل الإضافة وقلب الصفحة كسائر هذه الطبقة، فبإطفاء أيٍّ منهما يعود الموقع كما هو حرفًا.
    - ★ (مراجعة ر28-ج2) والترجمة المختلطة يكتبها المحرّك معزولةً كلَّها (RLI…PDI، bidiWrap)، فلا حرفَ قويًّا خارج العزل، وplaintext عندئذٍ يجعل
      السطر من اليسار (القاعدة P3): فكان اسم بطاقة Harvey «استقبال الطلبات عبر Harvey» إذا فاض عن صندوقه (129 بكسل في متصفح المالك) يُقصّ
      من أوله «…لطلبات عبر Harvey». فبعد كل اسمٍ علامةُ اتجاهٍ يمنى خفية (RLM) بمحتوىً مولَّد لا يُنسخ ولا يُقرأ (نصّه البديل فارغ): لا يبلغها
      التحديد إلا إذا لم يجد قبلها حرفًا قويًّا، فالإنجليزي يبقى من اليسار بأول حرفه، والعربي من اليمين، والمختلط المعزول من اليمين بها. */
-html[data-cml="on"][dir="rtl"] .group\/gallery [role="toolbar"][aria-orientation="vertical"] button[data-slug] [data-cds="OverflowTooltip"] {
+html[data-cml="on"][data-cml-flip] .group\/gallery [role="toolbar"][aria-orientation="vertical"] button[data-slug] [data-cds="OverflowTooltip"] {
   unicode-bidi: plaintext !important;
   text-align: right !important;
 }
-html[data-cml="on"][dir="rtl"] .group\/gallery [role="toolbar"][aria-orientation="vertical"] button[data-slug] [data-cds="OverflowTooltip"]::after {
+html[data-cml="on"][data-cml-flip] .group\/gallery [role="toolbar"][aria-orientation="vertical"] button[data-slug] [data-cds="OverflowTooltip"]::after {
   content: "\200F" / "" !important;
 }
 } /* نهاية @layer cml-point */

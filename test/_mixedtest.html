@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<title>mixed</title>
+<!--
+  ★★ (هـ7، ١٣ رجب ١٤٤٨هـ — القراران 268 و269) المقالة المختلطة: عتبة الحارس 0.5 في مركز المساعدة ومركز الخصوصية ووثائق المطوّرين. بجدول مركز المساعدة
+  الحقيقي ومقالةٍ مختلَقة في إطارات (_mixedframe.html):
+   ١) 40٪ من كتلها لا تغطّيها القطعة: المقالة بالعربية وكتلُها الجديدة بالإنجليزية؛ و60٪: محجوبةٌ كلها «drift»؛ وبلا قطعة: محجوبةٌ «none».
+   ٢) والكتلة الإنجليزية في المقالة العربية: نصُّها من اليسار بترقيمه (الفقرة والعنوان والبند والخطوة والخلية ومدخل الفهرس)؛ والبند ومدخل الفهرس
+      نقطتُهما جهةَ قائمتهما (dir القائمة وdata-cml-ord)؛ والعنوان والخطوة والخلية تُحاذى يمينًا. وقائمةٌ لا عربية فيها تبقى من اليسار كلُّها.
+   ٣) وصفحةٌ مغطّاة كلُّها لا يمسّها شيءٌ من ذلك، والمحجوبة كذلك.
+  والفحص بالمرسوم لا بالسمة وحدها: موضع أول حرفٍ وآخر علامة ترقيمٍ في السطر (Range). النصوص العربية تجريبية. العقد: document.title الختامي = "mixed N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1100px;margin:auto}iframe{width:640px;height:760px;border:1px solid #ccc}
+#tbl{border-collapse:collapse;width:100%;margin-top:12px}
+#tbl td,#tbl th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<script src="../extension/cml-const.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0, jsErrors = 0; window.onerror = function () { jsErrors++; };
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+var AR = /[؀-ۿ]/, F = {};
+["40", "60", "0", "none"].forEach(function (m) { var f = document.createElement("iframe"); f.src = "_mixedframe.html?m=" + m; document.getElementById("frames").appendChild(f); F[m] = f; });
+function D(m) { return F[m].contentDocument; }
+function E(m, id) { return D(m).getElementById(id); }
+function state(m) {
+  var H = D(m).documentElement, w = F[m].contentWindow;   // العدد من الحصاد نفسه (جواب النافذة cml-hello للإطار الأعلى وحده)
+  return [H.getAttribute("data-cml-body") || "-", H.getAttribute("data-cml-held") || "-", w.UN + "/" + w.HN].join("|");
+}
+function arCount(m) { return ["p1", "h2a", "l1", "l3", "sp1", "c1", "x1", "x2", "x3", "x4", "ta1"].filter(function (i) { return AR.test(E(m, i).textContent); }).length; }
+// نصُّ الكتلة الإنجليزي كما يُرسم: أوله أيسرُ من آخر علامةٍ فيه (الترقيم في موضعه)، وجهة سطره: right إن لاصق طرفَه الأيمن طرفُ صندوقه الأيمن
+function box(m, id, a, b) { var t = D(m).createTreeWalker(E(m, id), 4).nextNode(), r = D(m).createRange(); r.setStart(t, a); r.setEnd(t, b); return r.getBoundingClientRect(); }
+function drawn(m, id) {
+  var el = E(m, id), n = D(m).createTreeWalker(el, 4).nextNode().nodeValue.length, a = box(m, id, 0, 1), z = box(m, id, n - 1, n), b = el.getBoundingClientRect();
+  var cs = F[m].contentWindow.getComputedStyle(el), pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), pr = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);
+  return (a.left < z.left ? "ltr" : "rtl") + ":" + (Math.abs(b.right - pr - z.right) < 3 ? "right" : Math.abs(a.left - b.left - pl) < 3 ? "left" : "?");
+}
+function dirOf(m, id) { return F[m].contentWindow.getComputedStyle(E(m, id)).direction; }
+var wide = {}; // قلبٌ من لغةٍ إلى أخرى للمقالة كلها: عُدّ ظهور العربية ثم زوالها
+(async function () {
+  await wait(2600);
+  check("(١) 40٪ من الكتل بلا قطعة: المقالة بالعربية لا محجوبة (العتبة 0.5)", "tr|-|12/30", state("40"));
+  check("(١) وكتلُها المغطّاة كلُّها بالعربية، والجديدة بالإنجليزية", "11/0", arCount("40") + "/" + ["p2", "h2b", "l2", "sp2", "c2", "n1", "n2", "ta2", "as"].filter(function (i) { return AR.test(E("40", i).textContent); }).length);
+  check("(١) 60٪ بلا قطعة: محجوبةٌ كلها «drift» ولا حرف عربيًّا في متنها", "held|drift|18/30|0", state("60") + "|" + arCount("60"));
+  check("(١) لا قطعة للصفحة: محجوبةٌ «none»", "held|none|0", state("none").split("|").slice(0, 2).join("|") + "|" + arCount("none"));
+  check("(٢) اتجاه المقالة والقائمتين والجدول والفهرس من اليمين", "rtl,rtl,rtl,rtl,rtl", ["art", "u1", "o1", "tb", "toc"].map(function (i) { return dirOf("40", i); }).join(","));
+  check("(٢) الفقرة الإنجليزية المستقلة: من اليسار بترقيمه، بمحاذاتها كما كانت", "ltr:left", drawn("40", "p2"));
+  check("★ (٢) العنوان الإنجليزي في المقالة: من اليسار، ويُحاذى يمينًا كإخوته", "ltr:right", drawn("40", "h2b"));
+  check("★ (٢) بند القائمة الإنجليزي بين بنودٍ عربية: نصُّه من اليسار بترقيمه ونقطته يمينًا كإخوته (اتجاهه اتجاه قائمته)", "ltr:right|rtl|ltr", drawn("40", "l2") + "|" + dirOf("40", "l2") + "|" + E("40", "l2").getAttribute("data-cml-ord"));
+  check("★ (٢) والخطوة المرقّمة التي نصُّها في فقرة: رقمُها يمينًا والفقرة من اليسار محاذاتُها يمينًا", "rtl|ltr:right", dirOf("40", "s2") + "|" + drawn("40", "sp2"));
+  check("(٢) والخلية الإنجليزية في جدولٍ معرَّب: من اليسار ومحاذاتها يمينًا", "ltr:right", drawn("40", "c2"));
+  check("★ (٢) ومدخل الفهرس الإنجليزي: مكانُه مكان إخوته (اتجاه الفهرس) ونصُّه من اليسار", "rtl|ltr", dirOf("40", "t2") + "|" + (box("40", "ta2", 0, 1).left < box("40", "ta2", 13, 14).left ? "ltr" : "rtl"));
+  check("★ (٢) وعنوانُ القسم المطويّ (زرٌّ مرن في h3): صفُّه من اليمين كإخوته ونصُّه من اليسار بترقيمه في أوله", "rtl|ltr:right", dirOf("40", "ab") + "|" + drawn("40", "as"));
+  check("★ (٢، المراجعة) قائمةٌ أكثرُها إنجليزي وفيها بندٌ عربي: القائمة من اليمين ونقاطُ بنودها كلِّها يمينًا، والإنجليزي نصُّه من اليسار بترقيمه", "rtl|rtl,rtl,rtl|ltr|ltr:right",
+        dirOf("40", "u3") + "|" + ["m1", "m2", "m3"].map(function (i) { return dirOf("40", i); }).join(",") + "|" + E("40", "m1").getAttribute("data-cml-ord") + "|" + drawn("40", "m1"));
+  check("★ (٢، المراجعة) والعنوانُ الإنجليزي في صفٍّ مرن والمرنُ بنفسه: كلاهما يمينًا، ونصُّه من اليسار بترقيمه", "rtl|ltr:right|ltr:right", dirOf("40", "hr") + "|" + drawn("40", "hrh") + "|" + drawn("40", "hf"));
+  check("★ (٢، المراجعة) ورابطُ مدخل الفهرس الإنجليزي على حافة إخوته: طرفُه الأيمن طرفُ الرابط العربي (الحشوة المنطقية في جهتها)", "rtl|24px", dirOf("40", "ta2") + "|" + F["40"].contentWindow.getComputedStyle(E("40", "ta2")).paddingRight);
+  check("(٢) وقائمةٌ لا عربية فيها: من اليسار كلُّها بنقاطها", "ltr|ltr|-", dirOf("40", "u2") + "|" + dirOf("40", "n1") + "|" + (E("40", "n1").getAttribute("data-cml-ord") || "-"));
+  check("(٣) الصفحة المغطّاة كلها: لا سمة ترتيبٍ ولا محاذاةٍ في المقالة", "tr|-|0/30|0", state("0") + "|" + D("0").querySelectorAll("#art [data-cml-ord], #art [data-cml-al], #toc [data-cml-ord]").length);
+  check("(٣) والمحجوبة: كلُّ كتلةٍ من اليسار بمحاذاتها ولا سمة", "ltr|ltr:left|ltr:left|0", dirOf("60", "u1") + "|" + drawn("60", "l2") + "|" + drawn("60", "h2b") + "|" + D("60").querySelectorAll("[data-cml-ord], [data-cml-al]").length);
+  check("العتبة كما تُشحن: 0.5 في مركز المساعدة ومركز الخصوصية ووثائق المطوّرين، و0.05 في القانونية والأكاديمية وClaude Code", "0.5,0.5,0.5,0.05,0.05,0.05",
+        ["support", "privacy", "docs", "legal", "academy", "code"].map(function (d) { return CMLConst.domain(d).meta.bodyGuard; }).join(","));
+  check("لا أخطاء JavaScript في الصفحة ولا في الإطارات", 0, jsErrors + ["40", "60", "0", "none"].reduce(function (n, m) { return n + (F[m].contentWindow.jsErr || 0); }, 0));
+  document.title = "mixed " + pass + "/" + total;
+})();
+</script>

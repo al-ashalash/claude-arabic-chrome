@@ -61,7 +61,7 @@ var D = CLAUDE_L10N.dicts.ar;
       '<button data-testid="chat-title-standin" id="standin"><span class="min-w-0 truncate">Projects</span></button>' +
     '</header>' +
     '<section>' +
-      '<h2 data-testid="frame-artifact-title" title="Artifacts" id="artTitle">Artifacts</h2>' +
+      '<h2 data-testid="frame-artifact-title" title="Documents" id="artTitle">Documents</h2>' +
       '<p id="delSentence"><span id="delHead">Delete</span> <span data-testid="artifact-delete-title" id="delName">Settings</span></p>' +
       '<p><bdi data-testid="artifact-data-title" id="dataTitle">Copy</bdi></p>' +
       '<p data-testid="mp-filename" id="fileName">Settings</p>' +
@@ -91,7 +91,8 @@ async function main() {
   var AR = function (k) { return D.strings[k]; };
   var APP = CMLConst.DOMAINS.filter(function (d) { return d.id === "app"; })[0];
   check("شروط الاختبار: نصوص الواجهة المستعملة في القاموس", "true",
-    ["Settings", "Projects", "Recents", "Copy", "More options", "New chat", "Artifacts", "Delete"].every(function (k) { return /[؀-ۿ]/.test(AR(k) || ""); }));
+    // ★ (ت20-5، القرار 190) «Artifacts» صار بحروفه اللاتينية كالكتالوج الرسمي فلا يُترجم، فاسم المُخرَج في الإطار «Documents»: نصُّ واجهةٍ يترجمه القاموس، فيبقى الفحص فحصًا
+    ["Settings", "Projects", "Recents", "Copy", "More options", "New chat", "Documents", "Delete"].every(function (k) { return /[؀-ۿ]/.test(AR(k) || ""); }));
   check("★ جدول النطاقات: للتطبيق meta.skipSel، والقاموس المبنيّ يحمله كما هو (build.mjs)", "true/true",
     (!!APP.meta.skipSel && APP.meta.skipSel.indexOf("[data-row-label]") >= 0) + "/" + (CLAUDE_L10N.meta.skipSel === APP.meta.skipSel));
   // ١
@@ -106,7 +107,7 @@ async function main() {
     txt("hdrTitle") + "/" + attr("hdrTitleBtn", "aria-label") + "/" + txt("standin"));
   check("وزرّ القائمة بجانب العنوان واجهةٌ تُعرَّب", AR("More options"), attr("hdrMenu", "aria-label"));
   // ٣
-  check("★ اسم المُخرَج في إطاره «Artifacts» لا يُمسّ (نصًّا وسمة title)", "Artifacts/Artifacts", txt("artTitle") + "/" + attr("artTitle", "title"));
+  check("★ اسم المُخرَج في إطاره «Documents» لا يُمسّ (نصًّا وسمة title)", "Documents/Documents", txt("artTitle") + "/" + attr("artTitle", "title"));
   check("★ اسمٌ داخل جملة حذف المُخرَج وفي بطاقة الإذن يبقى، والكلمة قبله تُعرَّب", AR("Delete") + "/Settings/Copy",
     txt("delHead") + "/" + txt("delName") + "/" + txt("dataTitle"));
   check("★ اسم الملف «Settings» لا يُمسّ", "Settings", txt("fileName"));
@@ -132,7 +133,7 @@ async function main() {
   check("★ حاصد DOM لا يقرأ اسمًا كتبه المستخدم، ويقرأ النصَّ نفسه واجهةً", "1",
     String(keys.filter(function (k) { return k === "Zq interface label"; }).length));
   check("واسم المُخرَج وسمته، وأسماء الصفوف والرأس والملف («Settings» كلها هنا محتوى مستخدم بعد النقل) ليست في الحصاد", "false/false/0",
-    (keys.indexOf("Artifacts") >= 0) + "/" + (keys.indexOf("Settings") >= 0) + "/" +
+    (keys.indexOf("Documents") >= 0) + "/" + (keys.indexOf("Settings") >= 0) + "/" +
       CMLShared.harvestDom(document.getElementById("fileName"), { chat: true, skip: skip }).length);
   check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
 }

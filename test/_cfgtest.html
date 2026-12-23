@@ -1,0 +1,396 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>cfg test</title>
+<!--
+  ملف الإعدادات والإعدادات المسبقة (4.0.0، م8؛ القرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §٤ «نسخ الإعدادات» و«الإعدادات
+  المسبقة (موسّع)» و«ملفّان لا يلتبسان»، والنموذجان 02-reading و06-sync؛ والقرار 158). صفحة الإعدادات الحقيقية وعامل الخدمة الحقيقي (sw.js في
+  الإطار نفسه) بقشرة _options-harness.js. والقيم والأسماء كلها أمثلةٌ كتبناها نحن.
+   ١) المواضع والنصوص حرفًا: «نسخ الإعدادات» (data-sec cfg) في «المزامنة والنسخ» بعد «المزامنة» وقبل «إعادة الضبط»، بزرّيها وسطريها؛
+      و«الإعدادات المسبقة» أول «القراءة» بسطرها وزرّها؛ وسطر «ملفّان لا يلتبسان» تحت أزرار القاموس. والمعرّفات المحجوزة كلٌّ مرةً واحدة، ولا
+      معرّف مكرّر في الصفحة، والإذن ["storage"] وحده.
+   ٢) «حفظ الإعدادات في ملف»: نوع الملف وإصدار المخطط (CMLConst.SETTINGS_VERSION)، ومفاتيحه بأعيانها: الإعدادات وحدها بقيمها الفعلية، ولا
+      شيء من التصحيحات ولا نتائج الفحص ولا أوراق الاتجاه.
+   ٣) رحلةٌ كاملة: حفظ ← تغيير ← استعادة تعيد كل قيمة، والافتراضي يحذف مفتاحه ولا يكتبه، والتصحيحات لا تُمسّ، والصفحة تتبع.
+   ٤) التأكيد داخل الصفحة يسرد ما سيتغيّر، ولا يُكتب شيءٌ قبله، و«إلغاء» لا يكتب شيئًا.
+   ٥) الردّ بجملةٍ في #cfgStatus بلا كتابةٍ ولا تأكيد: نوعٌ آخر، ومخططٌ أحدث، وإصدارٌ فاسد، وقيمٌ لا تصلح، وملف تصحيحاتٍ أو مصدر، وما ليس JSON.
+      وما لا تعرفه النسخة يُتجاهل ويُسمّى.
+   ٦) «استيراد الترجمات» يردّ ملف الإعدادات بجملةٍ تسمّي مكانه، ولا يزال يستورد ملف التصحيحات.
+   ٧) الإعدادات المسبقة: فارغةٌ افتراضًا، والحفظ باسمٍ (يُسوّى كما يسوّيه المخطط) لقيم القراءة وخطّها، والتطبيق بتأكيدٍ يسرد ما يتغيّر ولا يكتب
+      قبله، والاستبدال بتأكيد، والحدّ عشرة، والحذف (والقائمة الفارغة تحذف مفتاحها)، وهي في local وحده لا في المزامنة، وتدخل ملف الإعدادات.
+  العقد: document.title = "cfg N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe{width:1000px;height:700px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار ملف الإعدادات والإعدادات المسبقة (م8)</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>var TEST_NAME = "cfg";</script>
+<script src="_options-harness.js"></script>
+<script>
+var C = CMLConst;
+function J(x) { return JSON.stringify(x); }
+function canon(v) {
+  if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(function (k) { return J(k) + ":" + canon(v[k]); }).join(",") + "}";
+  return J(v === undefined ? null : v);
+}
+function clearKeys() { try { ["cml_ui_tab", "cml_theme", "cml_ui_domain", "cml_ui_more", "cml_ui_goto"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+// نصوص التصميم حرفًا (DESIGN-SPEC §٤ والنموذجان 02-reading و06-sync)
+var T = {
+  cfgHead: "نسخ الإعدادات", cfgScope: "لهذا الجهاز", cfgExport: "حفظ الإعدادات في ملف", cfgImport: "استعادة الإعدادات من ملف…",
+  cfgDesc: "ملفٌّ تحفظه أنت وتفتحه في جهازٍ آخر: التشغيل والمواقع والخط والقراءة والإعدادات المسبقة والمظهر. ولا يدخله شيءٌ من تصحيحاتك، ولا يدخل المزامنة.",
+  cfgNote: "قبل الاستعادة تُعرض عليك القيم التي ستتغيّر، فتؤكّد هنا أو تلغي.",
+  xferNote: "هذه ملفات القاموس وتصحيحاتك. أما ملف الإعدادات نفسها ففي «المزامنة والنسخ».",
+  psLabel: "الإعدادات المسبقة", psHint: "تُحفظ على هذا الجهاز وحده.", psSave: "حفظ الحالية باسم…",
+};
+var IDS_M8 = ["presetLabel", "presetHint", "presetSel", "presetDel", "presetSave", "presetNameRow", "presetName", "presetNameGo", "presetNameCancel",
+              "xferCfgNote", "cfgSection", "cfgHead", "cfgExport", "cfgImport", "cfgImportFile", "cfgNote", "cfgStatus"];
+var RESERVED = ["cfgSection", "cfgExport", "cfgImport", "cfgImportFile", "cfgStatus", "presetSel", "presetSave", "presetDel"];
+// الجمل التي يقولها الردّ حرفًا
+var MSG = {
+  notTerms: "هذا ملف إعدادات، لا ملف تصحيحات، فلم يُستورد منه شيء. مكانه «استعادة الإعدادات من ملف…» في «المزامنة والنسخ».",
+  isTerms: "هذا ملف تصحيحاتٍ أو مصدر، لا ملف إعدادات، فلم يُستعَد منه شيء. مكانه «استيراد الترجمات» في تبويب «الترجمة».",
+  notCfg: "هذا ليس ملف إعداداتٍ حفظته الإضافة، فلم يُستعَد منه شيء.",
+  newer: "هذا الملف من إصدارٍ أحدث من الإضافة (مخططه " + (C.SETTINGS_VERSION + 1) + "، وهذه النسخة تفهم حتى " + C.SETTINGS_VERSION + ")، فلم يُستعَد منه شيء. حدّث الإضافة ثم أعد المحاولة.",
+  badSchema: "تعذّرت الاستعادة: إصدار المخطط في الملف غير صالح، فلم يُستعَد شيء.",
+  noJson: "تعذّرت الاستعادة: الملف ليس JSON صالحًا، فلم يُستعَد شيء.",
+  noSettings: "تعذّرت الاستعادة: لا قسم إعداداتٍ في الملف، فلم يُستعَد شيء.",
+};
+// المواقع المشحونة كما يعدّها options.js
+var SITES = (C.shipped ? C.shipped() : C.DOMAINS).map(function (d) { return d.id; });
+// مفاتيح الملف بأعيانها: الإعدادات العامة، ثم مفتاح كل موقعٍ ومحرّكه — لا اللغة ولا إصدار المخطط ولا شيء غير المخطط
+var GLOBAL_KEYS = ["cml_enabled", "cml_rtl", "cml_chatrtl", "cml_composer_dir", "cml_rtl_engine", "cml_font", "cml_read_font", "cml_read_scope",
+                   "cml_read_size", "cml_read_lh", "cml_read_para", "cml_read_align", "cml_read_word", "cml_read_width", "cml_presets", "cml_theme"];
+var FILE_KEYS = GLOBAL_KEYS.concat(SITES.map(function (d) { return "cml_site." + d; }), SITES.map(function (d) { return "cml_engine_site." + d; }));
+var PRESET_A = { name: "إعداداتي للمقالات", v: { size: 110, lh: 125, para: "wide", align: "site", word: "site", width: 0, font: "ui" } };
+// إعداداتٌ غير افتراضية، ومعها تصحيحاتٌ ونتائج فحصٍ وأوراق اتجاهٍ لا يجوز أن يدخل شيءٌ منها الملف
+var MARK = "تصحيحٌ للاختبار ثمانية";
+var SEED = {
+  cml_enabled: true, cml_rtl: false, cml_chatrtl: true, cml_rtl_engine: "v1", "cml_site.support": false, "cml_engine_site.docs": "v2",
+  cml_font: "noto-naskh-arabic", cml_read_font: "markazi-text", cml_read_scope: "chat", cml_read_size: 115, cml_read_lh: 120,
+  cml_read_para: "wide", cml_read_align: "justify", cml_read_word: "slight", cml_read_width: 720, cml_presets: [PRESET_A], cml_theme: "dark",
+  cml_schema: 1, cml_lang: "ar",
+  cml_overrides: { ar: { "Sample button": MARK } }, "cml_overrides.support": { ar: { "Sample link": MARK } },
+  cml_user_patterns: { ar: [{ en: "Sample {n} items", re: "^Sample (.+) items$", ar: MARK + " $1" }] },
+  cml_scan_result: { at: 1, list: ["Scan sample text"], missing: 1 }, cml_rtldoc_result: { at: 1, sheets: ["Sheet sample"] },
+  cml_rtl_live: { css: ".sample{direction:rtl}" }, "cml_block_ov.support": { ar: { "0123456789abcdef": MARK } },
+};
+var BAD_KEY = /overrides|patterns|scan|rtldoc|rtl_live|block|recon|bad_rules|sync|font_data|schema|cml_lang/;
+function eff(k, store) { var v = store[k] !== undefined ? C.settingValid(k, store[k]) : undefined; return v === undefined ? C.settingDefault(k) : v; }
+// لقطة مفاتيح الإعدادات والتصحيحات وحدها (ما يكتبه العامل لنفسه، كنسخة الخط، خارجها)
+var WATCH = FILE_KEYS.concat(["cml_overrides", "cml_overrides.support", "cml_user_patterns", "cml_scan_result", "cml_rtldoc_result", "cml_rtl_live",
+                              "cml_block_ov.support", "cml_lang", "cml_future_key"]);
+function snap(E) { var o = {}; WATCH.forEach(function (k) { if (E.store[k] !== undefined) o[k] = E.store[k]; }); return canon(o); }
+function feed(E, id, text, name) {
+  var dt = new E.w.DataTransfer();
+  dt.items.add(new E.w.File([text], name || "f.json", { type: "application/json" }));
+  var inp = E.$(id); inp.files = dt.files; inp.dispatchEvent(new E.w.Event("change"));
+}
+// سطر حال «القراءة» بلا زرّ «تراجع» المخفي فيه
+function rsText(E) { return E.$("readStatus").querySelector(".st-txt").textContent.trim(); }
+function panel(E) { return E.w.document.querySelector(".cfm"); }
+async function importCfg(E, obj, raw) {
+  E.$("cfgStatus").textContent = "";
+  feed(E, "cfgImportFile", raw !== undefined ? raw : J(obj));
+  await until(function () { return E.$("cfgStatus").textContent || panel(E); }, 4000);
+  await sleep(80);
+}
+function setLocal(E, o) { return new Promise(function (r) { E.w.chrome.storage.local.set(o, function () { setTimeout(r, 120); }); }); }
+function removeLocal(E, keys) { return new Promise(function (r) { E.w.chrome.storage.local.remove(keys, function () { setTimeout(r, 120); }); }); }
+async function exportCfg(E) {
+  var n = E.blobs.length;
+  E.$("cfgExport").click();
+  await until(function () { return E.blobs.length > n; }, 4000);
+  return JSON.parse(await blobText(E));
+}
+
+(async function () {
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    var MANIFEST = await fetch(EXT + "manifest.json").then(function (r) { return r.json(); });
+    var SYNC_JS = await fetch(EXT + "cml-sync.js").then(function (r) { return r.text(); });
+    var D = new DOMParser().parseFromString(OPTS_HTML, "text/html");
+    function tx(id) { var el = D.getElementById(id); return el ? el.textContent.replace(/\s+/g, " ").trim() : "-"; }
+
+    // ══ ١) المواضع والنصوص والمعرّفات ══
+    var cs = D.getElementById("cfgSection"), cp = cs && cs.closest('[role="tabpanel"]');
+    var order = cp ? [].map.call(cp.querySelectorAll("[data-sec]"), function (s) { return s.getAttribute("data-sec"); }).join(",") : "-";
+    check("★ «نسخ الإعدادات» (data-sec cfg) في «المزامنة والنسخ» بعد «المزامنة» وقبل «إعادة الضبط»، وفي عمود «المزامنة»",
+      "sync/cfg/sync,cfg,reset/true", (cp && cp.getAttribute("data-tab")) + "/" + (cs && cs.getAttribute("data-sec")) + "/" + order + "/" +
+      (D.getElementById("syncSection").parentNode === cs.parentNode));
+    check("★ نصوص البطاقة حرفًا: العنوان والشارة والزرّان والسطران",
+      [T.cfgHead, T.cfgScope, T.cfgExport, T.cfgImport, T.cfgDesc, T.cfgNote].join("|"),
+      [tx("cfgHead"), cs.querySelector(".scope").textContent.trim(), tx("cfgExport"), tx("cfgImport"),
+       cs.querySelector("p.desc").textContent.replace(/\s+/g, " ").trim(), tx("cfgNote")].join("|"));
+    var fi = D.getElementById("cfgImportFile"), st = D.getElementById("cfgStatus");
+    check("★ حقل الملف مخفيٌّ بنوع JSON، وسطر الحال منطقةٌ حيّة", "file/application/json,.json/true/status/polite",
+      fi.type + "/" + fi.getAttribute("accept") + "/" + fi.classList.contains("hidden") + "/" + st.getAttribute("role") + "/" + st.getAttribute("aria-live"));
+    var rs = D.getElementById("readSection"), psRow = D.getElementById("presetSel").closest(".row");
+    check("★ «الإعدادات المسبقة» أول «القراءة» قبل «تعمل في»، بتسميتها وسطرها وزرّها حرفًا، والقائمة مربوطةٌ بهما",
+      "true/true/" + [T.psLabel, T.psHint, T.psSave].join("|") + "/presetLabel/presetHint",
+      rs.contains(psRow) + "/" + !!(psRow.compareDocumentPosition(D.getElementById("readScopeChat")) & 4) + "/" +
+      [tx("presetLabel"), tx("presetHint"), tx("presetSave")].join("|") + "/" + D.getElementById("presetSel").getAttribute("aria-labelledby") + "/" +
+      D.getElementById("presetSel").getAttribute("aria-describedby"));
+    var xn = D.getElementById("xferCfgNote"), xs = D.getElementById("xferSection");
+    check("★ سطر «ملفّان لا يلتبسان» حرفًا تحت أزرار القاموس في «الترجمة»", T.xferNote + "/true/true/dictionary",
+      tx("xferCfgNote") + "/" + xs.contains(xn) + "/" + !!(D.getElementById("clearAllOv").compareDocumentPosition(xn) & 4) + "/" +
+      xs.closest('[role="tabpanel"]').getAttribute("data-tab"));
+    var all = [].map.call(D.querySelectorAll("[id]"), function (e) { return e.id; });
+    var once = IDS_M8.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length !== 1; });
+    check("★ المعرّفات المحجوزة في التصميم والجديدة كلٌّ مرةً واحدة، ولا معرّف مكرّر في الصفحة", "8/17//true",
+      RESERVED.filter(function (i) { return D.getElementById(i); }).length + "/" + IDS_M8.length + "/" + once.join(",") + "/" + (all.length === new Set(all).size));
+    check("★ لا إذن جديد: [\"storage\"] وحده بلا host_permissions، والإصدار 4.0.0", '["storage"]/false/4.0.0',
+      J(MANIFEST.permissions) + "/" + ("host_permissions" in MANIFEST) + "/" + MANIFEST.version);
+    check("★ المزامنة لا تعرف الإعدادات المسبقة ولا ملف الإعدادات (cml-sync.js)", "false/false",
+      /cml_presets|PRESETS/.test(SYNC_JS) + "/" + /cml_read_|cml_theme/.test(SYNC_JS));
+
+    // ══ ٢) حفظ الإعدادات في ملف ══
+    var E = await makeFrame("options.html", SEED);
+    E.$("tab-sync").click();
+    await sleep(80);
+    var F = await exportCfg(E), FT = await blobText(E);
+    check("★ نوع الملف وإصدار المخطط في حقليهما (claude-mutarjim / settings / SETTINGS_VERSION)", "claude-mutarjim/settings/" + C.SETTINGS_VERSION,
+      F._app + "/" + F._kind + "/" + F._schema);
+    check("★ حقول الملف العليا بأعيانها", "_app,_kind,_note,_schema,settings", Object.keys(F).sort().join(","));
+    check("★ مفاتيح الإعدادات بأعيانها: التشغيل والمواقع ومحرّكاتها والخطان والقراءة والإعدادات المسبقة والمظهر (" + FILE_KEYS.length + ")",
+      FILE_KEYS.slice().sort().join(","), Object.keys(F.settings || {}).sort().join(","));
+    check("★ لا شيء من التصحيحات ولا القواعد ولا نتائج الفحص ولا أوراق الاتجاه ولا اللغة في الملف (مفاتيح ونصوص)", "//false/false/false/false",
+      Object.keys(F.settings).filter(function (k) { return BAD_KEY.test(k); }).join(",") + "/" +
+      Object.keys(F).filter(function (k) { return k !== "_schema" && BAD_KEY.test(k); }).join(",") + "/" + (FT.indexOf(MARK) >= 0) + "/" + (FT.indexOf("Scan sample") >= 0) + "/" +
+      (FT.indexOf("Sheet sample") >= 0) + "/" + (FT.indexOf(".sample{") >= 0));
+    var wrongV = FILE_KEYS.filter(function (k) { return canon(F.settings[k]) !== canon(eff(k, SEED)); });
+    check("★ القيم الفعلية: ما خزّنه المستخدم كما هو، والغائب افتراضيُّه (محرّك موقعٍ غائب null: «يتبع المحرّك الافتراضي»)",
+      "/115/v2/null/true/false/" + canon([PRESET_A]),
+      wrongV.join(",") + "/" + F.settings.cml_read_size + "/" + F.settings["cml_engine_site.docs"] + "/" + F.settings["cml_engine_site.app"] + "/" +
+      F.settings["cml_site.app"] + "/" + F.settings["cml_site.support"] + "/" + canon(F.settings.cml_presets));
+    check("سطر الحال يقول إن الملف حُفظ بلا تصحيحات", "true/false", (E.$("cfgStatus").textContent.indexOf("حُفظت إعداداتك") === 0) + "/" + E.$("cfgStatus").classList.contains("err"));
+
+    // ══ ٣) رحلةٌ كاملة: تغيير ← استعادة ══
+    var corr0 = canon([SEED.cml_overrides, SEED["cml_overrides.support"], SEED.cml_user_patterns, SEED["cml_block_ov.support"], SEED.cml_scan_result]);
+    await setLocal(E, { cml_rtl: true, cml_rtl_engine: "v2", "cml_engine_site.app": "v1", "cml_site.support": true, cml_font: "cairo", cml_read_size: 140,
+                        cml_read_scope: "art", cml_theme: "light", cml_read_width: 1000, cml_read_font: "site" });
+    await removeLocal(E, ["cml_read_para", "cml_presets", "cml_engine_site.docs", "cml_read_align"]);
+    var nC = E.confirms.length;
+    await importCfg(E, F);
+    await until(function () { return E.$("cfgStatus").textContent.indexOf("استُعيدت") === 0; }, 4000);
+    await sleep(150);
+    var cmsg = E.confirms[nC] || "";
+    var bad3 = FILE_KEYS.filter(function (k) { return canon(eff(k, E.store)) !== canon(F.settings[k]); });
+    check("★ الاستعادة تعيد كل قيمةٍ كما في الملف (" + FILE_KEYS.length + " مفتاحًا)", "", bad3.join(","));
+    check("★ والافتراضي يحذف مفتاحه ولا يكتبه (محرّك التطبيق، تشغيل مركز المساعدة)", "false/false",
+      ("cml_engine_site.app" in E.store) + "/" + ("cml_site.support" in E.store && E.store["cml_site.support"] !== false));
+    check("★ والتصحيحات والقواعد ونتائج الفحص لم تُمسّ", corr0,
+      canon([E.store.cml_overrides, E.store["cml_overrides.support"], E.store.cml_user_patterns, E.store["cml_block_ov.support"], E.store.cml_scan_result]));
+    check("★ التأكيد سرد ما تغيّر بقيمتيه (القديمة ← الملف)", "true/true/true/true/true",
+      (cmsg.indexOf("سيتغيّر في هذا الجهاز") === 0) + "/" + (cmsg.indexOf("حجم الخط: 140٪ ← 115٪") >= 0) + "/" +
+      (cmsg.indexOf("مظهر الإعدادات: فاتح ← داكن") >= 0) + "/" + (cmsg.indexOf("محرّك الاتجاه في «وثائق المطوّرين»: يتبع المحرّك الافتراضي ← الشامل") >= 0) + "/" +
+      (cmsg.indexOf("الإعدادات المسبقة: لا شيء ← «" + PRESET_A.name + "»") >= 0));
+    await sleep(200);
+    var opts = [].map.call(E.$("presetSel").options, function (o) { return o.value; }).filter(Boolean).join(",");
+    check("★ والصفحة تتبعها: عكس الاتجاه، وحجم الخط، والمظهر، والإعدادات المسبقة", "false/115/dark/" + PRESET_A.name,
+      E.$("rtl").checked + "/" + E.$("readSize").value + "/" + E.w.document.documentElement.getAttribute("data-theme") + "/" + opts);
+
+    // ══ ٤) التأكيد يسرد ولا يُكتب قبله، و«إلغاء» لا يكتب ══
+    E.autoConfirm = false;
+    await setLocal(E, { cml_read_size: 130 });
+    var s0 = snap(E), w0 = E.mock.localWrites.length, r0 = E.removes.length;
+    await importCfg(E, F);
+    var P = panel(E), pm = P ? P.querySelector(".cfm-msg").textContent : "";
+    check("★ لوحة التأكيد تحت «استعادة الإعدادات من ملف…» في بطاقتها، تسرد التغيير وحده، والتركيز على «إلغاء»",
+      "true/true/true/false/إلغاء/نعم، استعد الإعدادات",
+      !!P + "/" + (P && E.$("cfgSection").contains(P) && E.$("cfgImport").closest(".btnrow").nextElementSibling === P) + "/" +
+      (pm.indexOf("سيتغيّر في هذا الجهاز إعداد واحد:\n  حجم الخط: 130٪ ← 115٪") === 0) + "/" + (pm.indexOf("مظهر") >= 0) + "/" +
+      (E.w.document.activeElement && E.w.document.activeElement.textContent) + "/" + (P && P.querySelector(".cfm-yes").textContent));
+    check("★ ولا يُكتب شيءٌ قبل التأكيد", s0 + "/" + w0 + "/" + r0, snap(E) + "/" + E.mock.localWrites.length + "/" + E.removes.length);
+    P.querySelector(".cfm-no").click();
+    await sleep(150);
+    check("★ «إلغاء» لا يكتب شيئًا، ويقول السطر ذلك", s0 + "/130/أُلغيت الاستعادة، ولم يتغيّر شيء./false",
+      snap(E) + "/" + E.store.cml_read_size + "/" + E.$("cfgStatus").textContent + "/" + !!panel(E));
+    await importCfg(E, F);
+    panel(E).querySelector(".cfm-yes").click();
+    await until(function () { return E.store.cml_read_size === 115; }, 3000);
+    check("وبالضغطة الثانية «نعم» تُكتب القيمة", "115/false", E.store.cml_read_size + "/" + !!panel(E));
+    await importCfg(E, F);
+    check("وملفٌّ يطابق الإعدادات الحالية لا يفتح تأكيدًا ولا يكتب", "إعدادات الملف هي إعداداتك الحالية نفسها، فلا شيء يتغيّر./false",
+      E.$("cfgStatus").textContent + "/" + !!panel(E));
+
+    // ══ ٥) الردّ: نوعٌ آخر، ومخططٌ أحدث، وقيمٌ لا تصلح، وملف تصحيحاتٍ أو مصدر ══
+    function withS(over, top) { var o = JSON.parse(J(F)); Object.assign(o.settings, over || {}); return Object.assign(o, top || {}); }
+    var CASES = [
+      ["نوعٌ آخر (نتيجة فحص الاتجاه)", { _app: "claude-mutarjim", _kind: "rtl-doctor", sheets: [] }, MSG.notCfg],
+      ["مخططٌ أحدث", withS({}, { _schema: C.SETTINGS_VERSION + 1 }), MSG.newer],
+      ["إصدارٌ فاسد", withS({}, { _schema: "1" }), MSG.badSchema],
+      ["بلا قسم الإعدادات", { _app: "claude-mutarjim", _kind: "settings", _schema: 1 }, MSG.noSettings],
+      ["قيمٌ لا تصلح (خارج المدى، ونوعٌ آخر، وقيمةٌ ليست في القائمة)", withS({ cml_read_size: 97, cml_enabled: "yes", cml_theme: "blue" }),
+        "تعذّرت الاستعادة: في الملف قيمٌ لا تصلح (تفعيل التعريب، حجم الخط، مظهر الإعدادات)، فلم يُستعَد شيء."],
+      ["إعدادٌ مسبق فاسد", withS({ cml_presets: [{ name: "x", v: { size: 1000 } }] }), "تعذّرت الاستعادة: في الملف قيمٌ لا تصلح (الإعدادات المسبقة)، فلم يُستعَد شيء."],
+      ["ملف تصحيحات (تصدير تصحيحاتك فقط)", { _app: "claude-mutarjim", _kind: "terms", _version: 2, lang: "ar", domain: "app", terms: [{ en: "Sample", ar: MARK }] }, MSG.isTerms],
+      ["ملف مصدر (تصدير المصدر مترجَمًا)", { _app: "claude-mutarjim", _kind: "source-full", _version: 2, lang: "ar", domain: "app", terms: [] }, MSG.isTerms],
+      ["كائنٌ مسطّح {الإنجليزي: العربي}", { "Sample button": MARK }, MSG.isTerms],
+      ["مصفوفة أزواج", [{ en: "Sample", ar: MARK }], MSG.isTerms],
+    ];
+    E.autoConfirm = true;
+    for (var ci = 0; ci < CASES.length; ci++) {
+      var cs0 = snap(E), cw0 = E.mock.localWrites.length, cr0 = E.removes.length, cc0 = E.confirms.length;
+      await importCfg(E, CASES[ci][1]);
+      check("★ يُردّ: " + CASES[ci][0] + " — بجملته، بلا تأكيدٍ ولا كتابة", CASES[ci][2] + "/true/0/true",
+        E.$("cfgStatus").textContent + "/" + E.$("cfgStatus").classList.contains("err") + "/" + (E.confirms.length - cc0) + "/" +
+        (snap(E) === cs0 && E.mock.localWrites.length === cw0 && E.removes.length === cr0));
+    }
+    var cw1 = E.mock.localWrites.length;
+    await importCfg(E, null, "{ not json");
+    check("★ يُردّ ما ليس JSON بجملته بلا كتابة", MSG.noJson + "/" + cw1, E.$("cfgStatus").textContent + "/" + E.mock.localWrites.length);
+
+    // ما لا تعرفه النسخة يُتجاهل ويُسمّى، ولا يُكتب منه شيء
+    E.autoConfirm = false;
+    var withU = withS({ cml_read_size: 125, cml_overrides: { ar: { "Other": MARK } }, cml_future_key: 1, "cml_site.nowhere": false, cml_lang: "ar" },
+                      { domains: { app: { terms: [{ en: "X", ar: MARK }] } } });
+    await importCfg(E, withU);
+    var um = panel(E) ? panel(E).querySelector(".cfm-msg").textContent : "";
+    check("★ المفاتيح المجهولة تُتجاهل وتُسمّى في التأكيد", "true/true",
+      (um.indexOf("حجم الخط: 115٪ ← 125٪") >= 0) + "/" + (um.indexOf("ويُتجاهل ما لا تعرفه هذه النسخة: domains، cml_overrides، cml_future_key، cml_site.nowhere، cml_lang.") >= 0));
+    panel(E).querySelector(".cfm-yes").click();
+    await until(function () { return E.store.cml_read_size === 125; }, 3000);
+    await sleep(100);
+    check("★ ثم تُكتب الإعدادات وحدها: لا مفتاح مجهول ولا تصحيحٌ من الملف", "125/false/" + canon(SEED.cml_overrides) + "/true",
+      E.store.cml_read_size + "/" + ("cml_future_key" in E.store) + "/" + canon(E.store.cml_overrides) + "/" +
+      (E.$("cfgStatus").textContent.indexOf("ويُتجاهل ما لا تعرفه هذه النسخة") > 0));
+    E.autoConfirm = true;
+
+    // ══ ٦) «استيراد الترجمات» يردّ ملف الإعدادات ══
+    E.$("tab-dictionary").click();
+    await sleep(80);
+    var ds0 = snap(E), dw0 = E.mock.localWrites.length, dc0 = E.confirms.length;
+    E.$("xferStatus").textContent = "";
+    feed(E, "importTransFile", J(F));
+    await until(function () { return E.$("xferStatus").textContent; }, 3000);
+    check("★ «استيراد الترجمات» يردّ ملف الإعدادات بجملةٍ تسمّي مكانه، ولا يسأل عن الموقع ولا يكتب", MSG.notTerms + "/true/false/0/true",
+      E.$("xferStatus").textContent + "/" + E.$("xferStatus").classList.contains("err") + "/" + visible(E.$("importAsk")) + "/" +
+      (E.confirms.length - dc0) + "/" + (snap(E) === ds0 && E.mock.localWrites.length === dw0));
+    E.$("xferStatus").textContent = "";
+    feed(E, "importTransFile", J({ _app: "claude-mutarjim", _kind: "terms", _version: 2, lang: "ar", domain: "app", terms: [{ en: "Cfg test sample", ar: MARK }] }));
+    await until(function () { return ((E.store.cml_overrides || {}).ar || {})["Cfg test sample"]; }, 4000);
+    check("وما زال يستورد ملف التصحيحات نفسه", MARK, ((E.store.cml_overrides || {}).ar || {})["Cfg test sample"]);
+
+    // ══ ٧) الإعدادات المسبقة ══
+    var E2 = await makeFrame("options.html", { cml_enabled: true, cml_rtl: true, cml_chatrtl: true, cml_schema: 1 });
+    E2.$("tab-reading").click();
+    await sleep(80);
+    var sel = E2.$("presetSel");
+    check("★ القائمة فارغةٌ افتراضًا (لا قيم مقترحة منّا)، والقائمة و«حذف» معطَّلان، ولا مفتاح مكتوب", "1/لا إعدادات مسبقة بعد/true/true/false/[]",
+      sel.options.length + "/" + sel.options[0].textContent + "/" + sel.disabled + "/" + E2.$("presetDel").disabled + "/" + ("cml_presets" in E2.store) + "/" +
+      J(C.settingDefault("cml_presets")));
+    await setLocal(E2, { cml_read_size: 120, cml_read_para: "wider", cml_read_font: "cairo" });
+    E2.$("presetSave").click();
+    await sleep(80);
+    check("«حفظ الحالية باسم…» يُظهر حقل الاسم ويضع التركيز فيه", "true/presetName", visible(E2.$("presetName")) + "/" + E2.w.document.activeElement.id);
+    E2.$("presetName").value = "  قراءتي \t الليلية  ";
+    E2.$("presetNameGo").click();
+    await until(function () { return E2.store.cml_presets; }, 3000);
+    await sleep(100);
+    var VNIGHT = { size: 120, lh: 100, para: "wider", align: "site", word: "site", width: 0, font: "cairo" };
+    check("★ الحفظ: الاسم مسوّى، وقيم القراءة السبع وخطّها، في local", canon([{ name: "قراءتي الليلية", v: VNIGHT }]), canon(E2.store.cml_presets));
+    check("ثم يُختار في القائمة، ويُطوى حقل الاسم، و«حذف» مفعّل، ويقول السطر ذلك", "قراءتي الليلية/false/false/حُفظ «قراءتي الليلية» على هذا الجهاز.",
+      sel.value + "/" + visible(E2.$("presetNameRow")) + "/" + E2.$("presetDel").disabled + "/" + rsText(E2));
+    check("★ على هذا الجهاز وحده: لا شيء في مساحة المزامنة", "0/0",
+      Object.keys(E2.mock.syncStore || {}).filter(function (k) { return /preset/.test(k) || /preset/.test(J(E2.mock.syncStore[k])); }).length + "/" +
+      (E2.mock.syncWrites || []).filter(function (w) { return /preset|قراءتي/.test(J(w)); }).length);
+    // التطبيق بتأكيدٍ يسرد ما يتغيّر
+    await setLocal(E2, { cml_read_size: 140 });
+    await removeLocal(E2, ["cml_read_para"]);
+    E2.autoConfirm = false;
+    var p0 = snap(E2), pw0 = E2.mock.localWrites.length;
+    sel.value = ""; sel.dispatchEvent(new E2.w.Event("change"));
+    sel.value = "قراءتي الليلية"; sel.dispatchEvent(new E2.w.Event("change"));
+    await until(function () { return panel(E2); }, 3000);
+    var am = panel(E2) ? panel(E2).querySelector(".cfm-msg").textContent : "";
+    check("★ تطبيق الاسم بتأكيدٍ يسرد ما يتغيّر وحده (لا ما لم يتغيّر)",
+      "سيُطبَّق «قراءتي الليلية» على القراءة، فيتغيّر:\n  حجم الخط: 140٪ ← 120٪\n  تباعد الفقرات: كما في الموقع ← أوسع كثيرًا\n\nأتتابع؟/نعم، طبّقه", am + "/" +
+      (panel(E2) && panel(E2).querySelector(".cfm-yes").textContent));
+    check("★ ولا يُكتب شيءٌ قبل التأكيد", p0 + "/" + pw0, snap(E2) + "/" + E2.mock.localWrites.length);
+    panel(E2).querySelector(".cfm-yes").click();
+    await until(function () { return E2.store.cml_read_size === 120 && E2.store.cml_read_para === "wider"; }, 3000);
+    await sleep(100);
+    check("★ وبالتأكيد تُكتب قيمه، والضوابط تتبعها", "120/wider/120/true/طُبِّق «قراءتي الليلية».",
+      E2.store.cml_read_size + "/" + E2.store.cml_read_para + "/" + E2.$("readSize").value + "/" +
+      E2.$("readPara").querySelector('input[value="wider"]').checked + "/" + rsText(E2));
+    // (مراجعة م8) «إلغاء» التطبيق لا يكتب شيئًا ويعيد القائمة إلى «اختر…»، فاختيار الاسم نفسه ثانيةً يبثّ change ويسأل من جديد
+    await setLocal(E2, { cml_read_size: 140 });
+    var pn0 = snap(E2);
+    sel.value = "قراءتي الليلية"; sel.dispatchEvent(new E2.w.Event("change"));
+    await until(function () { return panel(E2); }, 3000);
+    panel(E2).querySelector(".cfm-no").click(); await sleep(80);
+    var afterNo = sel.value + "/" + E2.$("presetDel").disabled + "/" + (snap(E2) === pn0) + "/" + !panel(E2);
+    sel.value = "قراءتي الليلية"; sel.dispatchEvent(new E2.w.Event("change"));
+    await until(function () { return panel(E2); }, 3000);
+    var askedAgain = !!panel(E2);
+    if (panel(E2)) { panel(E2).querySelector(".cfm-no").click(); await sleep(80); }
+    check("«إلغاء» التطبيق لا يكتب شيئًا ويعيد القائمة إلى «اختر…»، واختيار الاسم نفسه ثانيةً يسأل من جديد", "/true/true/true/true",
+      afterNo + "/" + askedAgain);
+    E2.autoConfirm = true;
+    // اسمٌ فارغ يُردّ، والاسم الموجود يُستبدل بتأكيد
+    var pe0 = E2.mock.localWrites.length;
+    E2.$("presetSave").click(); await sleep(60);
+    E2.$("presetName").value = "   "; E2.$("presetNameGo").click(); await sleep(150);
+    check("اسمٌ فارغ يُردّ بسطره ولا يُكتب شيء", "اكتب اسمًا للإعداد أولًا./true/" + pe0,
+      rsText(E2) + "/" + E2.$("readStatus").classList.contains("err") + "/" + E2.mock.localWrites.length);
+    await setLocal(E2, { cml_read_size: 135 });
+    var nC2 = E2.confirms.length;
+    E2.$("presetName").value = "قراءتي الليلية"; E2.$("presetNameGo").click();
+    await until(function () { return E2.store.cml_presets && E2.store.cml_presets[0].v.size === 135; }, 3000);
+    check("★ الحفظ باسمٍ موجود يستبدل قيمه بتأكيد، ولا يكرّره", "true/1/135",
+      ((E2.confirms[nC2] || "").indexOf("في القائمة إعدادٌ مسبق باسم «قراءتي الليلية»") === 0) + "/" + E2.store.cml_presets.length + "/" + E2.store.cml_presets[0].v.size);
+    // الحدّ عشرة
+    var TEN = []; for (var i = 1; i <= 10; i++) TEN.push({ name: "إعداد " + i, v: VNIGHT });
+    await setLocal(E2, { cml_presets: TEN });
+    await sleep(100);
+    check("القائمة تتبع التخزين (عشرة أسماء)", "11", String(sel.options.length));
+    E2.$("presetSave").click(); await sleep(60);
+    E2.$("presetName").value = "الحادي عشر"; E2.$("presetNameGo").click(); await sleep(200);
+    check("★ الحدّ عشرة: الحادي عشر يُردّ بسطره، والقائمة كما هي", "true/true/10/false",
+      (rsText(E2).indexOf("وهو حدّها") > 0) + "/" + E2.$("readStatus").classList.contains("err") + "/" + E2.store.cml_presets.length + "/" +
+      E2.store.cml_presets.some(function (p) { return p.name === "الحادي عشر"; }));
+    E2.$("presetNameCancel").click(); await sleep(60);
+    check("«إلغاء» يطوي حقل الاسم ويعيد التركيز إلى زرّ الحفظ", "false/presetSave", visible(E2.$("presetNameRow")) + "/" + E2.w.document.activeElement.id);
+    // الحذف
+    sel.value = "إعداد 3"; sel.dispatchEvent(new E2.w.Event("change")); await sleep(150);
+    E2.$("presetDel").click();
+    await until(function () { return E2.store.cml_presets && E2.store.cml_presets.length === 9; }, 3000);
+    check("★ «حذف» يحذف المختار من القائمة نفسها", "9/false/10/حُذف «إعداد 3» من القائمة.",
+      E2.store.cml_presets.length + "/" + E2.store.cml_presets.some(function (p) { return p.name === "إعداد 3"; }) + "/" + sel.options.length + "/" +
+      rsText(E2));
+    await setLocal(E2, { cml_presets: [TEN[0]] }); await sleep(80);
+    sel.value = "إعداد 1"; sel.dispatchEvent(new E2.w.Event("change")); await sleep(150);
+    E2.$("presetDel").click();
+    await until(function () { return !("cml_presets" in E2.store); }, 3000);
+    check("★ والقائمة الفارغة تحذف مفتاحها ولا تكتب []، وتعود القائمة معطَّلة", "false/1/true",
+      ("cml_presets" in E2.store) + "/" + sel.options.length + "/" + sel.disabled);
+    // تدخل ملف الإعدادات
+    await setLocal(E2, { cml_presets: [PRESET_A, { name: "قراءتي الليلية", v: VNIGHT }] });
+    var F2 = await exportCfg(E2);
+    check("★ الإعدادات المسبقة تدخل ملف الإعدادات كما هي", canon([PRESET_A, { name: "قراءتي الليلية", v: VNIGHT }]), canon(F2.settings.cml_presets));
+    check("★ ولا تأكيد من حوار المتصفح (window.confirm) في المرحلة كلها", "0/0", E.nativeConfirms + "/" + E2.nativeConfirms);
+
+    // ══ ٨) لا فيضان أفقي على 375 بكسل في التبويبين ══
+    var fr = document.querySelector("#frames iframe"); fr.style.width = "375px"; await sleep(200);
+    var de = E2.w.document.documentElement, ov = [];
+    ["reading", "sync"].forEach(function (t) { E2.$("tab-" + t).click(); if (de.scrollWidth > de.clientWidth + 1) ov.push(t); });
+    var rsec = E2.$("readSection"), csec = E2.$("cfgSection");
+    check("★ على 375 بكسل: لا فيضان أفقي في «الخط والقراءة» و«المزامنة والنسخ»، والبطاقتان في عرضهما", "/true/true",
+      ov.join(",") + "/" + (rsec.scrollWidth <= rsec.clientWidth + 1) + "/" + (csec.scrollWidth <= csec.clientWidth + 1));
+    fr.style.width = "";
+    check("لا أخطاء جافاسكربت في الصفحة", 0, jsErrors);
+  } catch (e) {
+    check("استثناء في الاختبار", "", String(e && e.stack || e));
+  }
+  clearKeys();
+  document.title = "cfg " + pass + "/" + total;
+})();
+</script>

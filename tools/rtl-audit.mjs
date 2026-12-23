@@ -24,6 +24,10 @@
 //         --chrome=<مسار> --max-h=<سقف ارتفاع اللقطة> --keep-going --verbose --skip-undecided-high
 //         --challenge-wait=<ثوانٍ> (ر29-ح): مهلة إعادة المحاولة مرةً بعد صفحة تحقّق (Cloudflare، بحالة 403 أو 503) قبل أن تُطبع «⊘ لم تُقَس»؛ 20 افتراضًا
 //         --plan (ر16-ج): يطبع خطة التشغيل JSON ويخرج بلا كروم ولا شبكة
+//         --read=<JSON أو ملف JSON> (م3-3): ضوابط القراءة مفعَّلة في تخزين الإضافة قبل جولاتها، وعيّنة المقالات الست، وخطّ أساسها المنفصل
+//                 web/code/test/rtl-audit-baseline-read.json (انظر READ_SAMPLE). مثال: --read='{"cml_read_size":115,"cml_read_lh":130}'
+//                 وقرارات ما يحدثه ضابطٌ اختاره المستخدم في web/code/test/rtl-audit-decisions-read.json (--read-decisions=<ملف>) بعد القرارات الافتراضية؛
+//                 وخطّ أساسها ما في خطّ الأساس الافتراضي وما يغطّيه قرارٌ منها، وانجراف الموقع خارجه كما في الافتراضي
 //         --selectors-only (ر29-د): بوابة بدء المرحلة — صفحةٌ أو صفحتان عامتان لكل نطاقٍ مشحون بعرض 1366 بلا إضافة، ولكل مفتاح محدِّدٍ مشحون
 //                          «يطابق» أو «لا يطابق»، وخروجٌ 1 عند أي سقوط (دقائق قليلة؛ sel-health.mjs SEL_PAGES)
 //         --census (ر29-د2): إحصاء مسارات المتن — كل صفحةٍ في llms.txt العام تحت مسار متن (الوثائق وClaude Code؛ ‎--domains=<d>‎ يضيّقه،
@@ -57,16 +61,40 @@ import vm from "node:vm";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { sgn, ltrSideFlipped, sideNotMirrored, insideAtRest, islandDrift } from "./rtl-geom.mjs";
-import { CHALLENGE_PROBE } from "./cdp-lib.mjs";
+// ★ (هـ5-س، RULES §8 صفّ «Direction audit») تسامح أمانة الجزر (islandDrift) بالبكسل في المحاور الأربعة (الإزاحة الأفقية والرأسية والعرض والارتفاع):
+//   بكسلان منذ ر24-ب2، فالتغيّر دون البكسل الواحد في الإزاحة والعرض (وما دون البكسلين) لا يُعدّ أصلًا، ويثبته الفحص الذاتي للأدوات.
+//   ولا يُوسَّع: أصناف api-messages-shell الأربعة التي سُجّلت «دون البكسل» كانت حيدانًا رأسيًّا فوق البكسلين (الوصف كان يكتب dx وdw وحدهما
+//   فيقرأ 0px)، وصنفا models-overview في هـ5-س حيدانٌ أفقيٌّ حقيقي (عرض −2px وإزاحة حتى −4px). والوصف يكتب الآن dy وdh أيضًا
+const ISLAND_TOL_PX = 2;
+import { stableClass, HC_DOMAINS } from "./rtl-geom.mjs"; // ★ (هـ5-ح) بصمةٌ بلا لاحقة التجزئة في أصناف مركز المساعدة (sigOf)
+import { CHALLENGE_PROBE, sandboxArgs } from "./cdp-lib.mjs";
 import { stopsRun } from "./rtl-baseline.mjs";
 import { contentScriptFor } from "./manifest-entry.mjs";
 // ★ (ر29-د) صحة المحدِّدات (sel-health.mjs): صنفٌ عالٍ في كل صفحة متن، ووضع ‎--selectors-only‎ بوابةً سريعة في بدء كل مرحلة
-import { selProbeSrc, isBodyRoute, pageMisses, selVerdict, missLine, latinPara, paraEl, SEL_PAGES, SEL_KEYS } from "./sel-health.mjs";
+import { selProbeSrc, isBodyRoute, pageMisses, selVerdict, missLine, latinPara, paraEl, SEL_PAGES, SEL_KEYS, selWhy, noLangChoice, gateCounts, noLangLine } from "./sel-health.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const a = argv.find((x) => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : d; };
 const flag = (n) => argv.includes(`--${n}`);
+// ★ (هـ5-هـ، F-17) كل رايةٍ لا تعرفها الأداة تُرفض قبل أي كرومٍ أو شبكة أو نسخةٍ مشغَّلة، بالخروج 2 ورسالةٍ تسمّيها وتسرد المعروفة — كما يفعل
+// run-tests-cdp.mjs منذ F-15. كانت تُهمل بصمت: ‎--help‎ بدأ تدقيقًا كاملًا في هـ5-ج. وذات القيمة (‎--x=…‎) لا تُقبل بلا قيمة، والمفردة لا تُقبل بقيمة،
+// ولا وسيطَ موضعيًّا. والقائمتان كل ما يقرؤه opt() وflag() في هذا الملف (يمتحن الفحص الذاتي للأدوات تطابقهما بنصّه)
+const KNOWN_OPTS = ["repo", "ext", "out", "pages", "chrome", "max-h", "challenge-wait", "read", "read-decisions", "domains", "widths", "only", "baseline",
+  "decisions", "census-max", "attr-budget", "live-wait"];
+const KNOWN_FLAGS = ["gate", "write-baseline", "keep-going", "verbose", "skip-undecided-high", "no-shots", "plan", "selectors-only", "census", "dump",
+  "raw-shots", "ref-shots"];
+{
+  const unknown = argv.filter((a) => {
+    const m = /^--([a-z][a-z-]*)(=.*)?$/s.exec(a);
+    return !m || !(m[2] !== undefined ? KNOWN_OPTS.includes(m[1]) : KNOWN_FLAGS.includes(m[1]));
+  });
+  if (unknown.length) {
+    console.error("✗ rtl-audit.mjs: رايةٌ غير معروفة: " + unknown.join(" ") + " — لم يُشغَّل شيء.\n  المعروفة بقيمة: " +
+      KNOWN_OPTS.map((n) => "--" + n + "=").join(" ") + "\n  والمفردة: " + KNOWN_FLAGS.map((n) => "--" + n).join(" ") + "\n  (الشرح في رأس الملف)");
+    process.exit(2);
+  }
+}
 
 // ---- المسارات: المستودع الذي فيه الأداة (web/code/toolchain) أو صريحًا ----
 const REPO = [opt("repo", ""), process.env.CML_REPO, path.resolve(HERE, "..", "..", "..")]
@@ -172,7 +200,15 @@ const DEFAULT_PAGES = [
   { d: "support", tag: "art-code-tables-tips", url: S + "articles/14554000-claude-code-power-user-tips" },
   { d: "support", tag: "art-images-smart-reports", url: S + "articles/16893491-get-started-with-smart-reports" },
   { d: "support", tag: "art-images-sso", url: S + "articles/13132885-set-up-single-sign-on-sso" },
-  { d: "support", tag: "art-video-release-notes", url: S + "articles/12138966-release-notes" },
+  // ★ (هـ1-ب3، ٢٤ جمادى الآخرة ١٤٤٨هـ) أُخرجت art-video-release-notes (‎articles/12138966-release-notes‎) من العيّنة: صار الموقع يحوّلها إلى
+  // ‎https://claude.com/changelog‎ (مقيسٌ بلا إضافة: الحالة 200 على claude.com)، وهو نطاقٌ قادمٌ خاملٌ في الحزمة وخارج 4.0.0 بالقرار 197، فلم يعمل
+  // المحرّك فيها بالعرضين في هـ1-ب وهـ1-ب2 (انجرافٌ من الموقع لا عيبٌ فينا). وقالب «مقالةٌ فيها فيديو» يُعوَّض بمقالةٍ أخرى من المساعدة في مرحلةٍ تالية
+  // ★ (هـ1-ب4، ٢٥ جمادى الآخرة ١٤٤٨هـ) والبديل موجود: من مقالات المساعدة الإنجليزية في خريطة الموقع العامة (397 مقالة، قِيست كلها بلا إضافة)
+  // واحدةٌ تضمّ فيديو (‎iframe‎ يوتيوب في كتلة ‎intercom-interblocks-video‎): ‎articles/15594475-what-is-claude-tag‎. ولم تدخل العيّنة: البوابة بها
+  // ترفع عدّ الصنف 512971812908 (‎overflow:hidden→clip‎ على ‎a.DocsArticle_crumbLink‎، في خطّ الأساس) من 42 إلى 48 بصفحته التاسعة، ورفعُ عدٍّ قرارُ المالك
+  // ★ (هـ5-د، ٢٦ جمادى الآخرة ١٤٤٨هـ — القرار 208 (3)، السؤال 164) دخلت العيّنة: تحقّقت هـ5-د بطلبٍ عام بلا اعتماد أنها ما زالت قائمة
+  // (الحالة 200 بلا تحويل، وعلى support.claude.com لا claude.com) وفيها كتلة الفيديو، ورُفع عدّ 512971812908 في خطّ الأساس من 46 إلى 48 بسببه (وبصمته منذ هـ5-ح ‎6657c1c077fc‎: البصمة بلا لاحقة التجزئة، sigOf)
+  { d: "support", tag: "art-video-claude-tag", url: S + "articles/15594475-what-is-claude-tag" },
   { d: "support", tag: "art-lists-rbac", url: S + "articles/13930458-set-up-role-based-permissions-on-enterprise-plans" },
   { d: "support", tag: "art-short-certifications", url: S + "articles/10015870-what-certifications-has-anthropic-obtained" },
   // ★ (ر5-ج، ٢٩ ربيع الآخر ١٤٤٨هـ — ملاحظة المالك ٢(أ)) جدول «ما المتاح على كل واجهة» الذي قُصّت بدايته في RTL (فحص الجداول ٦ب)
@@ -280,6 +316,23 @@ let PAGES = DEFAULT_PAGES;
 // المالك أصنافه العالية المعلّقة (RULES §8 — لا يدخل العالي خطّ الأساس إلا بقراره)، ثم يحذفه المنسِّق من هنا فتغطّيه البوابة الافتراضية
 const OPT_IN = new Set(["com"]);
 if (opt("pages", "")) PAGES = JSON.parse(fs.readFileSync(opt("pages", ""), "utf8"));
+// ★ (م3-3، ٢٥ جمادى الآخرة ١٤٤٨هـ) --read=<JSON أو ملف JSON>: ضوابط القراءة مفعَّلة. يكتب القيم المعطاة في chrome.storage.local لمتصفح الإضافة
+// (Extensions.setStorageItems) قبل أي صفحة، بمفاتيح صفحة الإعدادات نفسها وحدها: صفوف مخطط الإعدادات القارئة (read) و«تعمل في» (READ_SCOPE)،
+// وكل قيمةٍ كما يقبلها المخطط حرفًا (settingValid)، وإلا رُفض التشغيل. ولا يكتب نسخة خط القراءة (READ_FONT_DATA): يكتبها عامل الخدمة وحده
+// كما يكتبها حين تحفظ صفحة الإعدادات، فينتظرها الفحص. والعيّنة بلا --pages صفحات المقالات في المواقع الستة (READ_SAMPLE)، وخطّ الأساس
+// ملفٌّ منفصل (rtl-audit-baseline-read.json) فلا يتغيّر خطّ الأساس الافتراضي، ولا تتغيّر البوابة الافتراضية بلا --read
+const READ_ARG = opt("read", "");
+const READ_KEYS = CONST && Array.isArray(CONST.SETTINGS) ? CONST.SETTINGS.filter((s) => s.read || s.k === CONST.K.READ_SCOPE).map((s) => s.k) : [];
+let READ = null;
+if (READ_ARG) {
+  try { READ = JSON.parse(/^\s*\{/.test(READ_ARG) ? READ_ARG : fs.readFileSync(READ_ARG, "utf8")); } catch (e) { console.error("✗ --read: ليس JSON ولا ملف JSON — " + e.message); process.exit(2); }
+  const bad = READ && typeof READ === "object" && !Array.isArray(READ) ? Object.keys(READ).filter((k) => !READ_KEYS.includes(k) || CONST.settingValid(k, READ[k]) !== READ[k]) : ["(ليس كائنًا)"];
+  if (bad.length || !Object.keys(READ).length) { console.error(`✗ --read: مفتاحٌ أو قيمةٌ لا تكتبها صفحة الإعدادات: ${bad.join("، ") || "(فارغ)"} — المفاتيح: ${READ_KEYS.join("، ")}`); process.exit(2); }
+}
+const READ_SAMPLE = { legal: ["privacy-tables", "consumer-terms-ol"], support: ["art-tables-consumption", "art-lists-rbac"],
+  privacy: ["art-cookies-table", "art-retention"], docs: ["tool-use-overview", "api-messages-shell"], code: ["quickstart", "hooks"],
+  academy: ["lesson", "api-lesson"] };
+if (READ && !opt("pages", "")) PAGES = PAGES.filter((p) => (READ_SAMPLE[p.d] || []).includes(p.tag));
 const onlyDom = opt("domains", "") ? opt("domains", "").split(",") : null;
 if (onlyDom) PAGES = PAGES.filter((p) => onlyDom.includes(p.d));
 else if (!opt("pages", "")) PAGES = PAGES.filter((p) => !OPT_IN.has(p.d));
@@ -353,7 +406,7 @@ function switchedOnCopy(ids) {
 // ★ (ر24-و، ثغرة اختبارٍ من مراجعة ر24-ب4) ومعها islands: جزر الورقة النقطية لكل نطاقٍ في الخطة كما يمرّرها التشغيل إلى الجامع (pointIslandsOf من
 // مجلد الإضافة المفحوص، ‎--ext‎) — فيمتحن الفحص الذاتي قراءتها بورقةٍ اصطناعية بلا كروم: الملف من OUR_CSS، والسياق @ مرفوض، والقائمة مقسومة، وما لا بوابة html له متروك
 if (flag("plan")) {
-  console.log(JSON.stringify({ pages: PAGES.map((p) => ({ d: p.d, tag: p.tag, widths: widthsOf(p) })), optIn: [...OPT_IN],
+  console.log(JSON.stringify({ pages: PAGES.map((p) => ({ d: p.d, tag: p.tag, widths: widthsOf(p) })), optIn: [...OPT_IN], read: READ,
     upcoming: [...new Set(PAGES.map((p) => p.d).filter(isUpcoming))],
     islands: Object.fromEntries([...new Set(PAGES.map((p) => p.d))].map((d) => [d, pointIslandsOf(d)])) }));
   process.exit(0);
@@ -369,7 +422,7 @@ async function launchChrome(withExt, extDir = EXT) {
     "--no-default-browser-check", "--disable-gpu", "--mute-audio", "--hide-scrollbars", "--window-size=1366,900",
     "--force-device-scale-factor=1", "--lang=en-US"];
   if (withExt) args.push("--enable-unsafe-extension-debugging");
-  if (process.env.CI) args.push("--no-sandbox", "--disable-dev-shm-usage");
+  args.push(...sandboxArgs()); // ★ (هـ5-هـ، F-18) تحت CI أو بصلاحية الجذر
   const proc = spawn(exe, args, { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
   prof.track(proc);
   proc.stderr.on("data", () => {});
@@ -539,7 +592,12 @@ function COLLECT(o, inRest) {
     B = B || null;
     while (st.length && out.length < IK_PER && (B ? B.n < PK_MAX : IK < IK_MAX)) {
       var top = st.pop(), node = top[0], i = 0, kids = [];
-      for (var c = node.firstElementChild; c; c = c.nextElementSibling) { kids.push([c, top[1] + "/" + i]); i++; }
+      // ★ (هـ1-ب4، ٢٥ جمادى الآخرة ١٤٤٨هـ) ما في ‎<details>‎ مغلقٍ سوى ملخّصه لا يُرسم (‎::details-content‎ بـcontent-visibility:hidden)، لكن
+      // getBoundingClientRect يفرض تخطيطه فيُقاس؛ والموقع يُبقيه فوق ذلك ‎position:absolute‎ مقصوصًا ‎clip-path:inset(100%)‎ بعرضه الأدنى (مرجع
+      // الواجهة البرمجية في الوثائق) فيلتفّ حرفًا حرفًا، وأيّ فرقٍ دون البكسل فيه يُزيح ما تحته. فلا يُجمع: كانت أصناف island-geometry الأربعة في
+      // مرجع الرسائل (81 عنصرًا) كلها داخل مُوسِّعاتٍ مغلقة، والمُوسِّع نفسه مفتوحًا يطابق الأصل (59 حفيدًا بلا حائد). والمسارات بعدّ الأبناء كلهم كما كانت
+      var shut = node.tagName === "DETAILS" && !node.open;
+      for (var c = node.firstElementChild; c; c = c.nextElementSibling) { if (!shut || c.tagName === "SUMMARY") kids.push([c, top[1] + "/" + i]); i++; }
       for (var j = kids.length - 1; j >= 0; j--) st.push(kids[j]);
       if (node === root) continue;
       var cs2 = getComputedStyle(node); if (cs2.display === "none") continue;
@@ -824,7 +882,12 @@ function shortSel(r) {
   const cls = (r.c || "").split(" ").filter(Boolean).filter((x) => !/^(?:[a-z]{1,3}:|\[|__)/.test(x)).slice(0, 3);
   return r.t + (r.id ? "#" + r.id : "") + (cls.length ? "." + cls.join(".") : "");
 }
-function sigOf(r) { return r.t + "|" + clsSig(r.c).split(" ").filter((x) => !/\d{3,}/.test(x)).slice(0, 6).join(" "); }
+// ★ (هـ5-ح، ٢٧ جمادى الآخرة ١٤٤٨هـ) وفي نطاقَي مركز المساعدة (HC_DOMAINS) يُسقط الصنفُ لاحقةَ تجزئة البناء أولًا (stableClass في rtl-geom.mjs):
+//   كانت إعادة بناء الموقع تنقل بصمات أصنافه (DocsArticle_crumbLink__S6a6m) ولم يتغيّر شيء
+function sigOf(r, d) {
+  const c = HC_DOMAINS.has(d) ? (r.c || "").split(" ").map(stableClass).join(" ") : r.c;
+  return r.t + "|" + clsSig(c).split(" ").filter((x) => !/\d{3,}/.test(x)).slice(0, 6).join(" ");
+}
 const LANDMARK = /(^|[\s_-])(nav|sidebar|side-bar|toc|table-of-contents|DocsToc|DocsShell_toc|breadcrumb|header|footer|menu|aside|drawer)/i;
 const DIRECTIONAL = /chevron|arrow|caret|angle-(?:left|right)|\bnext\b|\bprev(?:ious)?\b|\bback\b|\bforward\b|breadcrumb|pagination|carousel/i;
 const NOT_DIRECTIONAL = /down|up\b|external|open-in-new|arrow-up-right|up-right|sort|expand-more|expand-less|download|upload|link-out/i;
@@ -895,6 +958,9 @@ function compare(page, width, Rs, Es, PR) {
     for (const [k, B] of Object.entries(Es.blocks)) {
       const r = EE.get(k); if (!r || r.dir !== "rtl" || r.isl || r.nf || r.tn || !paraEl(r.t, r.role)) continue;
       if (!latinPara(B)) continue;
+      // ★ (هـ7، ١٣ رجب ١٤٤٨هـ — القراران 268 و269) بندٌ إنجليزي في قائمةٍ عربية بمقالةٍ مختلطة: اتجاهه اتجاه قائمته (نقطته يمينًا) ونصُّه يُقرأ من اليسار
+      // بترقيمه (engine.js sitesFixB: data-cml-ord ⇒ unicode-bidi: plaintext، وأول قويٍّ فيه علامةٌ LTR)، فلا علامة ترقيمٍ في طرفٍ خطأ
+      if (r.ub === "plaintext") continue;
       add({ check: "latin-rtl", key: k, el: r, text: B.txt.slice(0, 90), sev: "high", cls: "engine-gap",
         why: "فقرةٌ إنجليزية في مسار متن تُعرض من اليمين: المتن لم يُعرف موضعه (محدِّد المتن أو الاتجاه) أو لم يُحسم اتجاه كتلتها",
         detail: `فقرةٌ لاتينية (${B.la} حرفًا لاتينيًّا/${B.ar} عربيًّا) محسوبة direction:rtl — علامات الترقيم في الطرف الخطأ` });
@@ -930,6 +996,9 @@ function compare(page, width, Rs, Es, PR) {
     let rSide = null;
     if (rr && RB && samePair(rr, r)) rSide = sgn((RB.cr - RB.lr) - (RB.ll - RB.cl), Math.max(8, (RB.cr - RB.cl) * 0.04));
     if (rSide === 0) continue;                                   // كان في الوسط في الأصل: لا توقّع
+    // ★ (هـ1-ب4، ٢٥ جمادى الآخرة ١٤٤٨هـ) وكان ملاصقًا لليمين في الأصل (text-right في LTR): مرآته تلاصق اليسار، فلا عطل (الصنف 7806f6b00456
+    // في academy: «الدرس التالي» بجوار السهم، وقاعدتنا ‎:where(.text-right){text-align:end}‎ مرآةٌ صحيحة؛ كان الفحص يطلب اليمين في الحالين)
+    if (rSide === -1) continue;
     if (/center|justify/.test(r.ta) && rSide === null) continue;
     add({ check: "align", key: k, el: r, text: B.txt.slice(0, 90), sev: r.t === "td" || r.t === "th" ? "medium" : "medium",
       detail: `كتلةٌ عربية RTL سطرُها الأخير ملاصقٌ لليسار (فراغ يسار ${Math.round(gapL)}px، يمين ${Math.round(gapR)}px؛ text-align:${r.ta})` });
@@ -938,10 +1007,10 @@ function compare(page, width, Rs, Es, PR) {
   for (const e of Es.recs) {
     if (!e.ik || !e.ik.length) continue;
     const r = PR.get(e.k); if (!samePair(r, e)) continue;
-    const g = islandDrift(r, e, 2);
+    const g = islandDrift(r, e, ISLAND_TOL_PX);
     if (!g) continue;
     add({ check: "island-geometry", key: e.k, el: e, sev: "medium",
-      detail: `جزيرة LTR بمقاسها الأصلي وفيها ${g.n} من ${g.of} حفيدًا تغيّر موضعه أو مقاسه نسبةً إليها (أولهم ${g.first.p}: إزاحة ${g.first.dx}px، عرض ${g.first.dw}px)` });
+      detail: `جزيرة LTR بمقاسها الأصلي وفيها ${g.n} من ${g.of} حفيدًا تغيّر موضعه أو مقاسه نسبةً إليها (أولهم ${g.first.p}: إزاحة ${g.first.dx}px، عرض ${g.first.dw}px، رأسيًّا ${g.first.dy}px، ارتفاع ${g.first.dh}px)` });
   }
   // ---- ٣) الانعكاس الهندسي: جانب العنصر من حاويته يجب أن ينقلب ----
   for (const e of Es.recs) {
@@ -1429,7 +1498,7 @@ async function attribute(b, run, f) {
 
 // ═══════════════════════ تجميع وتعليم ولقطات ═══════════════════════
 const SEV_RANK = { high: 3, medium: 2, low: 1, info: 0 };
-function groupKey(f) { return [f.d, f.check, f.prop || "", sigOf(f.el || { t: "?", c: "" })].join("§"); }
+function groupKey(f) { return [f.d, f.check, f.prop || "", sigOf(f.el || { t: "?", c: "" }, f.d)].join("§"); }
 function fingerprint(f) { return crypto.createHash("sha1").update(groupKey(f)).digest("hex").slice(0, 12); }
 function dedupe(F) {
   const g = new Map();
@@ -1565,11 +1634,13 @@ if (flag("selectors-only")) {
       } catch (e) { err = e.message; errs++; }
       finally { try { await b.send("Target.closeTarget", { targetId }); } catch {} }
       if (!counts) { console.log(`✗ ${p.d.padEnd(8)} ${pPath}  تعذّر: ${err}`); continue; }
-      const optional = new Set(p.optional || []), c2 = Object.assign({}, counts);
-      for (const k of optional) c2[k] = null;   // للعلم: لا يُسقط البوابة
+      // للعلم (optional) لا يُسقط البوابة؛ و★ (هـ5-ط3) strict يُشترط بلا عذر، وsiteLangSel يُعذر في صفحةٍ بلا اختيار لغة (gateCounts، noLangChoice)
+      const optional = new Set(p.optional || []), c2 = gateCounts(p, counts), noLang = noLangChoice(c2);
       rows.push({ d: p.d, page: pPath, counts: c2 });
       console.log(`• ${p.d.padEnd(8)} ${pPath.padEnd(58)} ` + SEL_KEYS.filter((k) => counts[k] !== null)
-        .map((k) => `${k} ${counts[k] > 0 ? "✓" : counts[k] < 0 ? "✗(محدِّدٌ لا يُحلَّل)" : "✗"}${optional.has(k) ? "(للعلم)" : ""}`).join("  "));
+        .map((k) => `${k} ${counts[k] > 0 ? "✓" : counts[k] < 0 ? "✗(محدِّدٌ لا يُحلَّل)" : k === "siteLangSel" && noLang ? "—(لا منتقي)" : "✗"}${optional.has(k) ? "(للعلم)" : ""}`).join("  ") +
+        (counts.langChoice !== undefined ? `  langChoice ${counts.langChoice}${(p.strict || []).length ? " (strict: " + p.strict.join(",") + ")" : ""}` : ""));
+      if (noLang) console.log("  " + noLangLine({ d: p.d, page: pPath }));
     }
   } finally { await b.close(); }
   for (const d of DOMAINS.filter((x) => !isUpcoming(x.id) && !list.some((p) => p.d === x.id)).map((x) => x.id))
@@ -1598,12 +1669,45 @@ if (ON_EXT) console.log(`⚑ نطاقٌ قادم يُفحص مشغَّلًا: ${
   `و${DUMMY_KEYS.length} نصوص تجريبية بقيمٍ اصطناعية؛ والحال الملتزمة {upcoming: true} لا تتغيّر، والنسخة تُحذف عند الخروج`);
 // المتصفحات: زوجٌ مشترك (المرجع والإضافة كما هي) للنطاقات المشحونة، وكرومٌ للنسخة المشغَّلة؛ ولنطاقات FRESH_PROFILE زوجٌ جديد لكل تحميل
 const SHARED_B = {};
+// ★ (م3-3) --read: القيم في تخزين الإضافة قبل أول صفحة، تكتبها صفحة الإعدادات نفسها (chrome.storage.local.set في options.html، كما يحفظ
+// المستخدم)، ثم نسخة خط القراءة إن خالف خطَّ الواجهة بخطٍّ محزوم (readFontPlan) يكتبها عامل الخدمة، تُنتظر حتى 20 ث؛ ثم تُغلق الصفحة
+async function applyRead(b) {
+  if (!READ) return b;
+  const { targetId } = await b.send("Target.createTarget", { url: `chrome-extension://${b.extId}/options.html` });
+  try {
+    const { sessionId: s } = await b.send("Target.attachToTarget", { targetId, flatten: true });
+    const ev = async (expr) => {
+      const r = await b.send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true }, s);
+      if (r.exceptionDetails) throw new Error("--read: " + (r.exceptionDetails.text || "") + " " + JSON.stringify(r.exceptionDetails.exception || {}).slice(0, 200));
+      return r.result ? r.result.value : undefined;
+    };
+    for (let t = 0; !(await ev("typeof chrome === 'object' && !!(chrome.storage && chrome.storage.local) && document.readyState === 'complete'")); t += 250) {
+      if (t > 15000) throw new Error("--read: لم تُفتح صفحة الإعدادات"); await wait(250);
+    }
+    await wait(500);
+    const vals = JSON.stringify(READ), keys = JSON.stringify(Object.keys(READ));
+    const got = await ev(`new Promise(function(r){chrome.storage.local.set(${vals},function(){chrome.storage.local.get(${keys},function(x){r(JSON.stringify(x));});});})`);
+    const back = JSON.parse(got || "{}"), miss = Object.keys(READ).filter((k) => JSON.stringify(back[k]) !== JSON.stringify(READ[k]));
+    if (miss.length) throw new Error("--read: لم تُكتب في تخزين الإضافة: " + miss.join("، "));
+    const fk = CONST.K.READ_FONT, plan = fk in READ ? CONST.readFontPlan(undefined, READ[fk]) : null;
+    if (plan && plan.entry && plan.entry.file) {
+      const dk = JSON.stringify(CONST.K.READ_FONT_DATA);
+      for (let t = 0; ; t += 250) {
+        const r = JSON.parse((await ev(`new Promise(function(r){chrome.storage.local.get([${dk}],function(x){var d=x[${dk}];r(JSON.stringify(d?{id:d.id,b:typeof d.b64==='string'&&d.b64.length>0,err:d.err||null}:null));});})`)) || "null");
+        if (r && r.id === plan.v && r.b && !r.err) break;
+        if (t > 20000) throw new Error("--read: لم يكتب عامل الخدمة نسخة خط القراءة " + plan.v + (r && r.err ? " (" + r.err + ")" : ""));
+        await wait(250);
+      }
+    }
+  } finally { try { await b.send("Target.closeTarget", { targetId }); } catch {} }
+  return b;
+}
 async function browsersFor(d) {
   const on = isUpcoming(d), dir = on ? ON_EXT : EXT;
-  if (FRESH_PROFILE.has(d)) return { ref: await launchChrome(false), ext: await launchChrome(true, dir), fresh: true };
+  if (FRESH_PROFILE.has(d)) return { ref: await launchChrome(false), ext: await applyRead(await launchChrome(true, dir)), fresh: true };
   if (!SHARED_B.ref) SHARED_B.ref = await launchChrome(false);
   const k = on ? "on" : "ext";
-  if (!SHARED_B[k]) { SHARED_B[k] = await launchChrome(true, dir); console.log("✓ كروم المرجع وكروم الإضافة" + (on ? " المشغَّلة" : "") + " (" + SHARED_B[k].extId + ")"); }
+  if (!SHARED_B[k]) { SHARED_B[k] = await applyRead(await launchChrome(true, dir)); console.log("✓ كروم المرجع وكروم الإضافة" + (on ? " المشغَّلة" : "") + " (" + SHARED_B[k].extId + ")" + (READ ? " وضوابط القراءة مكتوبة" : "")); }
   return { ref: SHARED_B.ref, ext: SHARED_B[k], fresh: false };
 }
 const results = [];
@@ -1611,7 +1715,7 @@ const results = [];
 const SEL_ROWS = [];
 function selFinding(d, tag, url, width, key, pPath) {
   return { d, page: tag, url, width, check: "sel-health", prop: key, key: "b", el: { t: "selector", c: key }, sev: "high", cls: "selector-gap",
-    why: `محدِّد ${key} في جدول النطاقات لا يطابق شيئًا في مسار متن — تغيّرت بنية الموقع؟ (الصمّام يحجز الصفحة «nosel»)`,
+    why: selWhy(key),   // ★ (هـ5-ط3، F-26) بما يحدث للمفتاح: siteLangSel لا يحجز الصفحة
     detail: `${key} يطابق 0 عنصرٍ في ${pPath || "صفحات المتن كلها"}` };
 }
 const ATTR_CACHE = new Map();   // بصمة الصنف ⇒ نسبته (تُعاد في الصفحات التالية بلا نداءٍ جديد)
@@ -1659,6 +1763,8 @@ try {
           if (isBodyRoute(DMETA[page.d] && DMETA[page.d].meta, pPath, SHARED.routeMode)) {
             SEL_ROWS.push({ d: page.d, page: pPath, counts: m.selh || {}, entry });
             for (const k of pageMisses(m.selh || {})) F.push(selFinding(page.d, page.tag, page.url, width, k, pPath));
+            // ★ (هـ5-ط3، F-26) صفحةٌ بلا اختيار لغة (سياسة الاستخدام منذ 8 ديسمبر 2026): للعلم في ملف النتائج والسجل، لا صنف
+            if (noLangChoice(m.selh)) { entry.noLangChoice = true; if (VERBOSE || width === widthsOf(page)[0]) console.log("  " + noLangLine({ d: page.d, page: pPath })); }
           } }
         // صفحةٌ: لقطة CSS متقادمة (للنطاقات بلا ورقة حيّة) أو الحيّة لم تعمل
         const siteSheets = (m.sheets || []).filter((u) => !/^chrome-extension:/.test(u));
@@ -1763,7 +1869,7 @@ for (const e of results) for (const f of e.findings) {
 }
 const CAUSES = [...causes.values()].map((c) => ({ d: c.d, sheet: c.sheet, sel: c.sel, decl: c.decl, ours: c.ours, cls: c.cls, sev: c.sev, why: c.sample,
   checks: [...c.checks], elements: c.elements, groups: c.groups.size, pages: [...c.pages] })).sort((a, b) => SEV_RANK[b.sev] - SEV_RANK[a.sev] || b.elements - a.elements);
-const report = { at: new Date().toISOString(), repo: REPO, commit, extVersion: manifest.version, widths: WIDTHS, ms: Date.now() - started,
+const report = { at: new Date().toISOString(), repo: REPO, commit, extVersion: manifest.version, widths: WIDTHS, read: READ, ms: Date.now() - started,
   // ★ (ر16-ب) النطاقات القادمة التي فُحصت بنسختها المشغَّلة المؤقتة (لا بالإضافة كما هي)
   switchedOn: SWITCHED,
   totals: { pages: results.length, errors: results.filter((e) => e.error).length, findings: results.reduce((a, e) => a + e.findings.length, 0), groups: G.length },
@@ -1787,16 +1893,21 @@ for (const g of G.filter((x) => x.sev === "high" || x.sev === "medium").slice(0,
 // ★ (مراجعة الفحص، د-٤) لا يدخل خطَّ الأساس عيبٌ «عالٍ» إلا بقرارٍ مسجَّل في ملف القرارات (سببه مكتوب)،
 // والبوابة تُخفق أيضًا إن زاد عدد العناصر تحت بصمةٍ مقبولة (انتشار عيبٍ معروف إلى صفحاتٍ جديدة).
 const TESTDIR = path.join(REPO, "web", "code", "test");
-const baseFile = path.resolve(opt("baseline", path.join(TESTDIR, "rtl-audit-baseline.json")));
+const baseFile = path.resolve(opt("baseline", path.join(TESTDIR, READ ? "rtl-audit-baseline-read.json" : "rtl-audit-baseline.json")));
 const decFile = path.resolve(opt("decisions", path.join(TESTDIR, "rtl-audit-decisions.json")));
 let decisions = [];
 try { decisions = JSON.parse(fs.readFileSync(decFile, "utf8")).decisions || []; } catch {}
+// ★ (م3-3) وبـ--read تُقرأ بعدها قرارات ضوابط القراءة (rtl-audit-decisions-read.json): ما يحدثه ضابطٌ اختاره المستخدم، بسببه المكتوب.
+// ولا تُقرأ في التشغيل الافتراضي، فلا يغطّي قرارٌ منها صنفًا بلا ضوابط
+const readDecFile = path.resolve(opt("read-decisions", path.join(TESTDIR, "rtl-audit-decisions-read.json")));
+let readDecisions = [];
+if (READ) { try { readDecisions = JSON.parse(fs.readFileSync(readDecFile, "utf8")).decisions || []; } catch {} }
 // page (اختياري): تعبيرٌ نمطي على وسوم الصفحات — القرار لا يغطّي الصنف إلا إن وقع في صفحاته وحدها (قرارٌ بلا page يعمّ النطاق)
-function decisionOf(g) {
-  return decisions.find((x) => (!x.d || x.d === g.d) && (!x.check || x.check === g.check) &&
-    (!x.sel || new RegExp(x.sel).test(g.sel)) &&
-    (!x.page || (g.pages || []).every((p) => new RegExp(x.page).test(p)))) || null;
-}
+// prop (اختياري، م3-3): الخاصّية بعينها (collateral/padding-bottom مثلًا) — فلا يغطّي القرار خاصّيةً أخرى من الفحص نفسه
+const decMatch = (g) => (x) => (!x.d || x.d === g.d) && (!x.check || x.check === g.check) && (!x.prop || x.prop === g.prop) &&
+  (!x.sel || new RegExp(x.sel).test(g.sel)) &&
+  (!x.page || (g.pages || []).every((p) => new RegExp(x.page).test(p)));
+function decisionOf(g) { return decisions.find(decMatch(g)) || readDecisions.find(decMatch(g)) || null; }
 if (flag("write-baseline")) {
   // ★ (ر16-ب) بالنطاق (٣ في الرأس): تُستبدل بصمات النطاقات التي فُحصت هنا وحدها، وما سواها يبقى في الملف كما هو مدخلًا مدخلًا وبترتيبه
   if (opt("only", "") || opt("widths", "")) { console.error("\n✗ لا يُكتب خطّ الأساس من فحصٍ جزئي (--only أو --widths): يُسقط بصمات النطاق الأخرى"); process.exit(2); }
@@ -1810,7 +1921,16 @@ if (flag("write-baseline")) {
     if (!skip) process.exit(1);
   }
   const ran = [...new Set(results.map((e) => e.d))];
-  const fresh = G.filter((g) => g.sev !== "info" && !hiNoDecision.includes(g)).map((g) => ({ fp: g.fp, sev: g.sev, d: g.d, check: g.check, sel: g.sel, count: g.count,
+  // ★ (م3-3) خطّ أساس القراءة: ما في خطّ الأساس الافتراضي (ببصمته وقراره) وما يغطّيه قرارٌ من قرارات القراءة وحدهما؛ وما سواهما انجرافٌ من الموقع
+  // (أو بلا قرار) يبقى خارجه كما يبقى خارج الافتراضي، ويُسرد
+  let defKnown = new Set();
+  if (READ) { try { defKnown = new Set(JSON.parse(fs.readFileSync(path.join(TESTDIR, "rtl-audit-baseline.json"), "utf8")).fps.map((x) => x.fp)); } catch {} }
+  const readOut = READ ? G.filter((g) => g.sev !== "info" && !hiNoDecision.includes(g) && !defKnown.has(g.fp) && !readDecisions.find(decMatch(g))) : [];
+  if (readOut.length) {
+    console.error(`\n⚑ خارج خطّ أساس القراءة: ${readOut.length} صنفًا ليس في خطّ الأساس الافتراضي ولا يغطّيه قرارٌ في ${readDecFile} (انجراف الموقع، كما في البوابة الافتراضية)`);
+    for (const g of readOut) console.error(`  ${g.fp} [${g.sev}] ${g.d} ${g.check}${g.prop ? "/" + g.prop : ""} ${g.sel} ×${g.count}`);
+  }
+  const fresh = G.filter((g) => g.sev !== "info" && !hiNoDecision.includes(g) && !readOut.includes(g)).map((g) => ({ fp: g.fp, sev: g.sev, d: g.d, check: g.check, sel: g.sel, count: g.count,
     decision: (decisionOf(g) || {}).decision }));
   const { mergeBaseline } = await import(pathToFileURL(path.join(TOOLCHAIN, "rtl-baseline.mjs")).href);
   const oldText = fs.existsSync(baseFile) ? fs.readFileSync(baseFile, "utf8") : "";

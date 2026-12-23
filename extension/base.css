@@ -29,6 +29,27 @@ html[data-cml-hold] { visibility: hidden !important; }
    ويختلّ ترتيبُها. وجزيرةُ محرّك v2 تعالج هذا لكنها خلف بوابته: فمن اختار المحرّك
    النقطي، أو فعّل اتجاه المحادثة وحده وقلبُ الصفحة مطفأ، يبقى بلا حماية. فالقفل
    هنا مشروطٌ بتفعيل الإضافة وحده، وisolate يمنع تسرّب ترتيب المحيط إلى داخل الكتلة. */
+/* ★ (هـ5-م، ٣ رجب ١٤٤٨هـ — إصلاح ب من دراسة رصف) جهة القائمة والاقتباس والجدول في أجوبة Claude (engine.js chatFixB). البند الذي يخالف نصُّه
+   جهةَ قائمته ونصُّه فيه مباشرةً يحمل dir قائمته (علامته في جهتها) وdata-cml-ord بحكم نصّه: يُقرأ بترتيبه (plaintext، وأول قويٍّ فيه علامةٌ مولَّدة
+   تحمل الحكم، لا تدخل النص ولا النسخ) ومحاذاته جهة قائمته؛ وما تحته من كتلٍ يعود إلى start. والفقرة والخلية المخالفتان لجهة كتلتهما
+   (data-cml-al) محاذاتهما جهة الكتلة، وترتيبهما اتجاههما. قِيس في web/code/test/_listdirtest.html */
+html[data-cml="on"] [data-cml-ord] { unicode-bidi: plaintext !important; }
+html[data-cml="on"] [data-cml-ord][dir="rtl"], html[data-cml="on"] [data-cml-al="rtl"] { text-align: right !important; }
+html[data-cml="on"] [data-cml-ord][dir="ltr"], html[data-cml="on"] [data-cml-al="ltr"] { text-align: left !important; }
+html[data-cml="on"] [data-cml-ord] > :not([data-cml-al]):not([data-cml-ord]) { text-align: start; }
+/* ★ (هـ7) عنوان القسم المطويّ الإنجليزي في مقالةٍ عربية (sitesFixB): زرّه صفٌّ من اليمين، ونصُّه بترتيبه من اليسار ومحاذاته يمينًا */
+html[data-cml="on"] :is(h1, h2, h3, h4, h5, h6)[data-cml-al="rtl"][dir="rtl"] > button > * { unicode-bidi: plaintext !important; text-align: right !important; }
+/* ★ (مراجعة هـ7) والعنوانُ الإنجليزي المرن بنفسه (عنوان الخطوة في الوثائق): محاذاة النص لا تحرّك بندًا مرنًا، فيُدفع إلى طرف الصفّ الأيمن */
+html[data-cml="on"] :is(h1, h2, h3, h4, h5, h6)[data-cml-al="rtl"]:not([dir="rtl"]) { justify-content: flex-end !important; }
+html[data-cml="on"] [data-cml-ord="ltr"]::before { content: "\200E"; }
+html[data-cml="on"] [data-cml-ord="rtl"]::before { content: "\200F"; }
+/* ★ (مراجعة هـ5-م، ٣ رجب ١٤٤٨هـ) ومع «ضبط الطرفين» في إعدادات القراءة (cml_read_align، ورقة engine.js readApply على p وli وblockquote وdd وdt في
+   المحادثة وفي متون المقالات) كانت المحاذاة الصريحة أعلاه تغلبه بـ!important، فيبقى البند المختلط وفقرته غير مضبوطَين بين فقراتٍ مضبوطة. فيبقى الضبط، وآخر سطرٍ
+   في جهة الكتلة (ما كانت المحاذاة الصريحة تعطيه). قِيس في _listdirtest.html */
+html[data-cml="on"][data-cml-read~="align"] :is(p, li, blockquote, dd, dt):is([data-cml-ord], [data-cml-al]) { text-align: justify !important; }
+html[data-cml="on"][data-cml-read~="align"] :is(p, li, blockquote, dd, dt):is([data-cml-ord][dir="rtl"], [data-cml-al="rtl"]) { text-align-last: right !important; }
+html[data-cml="on"][data-cml-read~="align"] :is(p, li, blockquote, dd, dt):is([data-cml-ord][dir="ltr"], [data-cml-al="ltr"]) { text-align-last: left !important; }
+
 html[data-cml="on"] pre,
 html[data-cml="on"] code,
 html[data-cml="on"] kbd,
@@ -43,11 +64,47 @@ html[data-cml="on"] samp {
    «K Ctrl» على العرض المكتبي في كل صفحة. والمفاتيح تبقى على حرفها (RULES §4: مفاتيح لوحة المفاتيح حرفيةٌ لا تُعكس)، فالحاوية LTR
    وموضعها بين إخوتها كما هو (يحكمه اتجاه أبيها). وهي عامّةٌ لكل موقعٍ يرسم هذا المكوّن، لا قاعدةٌ بنيوية على «حاويةٍ أبناؤها kbd»:
    المحدِّد لا يرى عقد النص، فكانت فقرةٌ أو خليةٌ أو جملةٌ في span نصُّها عربيٌّ بين مفتاحين (‎«اضغط <kbd>Ctrl</kbd>+<kbd>K</kbd> للبحث»‎)
-   ستُقلب LTR كلُّها. */
-html[data-cml="on"] [data-cds="Shortcut"] {
+   ستُقلب LTR كلُّها.
+   ★ (هـ1-أ2، ١١ جمادى الآخرة ١٤٤٨هـ — القرار 175) وصار المكوّن يعكس نفسه تحت RTL: صنفه ‎[&:where(:root[dir=rtl]_:dir(rtl))]:flex-row-reverse‎ (في
+   claude.ai، ولقطة وثائق المطوّرين في ر29-هـ)، فهو RTL مع row-reverse: المفاتيح من اليسار. وهذه القاعدة كانت تجعله LTR مع row-reverse فينقلب
+   مرتين («O Shift Ctrl» في نافذة الاختصارات، في 3.0.0 وفي النسخة التجريبية 1). فلا تمسّ ما يحمل صنف العكس؛ ويسمه المحرّك "row-rev" أدناه. */
+html[data-cml="on"] [data-cds="Shortcut"]:not([class*="flex-row-reverse"]) {
   direction: ltr;
   unicode-bidi: isolate;
 }
+
+/* ★ (هـ1-أ، ١٠ جمادى الآخرة ١٤٤٨هـ — القرار 173، RULES §4) تعميمُها في كل المواقع بعلامةٍ يضعها المحرّك (engine.js markKeys) بعد أن يرى عقد النص:
+   - صفّ المفاتيح (‎data-cml-keys="row"‎: مفاتيح وفواصل بلا حرف، كنافذة «اختصارات لوحة المفاتيح» في claude.ai) LTR معزول، فيبقى «Ctrl Shift K»
+     كما يُضغط، وموضعُه بين إخوته واسمُ الاختصار بجانبه على قلب الصفحة؛ والمفتاح المنفرد بالصنف ("cap") كالمفتاح ‎<kbd>‎ أعلاه؛
+   - والتسلسل داخل جملة عربية ("start" و"mid" و"end"): يُرفع عزلُ كل مفتاحٍ فيه فتصير حروفه قويةً من اليسار في سطر الجملة، وتُوضع علامة LRM
+     (حرفٌ قويٌّ من اليسار بلا عرض) أول المفتاح الأول وآخر الأخير بمحتوًى مولَّد، فما بينهما من فواصل ورموز («⌘» و«+» و«/») يأخذ اتجاه
+     اليسار بالقاعدة N1، فيُقرأ «Ctrl+K» و«⌘+K» من اليسار والجملة حوله من اليمين. (قِيس في Chrome: زوج LRI وPDI في محتوًى مولَّد على مفتاحين
+     لا يعزل ما بينهما، فبقي التسلسل من اليمين؛ وLRM يصحّحه.) */
+html[data-cml="on"] [data-cml-keys="row"],
+html[data-cml="on"] [data-cml-keys="row-r"],
+html[data-cml="on"] [data-cml-keys="row-l"],
+html[data-cml="on"] [data-cml-keys="cap"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* (مراجعة هـ1-أ) والصفّ الأعرض من مفاتيحه يبقى في موضعه على قلب الصفحة: المرصوص إلى بدايته (اليمين في RTL) "row-r"، وإلى نهايته "row-l" */
+html[data-cml="on"] [data-cml-keys="row-r"] { justify-content: flex-end; text-align: right; }
+html[data-cml="on"] [data-cml-keys="row-l"] { justify-content: flex-start; text-align: left; }
+/* ★ (هـ1-أ2، القرار 175) والصفّ الذي يعكسه الموقع نفسه (‎flex-direction: row-reverse‎ المحسوب، يقرؤه المحرّك ولا يكتبه أبدًا) يوسم "row-rev":
+   RTL صريحٌ مع row-reverse يرصّ المفاتيح من اليسار بترتيب الشجرة («Ctrl Shift O») أيًّا كان اتجاه أبيه، وموضعُه ورصُّه كما رسمهما الموقع.
+   وهي بعد قاعدتي ‎kbd‎ و‎[data-cds="Shortcut"]‎ أعلاه وبتخصيصٍ يساوي أعلاهما (السمة مرتين، كقاعدة المكوّن بنفيها)، فتغلب LTR فيهما:
+   المفتاح المرن المعكوس، والمكوّن الذي يعكسه الموقع بغير صنف العكس. */
+html[data-cml="on"] [data-cml-keys][data-cml-keys="row-rev"] {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+html[data-cml="on"] [data-cml-keys="start"],
+html[data-cml="on"] [data-cml-keys="mid"],
+html[data-cml="on"] [data-cml-keys="end"] {
+  unicode-bidi: normal;
+}
+html[data-cml="on"] [data-cml-keys="start"]::before { content: "\200E"; }
+html[data-cml="on"] [data-cml-keys="end"]::after { content: "\200E"; }
 
 /* والرياضياتُ مثلُها: تُقرأ من اليسار مهما كان اتجاه الفقرة الحاضنة. */
 html[data-cml="on"] .katex,

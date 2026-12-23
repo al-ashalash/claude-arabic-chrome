@@ -1,6 +1,6 @@
 # سياسة الخصوصية — تعريب كلود (Claude) لنسخة الويب (غير رسمي)
 
-**آخر تحديث: ٣٠ ربيع الآخر ١٤٤٨هـ (2026-10-11)، للإصدار 2.0.0**
+**آخر تحديث: ١١ رجب ١٤٤٨هـ (2026-12-20)، للإصدار 4.0.0**
 
 ## بالعربية
 
@@ -41,19 +41,38 @@
   المقالات (ملفٌّ لكل صفحة يُقرأ من الإضافة نفسها عند فتح صفحته)، والخطوط. والطلبات الشبكية التي
   تفتحها الإضافة ثلاثة، كلها تقصد **ملفات المواقع المذكورة العامة وحدها** — على أصل الصفحة
   نفسه، أو مضيفات Claude وAnthropic التي تحمّل منها هذه المواقع ملفاتها — **ولا يُرسَل في أيٍّ
-  منها شيءٌ من عندك**، إنما تُقرأ ملفات الموقع كما يقرؤها متصفحك. (والمزامنة الاختيارية أدناه
+  منها شيءٌ من عندك**، إنما تُقرأ ملفات الموقع كما يقرؤها متصفحك. ويخرج كلُّ طلبٍ منها بلا ملفات
+  تعريف الارتباط ولا أي بيانات اعتماد، ولا يتبع تحويلًا إلى عنوانٍ آخر. (والمزامنة الاختيارية أدناه
   لا تفتح لها الإضافة اتصالًا أصلًا: المتصفح نفسه ينقلها ضمن مزامنة حسابك.)
 - **الخط العربي محلي:** الخطوط التي تختار منها (من Google Fonts، وترخيصها SIL OFL 1.1) مضمَّنةٌ داخل
   الإضافة، ولا تطلب الإضافة شيئًا من Google ولا من غيرها لرسمها، و«خط النظام» يرسمه خطُّ جهازك نفسه.
   ويُنسخ الخط المختار وحده إلى تخزين متصفحك المحلي ليُرسم مع الصفحة من أول لحظة. والخط يغيّر شكل
   الحروف العربية المعروضة — ومنها ما في المحادثات وفي أجوبة مساعد وثائق Claude Code — دون أن يتطلّب
-  ذلك قراءةَ النصّ أو حفظه أو إرساله.
-- **الإذن الوحيد `storage`:** لحفظ تفضيلاتك (تشغيل/إيقاف لكل المواقع ولكل موقع، والاتجاه، والخط)
-  وتصحيحاتك (الكلمات والقواعد وتصحيحات الفقرات) محليًّا على جهازك، ومعها ما تبنيه الإضافة لعملها:
-  ورقة الاتجاه لكل موقع ونسخة الخط المختار (حتى 3 ميغابايت لهما معًا)، ونتائج الفحص. لا تُشارَك
-  مع أي جهة إلا ما اخترته أنت في «المزامنة الاختيارية» أدناه. (وستعرض لك كروم عند التثبيت عبارتها
-  المعيارية «قراءة بياناتك وتغييرها» على المواقع المذكورة، لأن الإضافة تكتب الترجمة داخل صفحاتها —
-  ولا تطلب أي موقع آخر.)
+  ذلك قراءةَ النصّ أو حفظه أو إرساله. ومثله **خط القراءة** الذي تختاره لأجوبة Claude والعناوين
+  المذيَّلة ومتون المقالات المعرَّبة: من الخطوط المضمَّنة نفسها، ولا يُحمَّل خطٌّ من الشبكة.
+- **ضوابط القراءة تنسيقٌ وحده:** حجم الخط وارتفاع السطر وتباعد الفقرات والمحاذاة وتباعد الكلمات وحدّ
+  عرض القراءة، في المحادثات ومتون المقالات المعرَّبة، ومعها اتجاه مربع الكتابة وعناوين المحادثات في
+  claude.ai إن فعّلته؛ تُطبَّق بقواعد تنسيقٍ على الصفحة، ولا تقرأ الإضافة لأجلها نصّ محادثاتك ولا
+  تحفظه ولا ترسله ولا تغيّر منه حرفًا. والقراءة الوحيدة لنصٍّ في المحادثة قراءةُ مفتاح «ضبط اتجاه نص
+  المحادثة» (مفعّلٌ افتراضيًّا) للفقرة عابرةً في الذاكرة ليحسم اتجاهها، ولا يحفظها ولا يرسلها، ولا
+  تمسّها ضوابط القراءة.
+- **ملف الإعدادات على جهازك وحده:** «حفظ الإعدادات في ملف» في تبويب «المزامنة والنسخ» يكتب على جهازك
+  ملفًّا فيه خيارات الإضافة وحدها (التشغيل والمواقع والاتجاه والخط والقراءة والإعدادات المسبقة والمظهر)، بلا
+  تصحيحاتك ولا شيءٍ من نصوص محادثاتك أو بيانات حسابك، و«استعادة الإعدادات من ملف…» تقرؤه من جهازك
+  وتتحقّق من كل قيمةٍ فيه قبل كتابتها. ولا يُرسَل الملف إلى أي جهة، ولا تفتح الإضافة لأجله اتصالًا.
+- **اختصار لوحة المفاتيح** «تشغيل التعريب وإيقافه» لا يحتاج إذنًا، ولا مفتاح له حتى تعيّنه أنت في
+  المتصفح، ولا يفعل إلا ما يفعله مفتاح «تفعيل التعريب»: يقلب تفضيلًا محفوظًا على جهازك.
+- **الإذن الوحيد `storage`:** لحفظ تفضيلاتك (تشغيل/إيقاف لكل المواقع ولكل موقع، والاتجاه، وخط الواجهة
+  وخط القراءة، وضوابط القراءة وإعداداتها المسبقة، ومظهر صفحة الإعدادات) وتصحيحاتك (الكلمات والقواعد
+  وتصحيحات الفقرات) محليًّا على جهازك (`chrome.storage.local`)، ومعها ما تبنيه الإضافة لعملها: ورقة
+  الاتجاه لكل موقع ونسخة الخط المختار للواجهة وللقراءة (حتى 3 ميغابايت لها جميعًا)، ونتائج الفحص. ويستعمل حجزُ الفحص
+  الجاري مساحة الجلسة المؤقتة في المتصفح (`chrome.storage.session`) فتزول بإغلاقه، وتحفظ صفحة الإعدادات
+  نسخةً من مظهرها في تخزينها المحلي لتُرسم بسمتها من أول لحظة. لا تُشارَك مع أي جهة إلا ما اخترته أنت
+  في «المزامنة الاختيارية» أدناه. (وستعرض لك كروم عند التثبيت عبارتها المعيارية «قراءة بياناتك
+  وتغييرها» على المواقع المذكورة، لأن الإضافة تكتب الترجمة داخل صفحاتها — ولا تطلب أي موقع آخر. ولأنها
+  تعمل داخل هذه المواقع يتيح لها كروم أن تطلب من مضيفاتها كلِّها ما تطلبه الصفحة المفتوحة نفسها؛ ولا
+  تستعمل الإضافة ذلك إلا لقراءة الملفات العامة المذكورة في (١) و(٢) و(٣) أدناه، بلا ملفات تعريف
+  الارتباط ولا أي بيانات اعتماد.)
 - **(١) محرّك الاتجاه يقرأ ملفات التنسيق تلقائيًّا** في claude.ai والوثائق القانونية والأكاديمية
   ووثائق المطوّرين ووثائق Claude Code: المحرّك «الشامل» (الافتراضي) يأخذ عناوين ملفات التنسيق
   (CSS) التي حمّلها متصفحك للصفحة نفسها، ويقرؤها نصًّا عند أول تشغيل وعند كل تغيّر في نسخة
@@ -64,7 +83,7 @@
   التي ينزّلها متصفحك لعرض claude.ai، أو فهرس الصفحات العام (llms.txt) في وثائق المطوّرين ووثائق
   Claude Code — نصًّا ليستخرج منها عبارات الواجهة ويعرف ما لم يُترجَم بعد، ولا يُنفَّذ منها شيء.
   **لا يمسّ صفحتك ولا محتواك**، والنتيجة تبقى على جهازك.
-- **(٣) «فحص الاتجاه» كذلك يجري بضغطة منك وحدك** في claude.ai: يقرأ ملفات التنسيق العامة نفسها
+- **(٣) «فحص الاتجاه» كذلك يجري بضغطة منك وحدك** في كل موقعٍ له ورقة اتجاه: يقرأ ملفات التنسيق العامة نفسها
   ليكشف ما استجدّ منها ولا يعكسه محرّك الاتجاه بعد. والنتيجة تبقى على جهازك.
 
 - **عند الإزالة:** يمحو المتصفح تلقائيًّا كل ما حُفظ محليًّا؛ لا يبقى شيء ولا يُرسَل شيء.
@@ -84,8 +103,8 @@
 - **إلى أين:** بنية مزامنة كروم (`chrome.storage.sync`) المرتبطة بحسابك في جوجل. الإضافة
   نفسها لا تفتح أي اتصال شبكي؛ المتصفح هو من ينقل هذه البيانات ضمن مزامنة حسابك.
   **وجوجل قد تطّلع عليها ما لم تفعّل عبارة مرور المزامنة في كروم نفسه.**
-- **ما لا يُرفع أبدًا:** إعداداتك (تبقى لكل جهاز على حدة)، ونتائج الفحص، وأي شيء يُقرأ
-  من الصفحات.
+- **ما لا يُرفع أبدًا:** إعداداتك (تبقى لكل جهاز على حدة، ومنها ضوابط القراءة وإعداداتها المسبقة)،
+  ونتائج الفحص، وأي شيء يُقرأ من الصفحات. وملف الإعدادات لا يدخل المزامنة.
 - **التعطيل لا يمسح ما رُفع:** إيقاف المزامنة يوقف الرفع من جهازك ولا يمسّ ما في حسابك —
   ولذلك في صفحة الإعدادات زرٌّ مستقل «مسح ما رُفع من حسابك» يمحو بيانات الإضافة وحدها
   من مساحة المزامنة.
@@ -152,20 +171,44 @@ project is open source, so every line of this is yours to verify.
   opens), and the fonts. The extension opens three kinds of network request, all of them for **the listed
   sites' own public files only** — on the page's own origin, or the Claude and Anthropic hosts these sites
   load their files from — and **nothing of yours is sent in any of them**; they read the site's files as
-  your browser does. (The optional sync below opens no connection at all from the extension: the browser
+  your browser does. Every one of them is sent without cookies or any other credentials and follows no
+  redirect to another address. (The optional sync below opens no connection at all from the extension: the browser
   itself carries that data as part of your account's sync.)
 - **The Arabic font is local:** the fonts you choose from (from Google Fonts, licensed under SIL OFL 1.1)
   ship inside the extension, and nothing is requested from Google or anyone else to draw them; «خط النظام»
   (the system font) is drawn by your device's own font. Only the chosen font is copied into your browser's
   local storage, so it applies as the page starts. The font changes how Arabic letters on screen are drawn,
   including in conversations and in the Claude Code docs assistant's answers, without this requiring
-  that text to be read, stored or sent.
+  that text to be read, stored or sent. The same holds for the **reading font** you choose for Claude's
+  answers, the serif headings and the translated article bodies: it comes from the same bundled fonts, and
+  no font is loaded from the network.
+- **The reading controls are formatting only:** font size, line height, paragraph spacing, alignment, word
+  spacing and the reading width limit, on conversations and translated article bodies, together with
+  composer and conversation-title direction on claude.ai if you turn it on. They apply through style rules on
+  the page; for them the extension does not read, store, send or change a single letter of your
+  conversation text. The only reading of conversation text is the «ضبط اتجاه نص المحادثة» switch (on by
+  default), which reads a paragraph transiently, in memory, to decide its direction, and neither stores nor
+  sends it; the reading controls do not touch it.
+- **The settings file stays on your device:** «حفظ الإعدادات في ملف» in the Sync and backup tab writes a file
+  on your device holding the extension's options only (on/off, sites, direction, fonts, reading, presets and theme), with
+  none of your corrections and nothing from your conversations or account; «استعادة الإعدادات من ملف…» reads
+  it from your device and validates every value before writing it. The file is sent nowhere, and the
+  extension opens no connection for it.
+- **The keyboard shortcut** to turn translation on and off needs no permission, has no
+  key until you assign one in the browser, and does only what the main translation switch does: it flips a
+  preference saved on your device.
 - **The only permission, `storage`,** saves your preferences (on/off for all sites and per site, direction,
-  font) and your corrections (terms, rules and paragraph corrections) locally on your device, along with
-  what the extension builds to work: the direction sheet for each site and the copy of the chosen font (up
-  to 3 MB for both together), and scan results. Nothing is shared beyond what you yourself opt into under
-  "Optional sync" below. (Chrome's install screen shows its standard "read and change your data" line for
-  the listed sites because the extension writes translations into their pages; it asks for no other site.)
+  the interface and reading fonts, the reading controls and their presets, and the settings page theme) and
+  your corrections (terms, rules and paragraph corrections) locally on your device (`chrome.storage.local`),
+  along with what the extension builds to work: the direction sheet for each site and the copies of the chosen
+  interface and reading fonts (up to 3 MB for all together), and scan results. The lock of a running scan uses the browser's
+  temporary session area (`chrome.storage.session`), cleared when the browser closes, and the settings page
+  keeps a copy of its theme in its own local storage so it draws in that theme from the first moment.
+  Nothing is shared beyond what you yourself opt into under "Optional sync" below. (Chrome's install screen
+  shows its standard "read and change your data" line for the listed sites because the extension writes
+  translations into their pages; it asks for no other site. Because it runs inside these sites, Chrome lets
+  it request from their whole hosts what the open page itself can request; the extension uses that only to
+  read the public files named in (1), (2) and (3) below, without cookies or any other credentials.)
 - **(1) The direction engine reads the site's stylesheets automatically** on claude.ai, the legal
   documents, the Academy, the developer docs and the Claude Code docs: the "comprehensive" engine (the
   default) takes the URLs of the CSS files your browser already loaded for the page and fetches them as text
@@ -178,7 +221,7 @@ project is open source, so every line of this is yours to verify.
   index (llms.txt) of the developer and Claude Code docs — as text, to extract interface strings and find
   those not translated yet; nothing fetched is ever executed. **It does not touch your page or your
   content**, and the result stays on your device.
-- **(3) The "direction check" likewise runs only when you press it,** on claude.ai: it reads the same
+- **(3) The "direction check" likewise runs only when you press it,** on every site that has a direction sheet: it reads the same
   public CSS to find newly shipped rules the direction engine does not mirror yet. The result stays on your
   device.
 
@@ -204,8 +247,8 @@ it and to wipe what was uploaded remain yours. In detail:
   account. The extension itself opens no network connection; the browser carries this data as
   part of your account's sync. **Google may be able to read it unless you set a sync passphrase
   in Chrome itself.**
-- **What is never uploaded:** your settings (they stay per device), scan results, and anything
-  read from pages.
+- **What is never uploaded:** your settings (they stay per device, the reading controls and their
+  presets among them), scan results, and anything read from pages. The settings file does not enter sync.
 - **Turning sync off does not erase what was uploaded:** it only stops uploads from that
   device and leaves your account untouched — which is why a separate "wipe what was uploaded"
   button exists in the options page; it removes this extension's data alone from the sync area.

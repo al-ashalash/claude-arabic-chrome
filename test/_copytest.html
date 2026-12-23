@@ -17,6 +17,10 @@
    ٤) (المراجعة المستقلة لـر24-هـ) وHTML نسختنا كنسخ المتصفح بنيةً ومحتوًى: الجدول والقائمة بحاويتهما (المحلّل في سياق body يُسقط ‎<td>‎ و‎<tr>‎
       بلا جدولها فتلتصق الخلايا)، ولا يدخلها ما لا يُرسم أو لا يُحدَّد (user-select:none وvisibility وdisplay:none وstyle)؛ وتحديدٌ يبدأ داخل المحميّ،
       أو فيه صورةٌ بنصّ alt أو عنصر إدخال أو حروفٌ ظاهرةٌ تحت text-transform، يُترك للنسخ الأصلي؛ وعقدةٌ عرّبناها ثم كتب الموقع فيها تبقى علامتها.
+   ٥) (هـ3، ٢٥ جمادى الآخرة ١٤٤٨هـ، R24D F-02) والسحب كالنسخ: بحدث dragstart مصطنعٍ بـDataTransfer ملأناه كما يملؤه المتصفح لسحب التحديد
+      (نصّه كما يسلسله، وHTML)، تصير بيانات السحب ما يعطيه النسخ النظيف للتحديد نفسه نصًّا وHTML (نصّنا وحده، ومع نصّ موقعٍ بعلامته، والكتلة)؛
+      والمحميّ يبقى كما ملأه المتصفح بلا قراءة (الجاسوس 0)، وسحب الرابط وبياناتٌ كتبها الموقع وحدثٌ ألغاه الموقع لا تُمسّ، ولا يُضاف HTML لم يكتبه
+      المتصفح، ولا يُلغى السحب.
   العقد: document.title = "copy N/N".
 -->
 <style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
@@ -269,6 +273,59 @@ var B1 = "تُحفظ الإعدادات في ~/.claude وتستعمل الإصد
   r = copyOf(rgZ);
   check("★ (مراجعة ر24-هـ) محتوى details مغلقٍ وcontent-visibility:hidden (وفيه علامة موقع) لا يكتبه أيٌّ من النسخين: يعمل المعالج بمحاذاة المرسوم، ولا يدخل HTML",
         "true|" + show(expZ) + "|true|0", r.handled + "|" + show(r.text) + "|" + (r.html.indexOf(plain(A2)) < 0 && r.html.indexOf("zq") < 0 && r.html.indexOf("<summary") >= 0) + "|" + nMarks(r.html));
+  // ===== ٥) (هـ3، R24D F-02) السحب كالنسخ =====
+  // dragstart مصطنعٌ ببياناتٍ كما يملؤها المتصفح لسحب التحديد قبل إطلاق الحدث (نصّه كما يسلسله والمسافة غير الفاصلة مسافة، وHTML استنساخه)
+  var browserDrag = function (rg, html) {
+    sel(rg);
+    var dt = new DataTransfer();
+    dt.setData("text/plain", getSelection().toString().replace(NBSP, " "));
+    if (html !== false) { var d = document.createElement("div"); d.appendChild(RCC.call(rg)); dt.setData("text/html", d.innerHTML); }
+    return dt;
+  };
+  var dragOf = function (rg, opt) {
+    opt = opt || {};
+    var dt = opt.dt || browserDrag(rg, opt.html);
+    sel(rg);
+    var before = { text: dt.getData("text/plain"), html: dt.getData("text/html"), types: Array.prototype.slice.call(dt.types).join(",") };
+    var ev = new DragEvent("dragstart", { dataTransfer: dt, bubbles: true, cancelable: true, composed: true });
+    var t = rg.startContainer.nodeType === 1 ? rg.startContainer : rg.startContainer.parentNode;
+    SPY_ON = COPY_SPY;
+    t.dispatchEvent(ev);
+    SPY_ON = false;
+    var o = { text: dt.getData("text/plain"), html: dt.getData("text/html"), types: Array.prototype.slice.call(dt.types).join(","), canceled: ev.defaultPrevented };
+    o.changed = o.text !== before.text || o.html !== before.html || o.types !== before.types;
+    o.before = before;
+    return o;
+  };
+  var same = function (rg) { var c = copyOf(rg), d = dragOf(rg); return [c.handled, show(c.text) === show(d.text), c.html === d.html, nMarks(d.text) + nMarks(d.html), d.canceled].join("|"); };
+  check("★ (هـ3، F-02) سحبُ جملةٍ معرَّبة وحدها: بيانات السحب نصًّا وHTML هي النسخ النظيف للتحديد نفسه، بلا علامة، ولا يُلغى السحب",
+        "true|true|true|0|false", same(nodeRange("u1")));
+  check("★ (هـ3، F-02) وعقدتان مترجمتان، ورابطٌ مترجم (سمته المترجمة بلا علامات في HTML): كالنسخ النظيف", "true|true|true|0|false ~ true|true|true|0|false",
+        same(span(tx("u1"), 0, tx("u2"), tx("u2").nodeValue.length)) + " ~ " + same(nodeRange("lnk")));
+  var dS = dragOf(span(tx("u2"), 0, tx("uS"), tx("uS").nodeValue.length)), cS = copyOf(span(tx("u2"), 0, tx("uS"), tx("uS").nodeValue.length));
+  check("★ (هـ3، F-02) ومترجمةٌ مع نصّ موقعٍ فيه علامةٌ منه: علامتنا تُحذف وعلامة الموقع تبقى في النصّ وفي HTML، كالنسخ",
+        show(A2 + " " + SITE) + "|true|1", show(dS.text) + "|" + (dS.html === cS.html) + "|" + nMarks(dS.html));
+  check("★ (هـ3، F-02) وفقرة كتلةٍ بمسارٍ وشيفرةٍ سطرية، وفقرتان منها: كالنسخ النظيف", "true|true|true|0|false ~ true|true|true|0|false",
+        same(nodeRange("b1")) + " ~ " + same(rgB));
+  var dJ = dragOf(nodeRange("u1"), { html: false });
+  check("★ (هـ3، F-02) والمتصفح لم يكتب text/html: يُنظَّف النصّ ولا يُضاف HTML", show(A1) + "|text/plain|false", show(dJ.text) + "|" + dJ.types + "|" + dJ.canceled);
+  COPY_SPY = true;
+  var dP = [dragOf(span(tx("c1u"), 0, $("chat").firstChild, 8)), dragOf(span(tx("e1u"), 0, $("ed").firstChild, 8)), dragOf(span(tx("s1u"), 0, $("usr").firstChild, 8)),
+            dragOf(span($("chat3").firstChild, 2, tx("c3u"), tx("c3u").nodeValue.length))];
+  COPY_SPY = false;
+  check("★ (هـ3، F-02) سحبٌ يمسّ محادثةً أو قابلًا للتحرير أو محتوى مستخدم: بيانات السحب كما ملأها المتصفح (كالنسخ، F-01)، ولا يُلغى",
+        "false|false|false|false|true|false", dP.map(function (x) { return x.changed; }).join("|") + "|" + (nMarks(dP[0].text) > 0) + "|" + dP.some(function (x) { return x.canceled; }));
+  check("★ (هـ3، F-02) ولا يقرأ معالج السحب النصّ المحميّ بأي getter ولا بسلفٍ يحويه ولا بتسلسل التحديد أو استنساخه", "0", spyReport());
+  var uDt = new DataTransfer(); uDt.setData("text/uri-list", $("lnk").href); uDt.setData("text/plain", $("lnk").href);
+  var dU = dragOf(nodeRange("u1"), { dt: uDt });
+  var oDt = new DataTransfer(); oDt.setData("text/plain", "SITE-DRAG"); oDt.setData("text/html", "<b>SITE-DRAG</b>");
+  var dO = dragOf(nodeRange("u1"), { dt: oDt });
+  var siteD = function (e) { e.preventDefault(); };
+  document.addEventListener("dragstart", siteD);
+  var dC = dragOf(nodeRange("u1"));
+  document.removeEventListener("dragstart", siteD);
+  check("★ (هـ3، F-02) سحبُ رابطٍ (text/uri-list) وتحديدٌ قائم، وبياناتٌ كتبها الموقع، وسحبٌ ألغاه الموقع: لا يُمسّ شيء", "false|false|false|true",
+        dU.changed + "|" + dO.changed + "|" + dC.changed + "|" + (dO.text === "SITE-DRAG" && dU.text === $("lnk").href));
   // ===== ٣) الشاشة على حالها، ومعالج الموقع، والإطفاء =====
   mo.disconnect();
   // (المراجعة المستقلة لـر24-هـ) عقدةٌ عرّبناها ثم كتب الموقع فيها نصًّا بعلامةٍ منه: ليست «لنا» بعد (lastWritten)، فعلامته تبقى
@@ -297,6 +354,7 @@ var B1 = "تُحفظ الإعدادات في ~/.claude وتستعمل الإصد
   r = copyOf(nodeRange("u1"));
   check("★ (ر24-هـ) والإضافة مطفأةٌ للموقع: الأصل في الشاشة، ولا يعمل المعالج", "Install the tool in your home folder.|false",
         $("u1").textContent + "|" + r.handled);
+  check("★ (هـ3، F-02) والإضافة مطفأةٌ: لا يمسّ معالج السحب شيئًا", "false", dragOf(nodeRange("u1")).changed);
   check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
   document.title = "copy " + pass + "/" + total;
   var h = document.createElement("p");

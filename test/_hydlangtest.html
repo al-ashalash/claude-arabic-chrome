@@ -17,6 +17,9 @@
    ٣) الإطار ?frame=foreign: أول كتابةٍ من الموقع لغةٌ أخرى ⇒ خمولٌ تام ولا تعريب؛ ثم English ⇒ تُعرَّب.
    ٤) الإطار ?frame=parse: كتابةٌ لـlang أثناء التحليل (سكربتٌ مضمَّن) ليست إشارة؛ وكتابة الموقع بعد التحليل تفتح البوابة.
    ٥) الإطار ?frame=cap: لا كتابة من الموقع أبدًا ⇒ سقف HYDRATE_MAX يفتح البوابة كما كان.
+   ٧) ★ (هـ4، ٢٥ جمادى الآخرة ١٤٤٨هـ — سباق الإقلاع E1) الإطار ?frame=late: قراءة الإعدادات تتأخر 400 مث بعد اكتمال التحليل، والموقع
+      يكتب <html lang> في تلك الفجوة (قبل تركيب مراقب الحارس): البوابة تُفتح بإشارة lang والخمول لا بالسقف (3000 مث هنا)، ولا تعريب قبل
+      كتابة الموقع. المحرّك السابق ينتظر السقف (أول تعريبٍ بعد 3 ث).
    ٦) ★ (ر13، ٥ جمادى الأولى ١٤٤٨هـ) الإطار ?frame=body: بجدول نطاق الأكاديمية الحقيقي (متونٌ بوضع الكتلة وبوابته المقيسة) على مسار درس، وقطعةُ
       متن الدرس تصل من العامل قبل كتابة الموقع لـ<html lang> (عند بدء المستند): لا تُكتب منها كتلةٌ قبل فتح البوابة ولو بعد load والخمول، ثم
       تُكتب بعد كتابته والخمول («tr»).
@@ -30,7 +33,7 @@ iframe{width:600px;height:100px;border:1px solid #999}</style>
 <link rel="stylesheet" href="../extension/base.css">
 <div id="root"><header><p id="t">Contact Support</p></header></div>
 <script>
-var FM = /[?&]frame=(own|foreign|parse|cap|body)/.exec(location.search), FRAME = FM ? FM[1] : null;
+var FM = /[?&]frame=(own|foreign|parse|cap|body|late)/.exec(location.search), FRAME = FM ? FM[1] : null;
 var T0 = performance.now(), jsErrors = 0;
 window.onerror = function () { jsErrors++; };
 // زمن أول تعريبٍ للنص في الإطار (ما يقيسه الإطار لنفسه، فلا جواب نافذةٍ في إطارٍ داخلي)
@@ -67,6 +70,20 @@ var MOCK = makeChromeMock(FRAME === "body" ? { session: false, sendMessage: func
   }, 0);
 } } : { session: false });
 Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+// ★ (هـ4، E1) إطار late: قراءات التخزين تُحبس حتى 400 مث بعد DOMContentLoaded، والموقع يكتب lang بعد اكتمال التحليل بـ50 مث (قبلها)
+if (FRAME === "late") {
+  window.__langAt = null; window.__setAt = null;
+  var lateQ = [], lateOpen = false, lateGet = MOCK.chrome.storage.local.get;
+  MOCK.chrome.storage.local.get = function (k, cb) {
+    var self = this;
+    if (lateOpen) return lateGet.call(self, k, cb);
+    lateQ.push(function () { lateGet.call(self, k, cb); });
+  };
+  document.addEventListener("DOMContentLoaded", function () {
+    setTimeout(function () { window.__langAt = performance.now() - T0; document.documentElement.lang = "en"; }, 50);
+    setTimeout(function () { window.__setAt = performance.now() - T0; lateOpen = true; lateQ.splice(0).forEach(function (f) { f(); }); }, 400);
+  }, { once: true });
+}
 // المحرّك يجيب «cml-hello» على runtime.onMessage — قشرةٌ تلتقط مستمعه فنسأله عن البوابة (في الصفحة الأعلى وحدها)
 var HELLO = [];
 MOCK.chrome.runtime.onMessage = { addListener: function (fn) { HELLO.push(fn); } };
@@ -79,6 +96,7 @@ window.CLAUDE_L10N = { domain: "academy",
 <script src="../extension/cml-const.js"></script>
 <script>
 if (FRAME === "cap") { CMLConst.HOLD_MAX_MS = 300; CMLConst.HOLD_ABS_MS = 4000; CMLConst.HYDRATE_MAX_MS = 1500; }
+else if (FRAME === "late") { CMLConst.HOLD_MAX_MS = 60000; CMLConst.HOLD_ABS_MS = 60000; CMLConst.HYDRATE_MAX_MS = 3000; }
 else { CMLConst.HOLD_MAX_MS = 60000; CMLConst.HOLD_ABS_MS = 60000; CMLConst.HYDRATE_MAX_MS = 60000; }
 // ★ (ر13) إطار body: جدول نطاق الأكاديمية الحقيقي (والورقة الحيّة مطفأة كما في اختبار الأكاديمية)، ومسار درسٍ قبل المحرّك (حارس المسار)
 if (FRAME === "body") {
@@ -156,6 +174,12 @@ if (FRAME) (async function () {
     var t0 = performance.now();
     while (window.__tr === null && performance.now() - t0 < 6000) await wait(100);
     R.tr = window.__tr; R.final = txt() + "|" + attrs();
+  } else if (FRAME === "late") {
+    var t1 = performance.now();
+    while (window.__tr === null && performance.now() - t1 < 6000) await wait(100);
+    R.order = window.__langAt !== null && window.__setAt !== null && window.__langAt < window.__setAt;
+    R.tr = window.__tr; R.final = txt() + "|" + attrs();
+    R.notBefore = window.__tr !== null && window.__tr >= window.__langAt;
   } else if (FRAME === "body") {
     // ★ (ر13) قبل كتابة الموقع (بعد load والخمول): القطعة وصلت والمتن لم يُمسّ؛ ثم كتابته والخمول تفتح البوابة فتُكتب الكتلة
     var bt = function () { return noBidi(document.getElementById("b").textContent); };
@@ -220,13 +244,18 @@ else (async function () {
   var K = await frame("cap");
   check("★ إطار cap: لا كتابة من الموقع ⇒ سقف HYDRATE_MAX يفتح البوابة (1500 مث، لا انتظار بلا حد)", "true|التواصل مع الدعم|rtl|ar|on",
         (K.tr !== null && K.tr !== undefined && K.tr >= 1400 && K.tr < 4000) + "|" + K.final);
+  // ★ (هـ4، E1) سباق الإقلاع: كتابة الموقع قبل وصول الإعدادات لا تفوت (المحرّك السابق: «open:timeout» بعد 3 ث)
+  var L = await frame("late");
+  check("★ (هـ4، E1) إطار late: الموقع كتب lang قبل وصول الإعدادات، فالبوابة بإشارة lang والخمول قبل السقف (أول تعريبٍ قبل 2000 مث والسقف 3000)، ولا تعريب قبل كتابته",
+        "true|true|true|التواصل مع الدعم|rtl|ar|on",
+        L.order + "|" + (typeof L.tr === "number" && L.tr < 2000) + "|" + L.notBefore + "|" + L.final);
   // ★ (ر13، ٥ جمادى الأولى ١٤٤٨هـ) متون الأكاديمية خلف البوابة نفسها: القطعة تُطلب من بدء المستند فتصل قبل الإشارة، ولا تُكتب قبلها
   var B = await frame("body");
   check("★ (ر13) إطار body (جدول الأكاديمية الحقيقي على مسار درس): قطعة المتن وصلت قبل كتابة الموقع لـ<html lang>، ولا تُكتب منها كتلةٌ قبل فتح البوابة (بعد load والخمول)",
         "true//courses/zq-course/zq-lesson|Zq body paragraph of the lesson.|-|1|true", B.table + "|" + B.before);
   check("★ (ر13) إطار body: ثم كتابة الموقع والخمول تفتحها فتُكتب الكتلة من القطعة («tr»)، وأول عربيةٍ في المتن بعد كتابته",
         "فقرةٌ تجريبية من الدرس.|tr|true", B.after);
-  check("لا أخطاء JS غير ملتقطة (الصفحة والإطارات)", "0", jsErrors + (O.errors || 0) + (F.errors || 0) + (P.errors || 0) + (K.errors || 0) + (B.errors || 0));
+  check("لا أخطاء JS غير ملتقطة (الصفحة والإطارات)", "0", jsErrors + (O.errors || 0) + (F.errors || 0) + (P.errors || 0) + (K.errors || 0) + (B.errors || 0) + (L.errors || 0));
   document.title = "hydlang " + pass + "/" + total;
   var h = document.createElement("p");
   h.className = pass === total ? "ok" : "bad";

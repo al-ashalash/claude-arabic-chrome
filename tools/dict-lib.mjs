@@ -19,7 +19,9 @@ export function jsonToCatalog(dict) {
   const dir = resolveDirection(lang, m.direction);
   const headers = {
     "Project-Id-Version": "claude-mutarjim 1.0",
-    "Report-Msgid-Bugs-To": "ashalash@msn.com",
+    // ★ (هـ1-أ، ١٠ جمادى الآخرة ١٤٤٨هـ — السؤال 99، القرار 161 (4)) عنصرٌ نائب لا عنوان: الأداة تُنشر في المستودع العام، فلا يُكتب فيها عنوانُ
+    // بريد. ومن أراد عنوانًا لفهرسه وضعه في ‎_meta.reportBugsTo‎ من قاموسه
+    "Report-Msgid-Bugs-To": m.reportBugsTo || "{report-bugs-to}",
     "PO-Revision-Date": new Date().toISOString().replace("T", " ").slice(0, 16) + "+0000",
     "Last-Translator": m.lastTranslator || "",
     "Language-Team": m.languageNameEnglish || lang,

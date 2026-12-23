@@ -1,0 +1,189 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>settings test</title>
+<!--
+  اختبار مخطط الإعدادات (4.0.0، م1؛ project/study/m0/DESIGN-SPEC.md §٤، والقرار 176):
+   ١) الافتراضيات «كما في الموقع» لكل ضابط، وخط القراءة «كخط الواجهة»، والسمة «النظام»، ومفتاح مربع الكتابة متوقّف.
+   ٢) المدى والخطوة والحصر لكل قيمة، وما لا يُقبل (نوعٌ آخر، أو خطٌّ غير مضمَّن، أو قيمةٌ مجهولة) يعود افتراضيَّه.
+   ٣) الإعدادات المسبقة: عشرةٌ على الأكثر، واسمٌ نظيفٌ بحدّه، بلا تكرار، وقيمها محصورة.
+   ٤) الترحيل من 3.0.0 ومن شكلٍ جزئي وقيمٍ فاسدة: لا يمسّ إعدادات 3.0.0، وإعادته لا تكتب شيئًا، وإصدارٌ أحدث لا يُمسّ.
+   ٥) التحقق من ملفٍّ مستورد (م8): مفاتيح المخطط وحدها، والتصحيحات خارجه، واللغة من languages.json وحدها.
+   ٦) عامل الخدمة الحقيقي (sw.js) يرحّل عند الإيقاظ بلا مزامنة، وإعادته بلا كتابة.
+  العقد: document.title = "settings N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<h1>اختبار مخطط الإعدادات</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script>
+var MOCK = makeChromeMock({ session: true, sync: { itemBytes: 8192, totalBytes: 102400 } });
+var EXT_ID = "cmltestextid";
+MOCK.chrome.runtime.id = EXT_ID;
+MOCK.chrome.runtime.getURL = function (p) { return "chrome-extension://" + EXT_ID + "/" + (p || ""); };
+["onMessage", "onConnect", "onInstalled", "onStartup"].forEach(function (n) { MOCK.chrome.runtime[n] = { addListener: function () {} }; });
+window.fetch = function () { return Promise.reject(new Error("لا شبكة في الاختبار")); };
+// إعدادات 3.0.0 كما يتركها مستخدمٌ غيّر كل شيءٍ فيها، ومعها تصحيحاته
+var OLD = {
+  cml_lang: "ar", cml_enabled: false, cml_rtl: false, cml_chatrtl: true, cml_rtl_engine: "v1",
+  "cml_site.support": false, "cml_engine_site.docs": "v1", cml_font: "markazi-text", cml_v2_init: 1,
+  cml_overrides: { ar: { "Hello": "مرحبا" } },
+};
+Object.assign(MOCK.localStore, JSON.parse(JSON.stringify(OLD)));
+window.chrome = MOCK.chrome;
+</script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/cml-arbiter.js"></script>
+<script src="../extension/cml-sync.js"></script>
+<script src="../extension/sw.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+var C = CMLConst, J = JSON.stringify;
+function v(k, x) { var r = C.settingValid(k, x); return r === undefined ? "∅" : J(r); }
+function apply(store, m) {   // ما يفعله عامل الخدمة بناتج الترحيل
+  var s = JSON.parse(J(store));
+  m.remove.forEach(function (k) { delete s[k]; });
+  Object.keys(m.set).forEach(function (k) { s[k] = m.set[k]; });
+  return s;
+}
+var NEW = ["cml_read_scope", "cml_read_size", "cml_read_lh", "cml_read_para", "cml_read_align", "cml_read_word",
+           "cml_read_width", "cml_read_font", "cml_presets", "cml_theme", "cml_composer_dir"];
+
+(async function () {
+  // ---- ١) المفاتيح وأصنافها والافتراضيات ----
+  check("★ إصدار المخطط 1، ومفاتيحه الجديدة كلها محلّيةٌ في صنف «settings»، والإصدار في «keep»",
+    "1/11×11/keep",
+    C.SETTINGS_VERSION + "/" + NEW.map(function (k) { return C.classOf(k); }).filter(function (c) { return c === "settings"; }).length +
+    "×" + NEW.length + "/" + C.classOf(C.K.SCHEMA));
+  check("★ لا مفتاح جديدٌ في مفاتيح السحابة، و«إعادة ضبط كل شيء» تمحو الجديدة ولا تمحو الإصدار", "false/true/false",
+    NEW.some(function (k) { return C.CLOUD_KEYS.some(function (c) { return k === c || k.indexOf(c) === 0; }); }) + "/" +
+    NEW.every(function (k) { return C.RESET_KEYS.indexOf(k) >= 0; }) + "/" + (C.RESET_KEYS.indexOf(C.K.SCHEMA) >= 0));
+  check("★ الافتراضيات «كما في الموقع»، و«تعمل في» كلاهما، وخط القراءة «كخط الواجهة» (القرار 156)",
+    '{"scope":"both","size":100,"lh":100,"para":"site","align":"site","word":"site","width":0,"font":"ui"}', J(C.readValues({})));
+  check("★ الافتراضي لا يغيّر شيئًا: readAtSite صادقٌ عليه، وكاذبٌ متى تغيّر ضابطٌ واحد، و«تعمل في» وخط القراءة وحدهما لا يكتبان شيئًا",
+    "true/false/false/true",
+    C.readAtSite(C.readValues({})) + "/" + C.readAtSite(C.readValues({ cml_read_size: 110 })) + "/" +
+    C.readAtSite(C.readValues({ cml_read_width: 720 })) + "/" + C.readAtSite(C.readValues({ cml_read_scope: "chat", cml_read_font: "cairo" })));
+  check("readAtSite: الحقل الغائب أو الفاسد افتراضيُّه كما في readValues (مراجعة م1)", "true/true/false",
+    C.readAtSite({}) + "/" + C.readAtSite({ size: "x", lh: 100, para: "huge" }) + "/" + C.readAtSite({ size: 110 }));
+  check("★ السمة «النظام»، ومفتاح مربع الكتابة متوقّف، والإعدادات المسبقة فارغة", 'system/false/[]',
+    C.settingDefault(C.K.THEME) + "/" + C.settingDefault(C.K.COMPOSER_DIR) + "/" + J(C.settingDefault(C.K.PRESETS)));
+  check("★ الاختصار بلا مفتاحٍ مسبق ولا مفتاح تخزينٍ له (يحفظه المتصفح في chrome.commands)", "null/chrome.commands/false",
+    C.SHORTCUT.suggestedKey + "/" + C.SHORTCUT.store + "/" + C.SETTINGS.some(function (s) { return /short|key|command/i.test(s.k); }));
+  check("قيم الأزرار المقطّعة بوحدة em كما في التصميم", "0,0.4,0.8/0,0.05,0.1",
+    ["site", "wide", "wider"].map(function (x) { return C.settingDef(C.K.READ_PARA).em[x]; }).join(",") + "/" +
+    ["site", "slight", "wide"].map(function (x) { return C.settingDef(C.K.READ_WORD).em[x]; }).join(","));
+
+  // ---- ٢) المدى والخطوة والحصر ----
+  check("★ حجم الخط 90–150 بخطوة 5: يُقرَّب ويُحصر", "90/115/120/150/100",
+    [85, 117, 118, 155, 100].map(function (x) { return v(C.K.READ_SIZE, x); }).join("/"));
+  check("★ ارتفاع السطر لا ينزل عن 100 (ارتفاع الموقع) ولا يجاوز 150", "100/100/125/150",
+    [50, 95, 124, 400].map(function (x) { return v(C.K.READ_LH, x); }).join("/"));
+  check("★ حدّ عرض القراءة: 0 «كما في الموقع»، ثم 560–1000 بخطوة 40، والسالب مرفوض", "0/560/600/1000/1000/∅",
+    [0, 300, 580, 1000, 1400, -40].map(function (x) { return v(C.K.READ_WIDTH, x); }).join("/"));
+  check("★ ما ليس عددًا محدودًا مرفوض (نصٌّ عددي، وNaN، واللانهاية، وnull)", "∅/∅/∅/∅",
+    ["120", NaN, Infinity, null].map(function (x) { return v(C.K.READ_SIZE, x); }).join("/"));
+  check("★ القوائم: القيم المعروفة وحدها بحروفها", '"wide"/∅/"justify"/∅/"slight"/∅/"art"/∅',
+    [v(C.K.READ_PARA, "wide"), v(C.K.READ_PARA, "WIDE"), v(C.K.READ_ALIGN, "justify"), v(C.K.READ_ALIGN, 1),
+     v(C.K.READ_WORD, "slight"), v(C.K.READ_WORD, "huge"), v(C.K.READ_SCOPE, "art"), v(C.K.READ_SCOPE, "none")].join("/"));
+  check("★ السمة لصفحتينا وحدها: النظام وفاتح وداكن، ولا سمة سوداء ولا سمة موقع (القرار 155)", '"dark"/∅/∅',
+    [v(C.K.THEME, "dark"), v(C.K.THEME, "black"), v(C.K.THEME, "claude")].join("/"));
+  check("★ خط القراءة من المضمَّنة وحدها ومعها «كخط الواجهة» والنظام والموقع؛ ولا خط من الشبكة ولا اسمٌ غير مضمَّن",
+    '"ui"/"cairo"/"noto-naskh-arabic"/"markazi-text"/"system"/"site"/∅/∅',
+    ["ui", "cairo", "noto-naskh-arabic", "markazi-text", "system", "site", "Amiri", "https://fonts.example/x.woff2"]
+      .map(function (x) { return v(C.K.READ_FONT, x); }).join("/"));
+  check("خط الواجهة (3.0.0) لا يقبل «كخط الواجهة»، ويقبل المضمَّنة", '∅/"cairo"', v(C.K.FONT, "ui") + "/" + v(C.K.FONT, "cairo"));
+  check("★ المنطقي منطقيٌّ وحده", 'true/∅/∅', [v(C.K.COMPOSER_DIR, true), v(C.K.COMPOSER_DIR, "true"), v(C.K.COMPOSER_DIR, 1)].join("/"));
+  check("★ قراءة الإقلاع تحصر الفاسد في الذاكرة (لا يصل المحرّك إلا ما في المدى)",
+    '{"scope":"chat","size":150,"lh":100,"para":"site","align":"justify","word":"site","width":720,"font":"ui"}',
+    J(C.readValues({ cml_read_scope: "chat", cml_read_size: 999, cml_read_lh: 10, cml_read_para: { x: 1 }, cml_read_align: "justify",
+                     cml_read_word: null, cml_read_width: 720, cml_read_font: "Amiri" })));
+
+  // ---- ٣) الإعدادات المسبقة ----
+  var many = []; for (var i = 0; i < 12; i++) many.push({ name: "إعداد " + i, v: { size: 110 } });
+  check("★ الإعدادات المسبقة عشرةٌ على الأكثر", "10", (C.settingValid(C.K.PRESETS, many) || []).length);
+  var pr = C.settingValid(C.K.PRESETS, [
+    { name: "  إعداداتي   للمقالات ", v: { size: 300, lh: 90, width: 700, font: "Amiri", extra: 1 } },
+    { name: "إعداداتي للمقالات", v: { size: 120 } },
+    { name: "   " }, { v: { size: 120 } }, "x", null,
+    { name: new Array(61).join("ب"), v: {} },
+  ]);
+  check("★ الاسم نظيف المسافات بلا تكرار ولا فراغ وبحدّ 40 محرفًا، وقيمه محصورة كاملة بلا حقلٍ زائد",
+    '2/إعداداتي للمقالات/{"size":150,"lh":100,"para":"site","align":"site","word":"site","width":720,"font":"ui"}/40',
+    pr.length + "/" + pr[0].name + "/" + J(pr[0].v) + "/" + Array.from(pr[1].name).length);
+  check("★ ما ليس قائمةً مرفوض", "∅/∅", v(C.K.PRESETS, "x") + "/" + v(C.K.PRESETS, { name: "a" }));
+
+  // ---- ٤) الترحيل ----
+  var m1 = C.settingsMigrate(OLD);
+  check("★ من 3.0.0: يكتب الإصدار وحده، ولا يحذف شيئًا ولا يمسّ إعداداتها ولا التصحيحات", '0/{"cml_schema":1}/[]',
+    m1.from + "/" + J(m1.set) + "/" + J(m1.remove));
+  var s1 = apply(OLD, m1), m1b = C.settingsMigrate(s1);
+  check("★ إعادته على ناتجه لا تكتب شيئًا (idempotent)", '1/{}/[]', m1b.from + "/" + J(m1b.set) + "/" + J(m1b.remove));
+  var BAD = Object.assign({}, OLD, { cml_schema: "1", cml_read_size: 300, cml_read_lh: 50, cml_read_para: "huge", cml_theme: 5,
+    cml_presets: "x", cml_read_width: 580, cml_read_font: "Amiri", cml_read_align: "justify", cml_composer_dir: false });
+  var m2 = C.settingsMigrate(BAD);
+  check("★ القيم الفاسدة: يُحصر الخارج عن مداه، ويُحذف الفاسد وما ساوى افتراضيَّه، ويبقى الصالح، ويُكتب الإصدار",
+    '{"cml_read_size":150,"cml_read_width":600,"cml_schema":1}/["cml_read_lh","cml_read_para","cml_read_font","cml_presets","cml_theme","cml_composer_dir"]',
+    J(m2.set) + "/" + J(m2.remove));
+  var s2 = apply(BAD, m2), m2b = C.settingsMigrate(s2);
+  check("★ وإعادته بعدها لا تكتب شيئًا، وإعدادات 3.0.0 كما كانت، والصالح «ضبط الطرفين» باقٍ", '{}/[]/true/justify',
+    J(m2b.set) + "/" + J(m2b.remove) + "/" + Object.keys(OLD).every(function (k) { return J(s2[k]) === J(OLD[k]); }) + "/" + s2.cml_read_align);
+  var m3 = C.settingsMigrate({ cml_read_size: 120, cml_read_scope: "chat" });
+  check("★ شكلٌ جزئي (مفاتيح جديدة بلا إصدار): تبقى قيمها ويُكتب الإصدار", '{"cml_schema":1}/[]', J(m3.set) + "/" + J(m3.remove));
+  var m4 = C.settingsMigrate({ cml_schema: 2, cml_read_size: 300 });
+  check("★ إصدارٌ أحدث (رجوعٌ إلى نسخةٍ أقدم): لا كتابة ولا حذف، والقراءة تحصر في الذاكرة", 'true/{}/[]/150',
+    m4.newer + "/" + J(m4.set) + "/" + J(m4.remove) + "/" + C.readValues({ cml_schema: 2, cml_read_size: 300 }).size);
+  check("★ إصدارٌ فاسد (كسرٌ أو سالب) يُعامل شكل 3.0.0 فيُكتب", "0/1/0/1",
+    [1.5, -1].map(function (x) { var m = C.settingsMigrate({ cml_schema: x }); return m.from + "/" + m.set.cml_schema; }).join("/"));
+
+  // ---- ٥) ملفٌّ مستورد ----
+  var n = C.settingsNormalize({ "cml_site.support": false, "cml_site.nosuch": false, cml_enabled: "no", cml_read_size: 200,
+    cml_overrides: { ar: {} }, cml_user_patterns: [], cml_scan_result: {}, cml_rtl: true, cml_read_scope: "art" });
+  check("★ المستورد: مفاتيح المخطط وحدها محصورة، والتصحيحات والقواعد ونتائج الفحص ومفتاح موقعٍ مجهول مردودة",
+    '{"cml_site.support":false,"cml_read_size":150,"cml_rtl":true,"cml_read_scope":"art"}/cml_site.nosuch,cml_enabled,cml_overrides,cml_user_patterns,cml_scan_result/cml_read_size',
+    J(n.values) + "/" + n.dropped.join(",") + "/" + n.clamped.join(","));
+  // اللغة: رموز languages.json وحدها (قراءةٌ متزامنة من الحزمة نفسها، لا شبكة)، فرمزٌ آخر صالح الشكل لا يوقف التعريب بملفٍّ مستورد
+  var langFile = "?";
+  try { var xr = new XMLHttpRequest(); xr.open("GET", "../extension/languages.json", false); xr.send();
+        langFile = JSON.parse(xr.responseText).languages.map(function (l) { return l.code; }).join(","); } catch (e) {}
+  check("★ رمز اللغة ما في languages.json وحده: «ar» مقبول، ورمزٌ آخر صالح الشكل مردود (كان يوقف التعريب كله)", '"ar"/∅/∅/match',
+    [v(C.K.LANG, "ar"), v(C.K.LANG, "en"), v(C.K.LANG, "ar-SA")].join("/") + "/" +
+    (langFile === C.settingDef(C.K.LANG).v.join(",") ? "match" : langFile));
+  check("★ ما ليس كائنًا لا يُقبل منه شيء", "0/0", Object.keys(C.settingsNormalize([1]).values).length + "/" + Object.keys(C.settingsNormalize("x").values).length);
+
+  // ---- ٦) عامل الخدمة الحقيقي ----
+  await wait(200);
+  var st = MOCK.localStore;
+  check("★ عامل الخدمة عند الإيقاظ: الإصدار مكتوب، وإعدادات 3.0.0 والتصحيحات كما كانت، ولا مفتاح قراءةٍ مكتوب (الافتراضي غياب)",
+    "1/true/false", st.cml_schema + "/" + Object.keys(OLD).every(function (k) { return J(st[k]) === J(OLD[k]); }) + "/" +
+    NEW.some(function (k) { return st[k] !== undefined; }));
+  check("★ ولا شيء منه في المزامنة", "0", MOCK.syncWrites.length);
+  var w0 = MOCK.localWrites.length, r0 = MOCK.localRemoved.length;
+  var again = await new Promise(function (res) { migrateSettings(res); });
+  check("★ إعادة ترحيل العامل لا تكتب ولا تحذف", "0/0/{}", (MOCK.localWrites.length - w0) + "/" + (MOCK.localRemoved.length - r0) + "/" + J(again.set));
+  Object.assign(st, { cml_read_size: 151, cml_read_para: "x", cml_read_lh: 130 });
+  var fix = await new Promise(function (res) { migrateSettings(res); });
+  check("★ وقيمٌ فاسدة كُتبت بعده: يحصرها ويحذف الفاسد ويُبقي الصالح، بقراءةٍ واحدة", "150/false/130/1",
+    st.cml_read_size + "/" + ("cml_read_para" in st) + "/" + st.cml_read_lh + "/" + fix.remove.length);
+
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+  document.title = "settings " + pass + "/" + total;
+  var h = document.createElement("p");
+  h.className = pass === total ? "ok" : "bad";
+  h.textContent = "SETTINGS: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(h);
+})();
+</script>

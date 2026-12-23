@@ -19,7 +19,7 @@
 // التشغيل الجاف (الافتراضي، ولا كتابة غيره): كل مدخلٍ مولَّد في مجلد عملٍ متجاهَل، وgen-patterns يُشغَّل على نسخةٍ مؤقتة من الأدوات
 // والقاموس، ثم «الذهاب والإياب»: ar.json والمولَّد معًا في نسخة المحرّك (partial-english makeLookup) ويُطلب كل عرضٍ لكل رسالةٍ محوَّلة
 // (القيم 0 1 2 3 10 11 99 100 101 102 103 111 1000 وكل ‎=N‎، وكل فرعٍ وتركيب، وكل مقطع) فيجب أن يُرجع عرض النهائي العربي نفسه.
-//   node web/code/toolchain/merge-icu.mjs [--t10=<مجلد parts/ وfinal/>] [--parts=n01,s01,…] [--dict=<ar.json>] [--out=<مجلد>]
+//   node web/code/toolchain/merge-icu.mjs --t10=<مجلد parts/ وfinal/> [--parts=n01,s01,…] [--dict=<ar.json>] [--out=<مجلد>]
 //        [--t-vars=a,b] [--no-gen-patterns]
 // الخروج 0 = لا مخالفةَ غير مفسَّرة في الذهاب والإياب؛ والتفصيل في <out>/report.json (مجلدٌ متجاهَل: فيه نصوص الموقع)، والسجلّ أعداد.
 import fs from "node:fs";
@@ -29,6 +29,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { GLOSSARY, DICTS, EXT, LANGUAGES_JSON } from "./paths.mjs";
 import { parseICU, makeLookup } from "./partial-english.mjs";
+import { narrowPattern } from "./pattern-shapes.mjs";
 
 const { SHARED } = await import(new URL("./domain-arg.mjs", import.meta.url).href);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -47,6 +48,16 @@ export const CAT_RE = {
   other: "[1-9]\\d*0[0-2]",
 };
 export const ROUND_NUMS = [0, 1, 2, 3, 10, 11, 99, 100, 101, 102, 103, 111, 1000];
+// ★ (هـ5-ب، ٢٦ جمادى الآخرة ١٤٤٨هـ) العدد المنسَّق بفواصل الآلاف (‎--fmt-vars=display‎): متغيّرٌ داخل فروع جمعٍ واحدٍ لا غير يعرض عددَه
+// بتنسيق الموقع («1,234»)، فيُعامَل عددَ ذلك الجمع كالوكيل (PROXY_RE) ولو لم يطابق اسمُه — فيصير مدخلَ جمعٍ أو نمطَ قسمٍ بأرقامٍ وحدها كما
+// كان. والمحرّك يطلب العدد ذا الفاصلة بلا فاصلته بعد إخفاق النصّ نفسه ثم يعيدها (cml-shared degroupDigits، القرار 142)، فلا شكل جديد.
+// والذهاب والإياب يعرضه منسَّقًا في الطرفين، ومعه أعدادٌ فوق الألف بكل قسم (FMT_ROUND_NUMS)
+const NF_EN = new Intl.NumberFormat("en-US");
+export const fmtNum = (n) => NF_EN.format(n);
+export const FMT_ROUND_NUMS = [1003, 1010, 1099, 1234, 12345, 100002, 1000000];
+// ★ (هـ5-ب) خانة الوقت (‎--r-vars=time‎، كالحقل "r" في gen-patterns): تُضيَّق في نمط كل قسمٍ وزوجٍ إلى TIME_SHAPE وتُكتب ‎%R‎، فتُعرَّب قيمتها
+// بآلة المحرّك القائمة (الساعة بص/م، والماضي النسبي بمدخل الجمع، والكلمات المغلقة بمفاتيحها). ويُعرض الذهاب والإياب بقيمٍ من أنواعها كلها
+export const R_VALUES = ["3:45 PM", "9:00 AM", "11:05 PM", "2 hours ago", "5 minutes ago", "a day ago", "an hour ago", "yesterday", "just now"];
 // متغيّرٌ داخل فرع جمعٍ يحمل عددَه منسَّقًا ({n} و{nDays} و{formatted}…) — الشكل (a) في T10D3 §٤: يُعامَل عددَ ذلك الجمع
 const PROXY_RE = /^(?:n|n[A-Z0-9]\w*|formatted\w*|\w+Formatted)$/;
 const CODE_TAG = /^(code|kbd|pre|mono|monospace|cmd|command|path|file|filename|snippet|samp|tt)$/i;
@@ -80,7 +91,7 @@ function collectVars(ast) {
   return { pv, sv, args, meta };
 }
 // المتغيّرات التي تحمل عدد جمعٍ منسَّقًا: داخل فروع جمعٍ واحدٍ لا غير، في الجانبين
-function proxies(asts, pvars, svars) {
+function proxies(asts, pvars, svars, anyName) {
   const where = new Map();
   for (const ast of asts) (function walk(ns, V) {
     for (const n of ns) {
@@ -92,7 +103,7 @@ function proxies(asts, pvars, svars) {
     }
   })(ast, null);
   const out = new Map();
-  for (const [x, w] of where) if (PROXY_RE.test(x) && w.size === 1 && !w.has("∅")) out.set(x, [...w][0]);
+  for (const [x, w] of where) if ((anyName || PROXY_RE.test(x)) && w.size === 1 && !w.has("∅")) out.set(x, [...w][0]);
   return out;
 }
 function cellsOf(exact) {
@@ -198,7 +209,8 @@ export function checkCategory(enToks, arToks, tv) {
   if (SHARED.makePatternBounded(enS, arS, opt)) return { ok: true, bounded: true };
   return { why: "guard" };
 }
-export function buildCategory(enToks, arToks, S, tv) {
+export function buildCategory(enToks, arToks, S, tv, ext) {
+  const rv = (ext && ext.rVars) || [];
   const g = checkCategory(enToks, arToks, tv);
   if (!g.ok) return { why: g.why };
   let re = "^";
@@ -215,6 +227,7 @@ export function buildCategory(enToks, arToks, S, tv) {
     // ★ متغيّرٌ حرٌّ قبل العدد بلا ثابتٍ بينهما ({sign}{count}): ينتهي بغير رقم، فيأخذ العددُ أرقامه كلها — وإلا اقتطع الكسولُ رقمًا من
     // أوله فطابق قسمٌ آخر ذيلَه («+13» few بـ«+1» و«3»). وبعده كذلك يبدأ بغير رقم. والمحدود لا يُجمع مع هذا: يُرفض
     if ((nb && nb.k === "num") || (pb && pb.k === "num")) {
+      if (rv.includes(t.name)) return { why: "number-adjacent-time" };
       if (g.bounded && !tv.includes(t.name)) return { why: "number-adjacent-bounded" };
       re += nb && nb.k === "num" ? "(.*?\\D)" : "(\\D.*?)";
       continue;
@@ -224,14 +237,22 @@ export function buildCategory(enToks, arToks, S, tv) {
   re += "$";
   let ar = "";
   for (const t of arToks) {
-    if (t.k === "lit") { if (/\$\d|%[MWPCT]\d/.test(t.v)) return { why: "template-symbol" }; ar += t.v; continue; }
+    if (t.k === "lit") { if (/\$\d|%[MWPCTR]\d/.test(t.v)) return { why: "template-symbol" }; ar += t.v; continue; }
     const n = first.get(phId(t));
     if (!n) return { why: "invented-var" };
     ar += (t.k === "arg" && tv.includes(t.name) ? "%T" : "$") + n;
   }
   try { new RegExp(re); } catch { return { why: "bad-regex" }; }
-  const p = { en: tplStr(enToks), re, ar };
+  let p = { en: tplStr(enToks), re, ar };
   if (g.bounded) p.b = 1;
+  // (هـ5-ب) خانة الوقت: التقاطها TIME_SHAPE وعربيتها ‎%R‎ (narrowPattern كما في gen-patterns "r")، ونمطها يسبق القائم بطوله (front)
+  const kinds = {};
+  for (const t of enToks) if (t.k === "arg" && rv.includes(t.name)) kinds[t.name] = "time";
+  if (Object.keys(kinds).length) {
+    const np = narrowPattern(p, kinds);
+    if (np.why) return { why: "time-" + np.why };
+    p = Object.assign({}, np, { front: true });
+  }
   return { p };
 }
 
@@ -251,6 +272,15 @@ export function convertMessage(enMsg, arMsg, opts = {}) {
   for (const M of [E.sv, A.sv]) for (const [v, s] of M) { const t = svars.get(v) || new Set(["other"]); for (const k of s) t.add(k); svars.set(v, t); }
   for (const v of svars.keys()) if (pvars.has(v)) return { ok: false, why: "var-both-plural-and-select" };
   const ctx = { pvars: new Set(pvars.keys()), svars: new Set(svars.keys()), proxy: proxies([enAst, arAst], new Set(pvars.keys()), new Set(svars.keys())) };
+  // (هـ5-ب) ‎--fmt-vars‎: متغيّرٌ داخل فروع جمعٍ واحدٍ لا غير (كالوكيل) يحمل عدده منسَّقًا؛ وإلا لا تُحوَّل الرسالة
+  const fmtPl = new Set();
+  for (const x of opts.fmtVars || []) {
+    if (!E.args.has(x) && !A.args.has(x)) continue;
+    const w = proxies([enAst, arAst], new Set(pvars.keys()), new Set(svars.keys()), true).get(x);
+    if (!w) return { ok: false, why: "fmt-var-not-in-one-plural" };
+    ctx.proxy.set(x, w); fmtPl.add(w);
+  }
+  const rVars = (opts.rVars || []).filter((x) => (E.args.has(x) || A.args.has(x)) && !(opts.tVars || []).includes(x));
   // الأحوال: حاصل ضرب فروع الاختيارات وخانات الجموع
   let sits = [{ sel: {}, cell: {} }];
   for (const [v, keys] of svars) { sits = sits.flatMap((s) => [...keys].map((k) => ({ sel: { ...s.sel, [v]: k }, cell: s.cell }))); if (sits.length > STEP) return { ok: false, why: "too-many-situations" }; }
@@ -291,7 +321,7 @@ export function convertMessage(enMsg, arMsg, opts = {}) {
     }
     seen.set(k, { a, p }); uniq.push(p);
   }
-  const res = { ok: true, literals: [], plurals: {}, pairs: [], cats: [], identity: 0, symbolOnly: 0, codeSkipped, tVars: tv };
+  const res = { ok: true, literals: [], plurals: {}, pairs: [], cats: [], identity: 0, symbolOnly: 0, codeSkipped, tVars: tv, rVars, fmtVars: [...(opts.fmtVars || [])].filter((x) => ctx.proxy.has(x) && fmtPl.has(ctx.proxy.get(x))) };
   // ٢) مدخل الجمع: لكل مقطعٍ وحالِ ما سوى جمعٍ واحد V، إن كان عدد V متغيّرَه الوحيد في كل خاناته
   const consumed = new Set();
   if (pvars.size >= 1) {
@@ -328,10 +358,13 @@ export function convertMessage(enMsg, arMsg, opts = {}) {
     if (!hasNum) {
       if (p.en.some((t) => t.k === "lit" && /[{}]/.test(t.v)) || p.ar.some((t) => t.k === "lit" && /[{}]/.test(t.v))) return { ok: false, why: "brace-in-literal" };
       const t = tv.filter((x) => p.en.some((y) => y.k === "arg" && y.name === x));
-      res.pairs.push(t.length ? { en: enT, ar: arT, t } : { en: enT, ar: arT });
+      const r = rVars.filter((x) => p.en.some((y) => y.k === "arg" && y.name === x));
+      const pr = t.length ? { en: enT, ar: arT, t } : { en: enT, ar: arT };
+      if (r.length) pr.r = r;
+      res.pairs.push(pr);
       continue;
     }
-    const b = buildCategory(p.en, p.ar, p.S, tv);
+    const b = buildCategory(p.en, p.ar, p.S, tv, { rVars });
     if (!b.p) return { ok: false, why: "category: " + b.why };
     res.cats.push(b.p);
   }
@@ -400,26 +433,35 @@ function pluralEntry(ps, V, cells) {
 
 // ---------------- عرض النهائي للذهاب والإياب ----------------
 // ⇒ [{vals, en:[مقاطع], ar:[مقاطع]}] بقيمٍ فعلية: كل تركيبٍ من فروع الاختيارات، وكل عددٍ من ROUND_NUMS و=N لكل جمع
-export function concreteRenders(enMsg, arMsg, tVars) {
+// ★ (هـ5-ب) ext: {rVars, R, fmtVars} — خانة الوقت تُعرض بقيمٍ من أنواعها كلها (R_VALUES: الساعة والماضي النسبي وصيغة أداة التنكير والكلمة
+// المغلقة)، والعربي بالقيمة التي يكتبها المحرّك (R = res.R)، وما لا عربية له لا يُعرض؛ والعدد المنسَّق بفواصل الآلاف في الطرفين، ومعه أعدادٌ فوق الألف
+export function concreteRenders(enMsg, arMsg, tVars, ext) {
   const enAst = parseICU(enMsg), arAst = parseICU(arMsg);
   const E = collectVars(enAst), A = collectVars(arAst);
   const pv = new Map(), sv = new Map();
   for (const M of [E.pv, A.pv]) for (const [v, s] of M) { const t = pv.get(v) || new Set(ROUND_NUMS); for (const n of s) t.add(n); pv.set(v, t); }
   for (const M of [E.sv, A.sv]) for (const [v, s] of M) { const t = sv.get(v) || new Set(["other"]); for (const k of s) t.add(k); sv.set(v, t); }
   const proxy = proxies([enAst, arAst], new Set(pv.keys()), new Set(sv.keys()));
+  const fmt = new Map();
+  for (const x of (ext && ext.fmtVars) || []) { const w = proxies([enAst, arAst], new Set(pv.keys()), new Set(sv.keys()), true).get(x); if (w) { proxy.set(x, w); fmt.set(x, w); for (const n of FMT_ROUND_NUMS) pv.get(w).add(n); } }
+  const rv = ((ext && ext.rVars) || []).filter((x) => E.args.has(x) || A.args.has(x));
   let vals = [{}];
   for (const [v, keys] of sv) vals = vals.flatMap((x) => [...keys].map((k) => ({ ...x, ["§" + v]: k })));
   for (const [v, nums] of pv) vals = vals.flatMap((x) => [...nums].map((n) => ({ ...x, [v]: n })));
+  for (const x of rv) vals = vals.flatMap((y) => R_VALUES.filter((t) => typeof ext.R(t) === "string").map((t) => ({ ...y, ["¤" + x]: t })));
   const out = [];
   if (vals.length > 20000) { vals = vals.slice(0, 20000); out.truncated = true; } // سقفٌ معلَن: يُعدّ في التقرير (roundTrip.truncated)
-  for (const val of vals) out.push({ vals: val, en: fragsOf(enAst, val, "en", proxy, sv, tVars), ar: fragsOf(arAst, val, "ar", proxy, sv, tVars) });
+  const X = { fmt, R: ext && ext.R };
+  for (const val of vals) out.push({ vals: val, en: fragsOf(enAst, val, "en", proxy, sv, tVars, X), ar: fragsOf(arAst, val, "ar", proxy, sv, tVars, X) });
   return out;
 }
-function fragsOf(ast, val, side, proxy, sv, tVars) {
+function fragsOf(ast, val, side, proxy, sv, tVars, X) {
   const frags = [""], code = [false], open = [];
   const put = (x) => { frags[frags.length - 1] += x; if (open.some((t) => CODE_TAG.test(t))) code[code.length - 1] = true; };
   const brk = () => { frags.push(""); code.push(false); };
   const argVal = (name) => {
+    if (val["¤" + name] !== undefined) return side === "en" ? val["¤" + name] : X.R(val["¤" + name]);
+    if (X && X.fmt && X.fmt.has(name)) return fmtNum(val[X.fmt.get(name)]);
     if (val[name] !== undefined) return String(val[name]);
     if (proxy.has(name)) return String(val[proxy.get(name)]);
     if (sv.has(name)) { const k = val["§" + name]; return k === "other" ? SAMPLE : k; }
@@ -545,7 +587,7 @@ export function run(o) {
     if (removed.has(m.part + "\u0001" + m.en)) { P.excluded++; R.excluded.push({ part: m.part, idx: m.idx, why: "removed-from-site" }); continue; }
     const on = m.item && m.item.nl === true;
     const en = nl(m.en, on), ar = nl(m.ar, on);
-    const r = convertMessage(en, ar, { tVars: o.tVars });
+    const r = convertMessage(en, ar, { tVars: o.tVars, rVars: o.rVars || [], fmtVars: o.fmtVars || [] });
     const src = m.part + "#" + (m.idx + 1);
     if (!r.ok) { P.notConverted++; R.notConverted.push({ part: m.part, idx: m.idx, src, why: r.why }); continue; }
     conv.push({ m, en, ar, r, src });
@@ -555,7 +597,7 @@ export function run(o) {
   const before = new Map((dict0.patterns || []).map((p) => [p.re, p]));
   // ٣) أزواج gen-patterns: يُشغَّل الحقيقي على القاموس بعد الحرفيّات الجديدة (الحرفيّ أولًا ثم الأنماط: RULES §9)؛ ورسالةٌ رُفض زوجٌ منها
   // لا تُحوَّل كلها (وإلا بقي مقطعٌ منها إنجليزيًّا بين مقاطع عربية)، ثم يُعاد حتى يستقرّ
-  let agg, litOut, genAdded = [], genRejected = [], genLog = "";
+  let agg, litOut, genAdded = [], genRejected = [], genLog = "", genAll = null;
   for (let round = 0; round < 4; round++) {
     const tmpConf = [];
     agg = aggregate(conv, (k, d) => tmpConf.push({ kind: k, ...d }));
@@ -564,7 +606,7 @@ export function run(o) {
     const dictL = { ...dict0, strings: { ...S0 } };
     for (const l of litOut) dictL.strings[l.en] = l.ar;
     const g = runGenPatterns(dictL, agg.pairs);
-    genAdded = g.patterns.filter((p) => !before.has(p.re));
+    genAdded = g.patterns.filter((p) => !before.has(p.re)); genAll = g.patterns;
     genRejected = g.rejected; genLog = g.log;
     const rej = new Map(genRejected.map((x) => [x.en, x.why]));
     // والزوج الذي طابق تعبيرُه نمطًا قائمًا بعربيةٍ أخرى (gen-patterns يعدّه «مكررًا» ويُبقي القائم) رفضٌ كذلك
@@ -607,14 +649,17 @@ export function run(o) {
   const catOut = agg.cats;
   const added = genAdded.concat(catOut);
   // القاموس المدموج للذهاب والإياب: الحرفيّ القائم يغلب (merge-batches)، والجمع القائم يبقى (merge-plurals)، والأنماط بفرز التخصيص (gen-patterns)
-  const merged = { ...dict0, strings: { ...S0 }, plurals: { ...P0, ...plOut }, patterns: SHARED.sortBySpecificity((dict0.patterns || []).concat(added)) };
+  // ★ (هـ5-ب) ترتيب gen-patterns نفسه (أنماط "r" قبل القائمة بطولها)، وأنماط الأقسام ذات خانة الوقت (front) قبلها كذلك — كما يكتبها apply
+  const genKeep = new Set(genAdded.map((p) => p.re));
+  const basePats = genAll ? genAll.filter((p) => before.has(p.re) || genKeep.has(p.re)) : (dict0.patterns || []).concat(genAdded);
+  const merged = { ...dict0, strings: { ...S0 }, plurals: { ...P0, ...plOut }, patterns: SHARED.sortBySpecificity(catOut.filter((p) => p.front).concat(basePats, catOut.filter((p) => !p.front))) };
   for (const l of litOut) merged.strings[l.en] = l.ar;
   if (!own(merged.strings, T_SAMPLE_EN)) merged.strings[T_SAMPLE_EN] = T_SAMPLE_AR;
   // ظلال حارس البناء (shadowGuard): حرفيٌّ يطابقه نمطٌ (غير b/lit) أو جمع ⇒ البناء يرفضه
-  const TRES = SHARED.toolRes(merged.strings);
+  const TRES = SHARED.toolRes(merged.strings, merged.patMaps, merged.plurals); // ★ (ت20-11-ج، (ك)) ص/م القاموس كما يعرضها المحرّك
   const esc = SHARED.escapeRe;
   const mk = (p) => { try { return { re: new RegExp(p.re), ar: p.ar, src: "pattern", en: p.en }; } catch { return null; } };
-  const hits = (r, key) => (/%[MWPT]\d/.test(r.ar || "") ? SHARED.patternApply(r.re, r.ar, key, TRES) !== null : r.re.test(key));
+  const hits = (r, key) => (/%[MWPTR]\d/.test(r.ar || "") ? SHARED.patternApply(r.re, r.ar, key, TRES) !== null : r.re.test(key));
   const newRes = added.filter((p) => !p.b && !p.lit).map(mk).filter(Boolean);
   for (const [k, v] of Object.entries(plOut)) for (const t of [k, v.plural]) if (t) newRes.push({ re: new RegExp("^" + esc(t).replace("%d", "(\\d+)") + "$"), src: "plural", en: k });
   const newIdx = SHARED.patternIndex(newRes.map((r) => r.re.source));
@@ -666,7 +711,7 @@ export function run(o) {
   const mis = [], why = {}, shadowed = new Map(), truncated = [];
   let checked = 0;
   for (const c of conv) {
-    const rs = concreteRenders(c.en, c.ar, c.r.tVars || []);
+    const rs = concreteRenders(c.en, c.ar, c.r.tVars || [], { rVars: c.r.rVars || [], fmtVars: c.r.fmtVars || [], R: TRES.R });
     if (rs.truncated) truncated.push(c.src);
     for (const r of rs) {
       if (r.en.length !== r.ar.length) { why["fragment-count"] = (why["fragment-count"] || 0) + 1; mis.push({ src: c.src, why: "fragment-count" }); continue; }
@@ -715,13 +760,27 @@ export function run(o) {
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+// ★ (هـ1-أ، ١٠ جمادى الآخرة ١٤٤٨هـ — reports/R31.md §٢) بلا وسائط (أو بلا ‎--t10=‎) كانت الأداة تعمل على مجلدٍ افتراضي من مرحلةٍ مضت فتنهار حين
+// يغيب؛ فصار ‎--t10=‎ لازمًا: بدونه، أو بمجلدٍ لا ‎parts/‎ فيه، أو مع ‎--help‎، تطبع طريقة الاستعمال وتخرج 2 بلا كتابة
+export const USAGE = [
+  "طريقة الاستعمال:",
+  "  node web/code/toolchain/merge-icu.mjs --t10=<مجلد فيه parts/ وfinal/> [--parts=n01,s01,…] [--dict=<ar.json>] [--out=<مجلد>]",
+  "       [--t-vars=a,b] [--r-vars=time] [--fmt-vars=display] [--no-gen-patterns]",
+  "  --t10 لازم (لا مجلد افتراضي)؛ والتشغيل جافٌّ يكتب في --out وحده (الافتراضي مجلدٌ متجاهَل في glossary)",
+].join("\n");
 if (isMain) {
   const arg = (k, d = "") => { const a = process.argv.find((x) => x.startsWith("--" + k + "=")); return a ? a.slice(k.length + 3) : d; };
+  const usage = (why) => { if (why) console.error("✗ " + why); console.error(USAGE); process.exit(2); };
+  if (process.argv.includes("--help") || process.argv.includes("-h")) usage("");
+  if (!arg("t10", "")) usage("--t10= مفقود");
+  if (!fs.existsSync(path.join(path.resolve(arg("t10", "")), "parts"))) usage("لا مجلد parts/ في --t10: " + path.basename(path.resolve(arg("t10", ""))));
   const o = {
-    t10: path.resolve(arg("t10", path.join(GLOSSARY, "_app-gap-20261024", "t10"))),
+    t10: path.resolve(arg("t10", "")),
     dict: path.resolve(arg("dict", path.join(DICTS, "ar.json"))),
     parts: arg("parts", "") ? arg("parts", "").split(",") : null,
     tVars: arg("t-vars", "") ? arg("t-vars", "").split(",") : T_VARS_DEFAULT,
+    rVars: arg("r-vars", "") ? arg("r-vars", "").split(",") : [],
+    fmtVars: arg("fmt-vars", "") ? arg("fmt-vars", "").split(",") : [],
     noGen: process.argv.includes("--no-gen-patterns"),
   };
   const OUT = path.resolve(arg("out", path.join(GLOSSARY, "_t10h")));

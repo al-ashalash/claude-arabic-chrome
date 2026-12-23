@@ -36,6 +36,18 @@
  *   F.lostVars()— محا الموقع السمة أو متغيّر الإلحاق عن <html> وأوجهُنا قائمة (watchHtml يعيد التثبيت).
  *   F.note(el)  — عنصرٌ كتب فيه المحرّك ترجمته (أول خمسة) لقياس البلوغ.
  *   F.stats()   — {faces, families, reach, …}؛ reach: ok | none | off | err | wait.
+ *   F.has()     — ★ (م4) أن لهذه النسخة وجهًا مسجَّلًا (للسمة المشتركة مع نسخة خط القراءة).
+ *   F.setRoles(list) — ★ (م4) يحصر الأدوار التي تخدمها النسخة (ui وread وmono) أو يعيدها كلها (null)؛ وأوجه دورٍ خرج تُحذف فورًا.
+ *
+ * ★ (م4، القرار 156 (1)) خط القراءة بالأدوار القائمة: نسختان من هذه الوحدة في المحرّك حين يخالف خطُّ القراءة خطَّ الواجهة — الأولى
+ * (خط الواجهة) بالدورين ui وmono وحدهما (setRoles)، والثانية (opts.roles = ["read"]) بالدور read وحده ومدخلِ خط القراءة، بلا إلحاقٍ ولا
+ * وجهٍ مضغوط. ولا تُنشأ الثانية حتى يختار المستخدم خط قراءةٍ غير خط الواجهة، فالافتراضي هو 3.0.0 حرفًا. والسمة على <html> مشتركة:
+ * تبقى ما دام لإحداهما وجه (opts.peer).
+ *
+ * ★ (م3-ب، القرار 158: السؤال 94 (أ)، PLAN-4.0.0 §٢-٥) عائلةٌ باسمنا لمتون المقالات: opts.own (اسمٌ واحد، "cml-read") في نسخة خط القراءة
+ * وحدها وفي مواقع المقالات التي يرسم متنَها خطُّ الواجهة (CMLConst.READ_FONT_BODY) تسجّل أوجه خط القراءة بالمدى العربي وحده تحت ذلك الاسم:
+ * بالخط المحزوم وجهٌ بمحور وزنه قائمٌ (ومائلٌ بعد الإقلاع كأوجه cml-ar، فلا ميل مصطنع) بمقاييس الدور read، وبـ«خط النظام» وجهٌ لكل نطاق
+ * وزنٍ قائمًا ومائلًا بمصادر local(). ولا تسمّي عائلةً من عائلات الموقع، فلا ترسم شيئًا حتى تضعها ورقة read.css أولًا في كتل المتن.
  *
  * ثنائي الاستخدام كـcml-const: سكربتٌ كلاسيكي يعلن globalThis.CMLFont، بلا أثرٍ قبل create(). */
 (function (g) {
@@ -143,19 +155,29 @@
     var RANGE = opts.range || C.FONT_AR_RANGE;
     var ATTR = opts.attr || C.FONT_ATTR || "data-cml-font";
     var MONO = opts.mono !== false;
+    // ★ (م4) الأدوار المخدومة: كلها افتراضًا (3.0.0)، أو ما في opts.roles؛ وsetRoles يغيّرها حيًّا
+    var ROLES = Array.isArray(opts.roles) ? opts.roles.slice() : null;
+    var PEER = typeof opts.peer === "function" ? opts.peer : null;
     var CTX = opts.ctx || null;
     // القائمة المغلقة {عائلةٌ مطبَّعة: دور}؛ والدور mono يسقط كله إن رُفض ق٤ (FONT_MONO=false)
-    var FAMS = Object.create(null);
     var src = opts.families || {};
-    for (var fk in src) {
-      if (!Object.prototype.hasOwnProperty.call(src, fk)) continue;
-      var role = src[fk];
-      if (role === "mono" && !MONO) continue;
-      if (role === "ui" || role === "read" || role === "mono") FAMS[norm(fk)] = role;
+    function famsOf(roles) {
+      var out = Object.create(null);
+      for (var fk in src) {
+        if (!Object.prototype.hasOwnProperty.call(src, fk)) continue;
+        var role = src[fk];
+        if (role === "mono" && !MONO) continue;
+        if (roles && roles.indexOf(role) < 0) continue;
+        if (role === "ui" || role === "read" || role === "mono") out[norm(fk)] = role;
+      }
+      return out;
     }
+    var FAMS = famsOf(ROLES);
     var PREP = Array.isArray(opts.prepend) ? opts.prepend.filter(function (v) { return typeof v === "string" && v.indexOf("--") === 0; }) : [];
     // ★ (ر5ب) اسم الخط المحلي في رفيقات «Fallback» من next/font (meta.fontFallback)؛ وبغيابه لا تُخدم الرفيقات في «خط النظام»
     var FB_NAME = typeof opts.fallback === "string" && opts.fallback ? opts.fallback : null;
+    // ★ (م3-ب) عائلتنا لمتون المقالات (opts.own): لا تكون اسمَ عائلةٍ في القائمة ولا cml-ar*
+    var OWN = typeof opts.own === "string" && opts.own && !FAMS[norm(opts.own)] && norm(opts.own).indexOf("cml-ar") !== 0 ? opts.own : null;
 
     var S = {
       on: false, entry: null, key: null, buf: null, failed: false, tier: 0, size: -1, waiting: false,
@@ -229,7 +251,9 @@
       if (j.x) {
         var parts = j.x.split("|"), clamp = parts[0] === "compact" ? clampVals() : null;
         if (parts[0] === "compact" && !clamp) return;
-        f = makeFace(parts[0] === "compact" ? "cml-ar-compact" : "cml-ar", { weight: axis(), style: parts[1], stretch: "normal" },
+        // ★ (م3-ب) وجه عائلتنا بمقاييس الدور read (خط القراءة)، ووجها cml-ar وcml-ar-compact بمقاييس ui كما كانا
+        f = parts[0] === "own" ? makeFace(OWN, { weight: axis(), style: parts[1], stretch: "normal" }, S.entry, "read")
+          : makeFace(parts[0] === "compact" ? "cml-ar-compact" : "cml-ar", { weight: axis(), style: parts[1], stretch: "normal" },
                      clamp ? { m: { ui: clamp } } : S.entry, "ui");
         if (!f) return;
         extras.set(j.x, { face: f, key: S.key });
@@ -281,6 +305,7 @@
       var h = doc.documentElement;
       if (!h) return;
       var have = mine.size > 0;
+      if (!have && PEER) { try { have = !!PEER(); } catch (e) {} } // ★ (م4) السمة مشتركة مع النسخة الأخرى
       if (have && !h.hasAttribute(ATTR)) h.setAttribute(ATTR, "");
       else if (!have && h.hasAttribute(ATTR)) h.removeAttribute(ATTR);
     }
@@ -388,6 +413,8 @@
       ["normal", "italic"].forEach(function (st) {
         xNeed("ar|" + st, needAr && (st === "normal" || S.tier >= 1));
         xNeed("compact|" + st, needCompact);
+        // ★ (م3-ب) وجه عائلتنا: القائم من الإقلاع (يُرسم به أول متن)، والمائل بعده
+        xNeed("own|" + st, !!OWN && (st === "normal" || S.tier >= 1));
       });
       flush();
       writeAttr();
@@ -457,6 +484,13 @@
       if (prepActive()) ["normal", "italic"].forEach(function (st) {
         bands.forEach(function (b) {
           want.set("ar|" + b.w[0] + "|" + st, { fam: "cml-ar", own: "cml-ar", src: srcOf(b),
+            d: { weight: b.w[0] + " " + b.w[1], style: st, unicodeRange: RANGE } });
+        });
+      });
+      // ★ (م3-ب) وعائلتنا لمتون المقالات: وجهٌ لكل نطاق وزنٍ قائمًا ومائلًا (المائل بوجهٍ قائم كأوجه cml-ar)
+      if (OWN) ["normal", "italic"].forEach(function (st) {
+        bands.forEach(function (b) {
+          want.set("own|" + b.w[0] + "|" + st, { fam: OWN, own: "cml-ar", src: srcOf(b),
             d: { weight: b.w[0] + " " + b.w[1], style: st, unicodeRange: RANGE } });
         });
       });
@@ -584,7 +618,7 @@
         try { ff = g.getComputedStyle(el).fontFamily; } catch (e) { continue; }
         seen = true;
         var n = norm(firstFamily(ff));
-        if (fam[n] || n.indexOf("cml-ar") === 0) return "ok";
+        if (fam[n] || n.indexOf("cml-ar") === 0 || (OWN && n === norm(OWN))) return "ok";
         // ★ (ر5ب) وفي «خط النظام» رصّةٌ أولها خط نظامٍ أو اسمٌ عام تبلغ خط الجهاز من نفسها (القاعدة ٤)
         if (S.sys && isSys(n)) return "ok";
       }
@@ -619,12 +653,29 @@
       }
     } catch (e) {}
 
+    // ★ (م4) حصر الأدوار حيًّا: أوجه العائلات التي خرجت تُحذف في المهمة نفسها (فلا يبقى وجهٌ لخط الواجهة تحت عائلة قراءةٍ بجانب وجه
+    // خط القراءة)، وما دخل يُبنى في التمريرة؛ والقائمة نفسها لا تفعل شيئًا
+    function setRoles(list) {
+      var next = Array.isArray(list) ? list.slice() : null;
+      if (JSON.stringify(next) === JSON.stringify(ROLES)) return false;
+      ROLES = next;
+      FAMS = famsOf(ROLES);
+      ours.forEach(function (rec, k) { if (!FAMS[rec.nf]) { ours.delete(k); delFace(rec.face); } });
+      sysf.forEach(function (rec, k) { if (rec.own !== "cml-ar" && !FAMS[rec.own]) { sysf.delete(k); delFace(rec.face); } });
+      queue.forEach(function (j, id) {
+        if ((j.b && !FAMS[j.b.nf]) || (j.sp && j.sp.own !== "cml-ar" && !FAMS[j.sp.own])) queue.delete(id);
+      });
+      if (ready() && doc.fonts) pass("roles"); else writeAttr();
+      return true;
+    }
     var inst = { sync: sync, check: check, mirror: function () { pass("mirror"); }, clear: function () { S.on = false; wipe(); },
-                 lostVars: lostVars, note: note, stats: stats };
-    api.last = inst; // للاختبار والتشخيص: عالم سكربت المحتوى معزول، فلا تراه الصفحة
+                 lostVars: lostVars, note: note, stats: stats, setRoles: setRoles, has: function () { return mine.size > 0; },
+                 attr: writeAttr };
+    // للاختبار والتشخيص: عالم سكربت المحتوى معزول، فلا تراه الصفحة. ★ (م4) ونسخة خط القراءة في lastRead لا last
+    if (opts.read) api.lastRead = inst; else api.last = inst;
     return inst;
   }
 
-  var api = { create: create, firstFamily: firstFamily, isRegular: isRegular, last: null };
+  var api = { create: create, firstFamily: firstFamily, isRegular: isRegular, last: null, lastRead: null };
   g.CMLFont = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

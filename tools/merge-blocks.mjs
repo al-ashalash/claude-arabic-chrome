@@ -10,7 +10,7 @@
 // هناك، ولا تُشحن ترجمتها في قطعها)، ولا يكون إبقاءً عامًّا.
 import fs from "node:fs";
 import path from "node:path";
-import { C, SHARED, domainArg, label, blocksDictFile, blockBatchDir, latestBlocksHarvest, blocksHarvests, harvestDate } from "./domain-arg.mjs";
+import { C, SHARED, domainArg, label, blocksDictFile, blockBatchDir, latestBlocksHarvest, blocksHarvests, harvestDate, dictFile } from "./domain-arg.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (n) => { const a = argv.find((x) => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : ""; };
@@ -32,7 +32,13 @@ const before = Object.keys(blocks).length;
 const bDir = blockBatchDir(D);
 const files = fs.existsSync(bDir) ? fs.readdirSync(bDir).filter((f) => f.endsWith(".json")).sort() : [];
 const srcOf = new Map();
-let added = 0, updated = 0, skipped = 0, bad = 0, keptN = 0;
+// ★ (ت11-د6، ١٩ جمادى الآخرة ١٤٤٨هـ، القرار 174) إحالةٌ إلى قاموس الواجهة: كتلةٌ ذات عقدةٍ واحدة صيغتُها المقرَّرة بلا حرفٍ عربي («Claude Desktop 3P»
+// لـ"Claude Desktop on 3P") لا يقبلها المحقِّق نهائيَّ متن ولا هذه الأداة دفعةَ تجاوز (لا عربية)، ونهائيُّها المراجَع أبقاها كما هي فصارت علامةَ إبقاء،
+// والعلامة تغلب قاموس الواجهة في العقدة الوحيدة. فمدخلٌ {fp, src, ar: src, ui: true} في دفعةٍ اسمها يحوي override يُسقط علامة الإبقاء وأي ترجمةٍ للبصمة
+// بعد الدفعات كلها (فلا يُرجعها ترتيب الملفات)، فيعرّبها قاموس الواجهة ويعدّها حارس المتن مغطّاة؛ ولا يكون إلا ولقاموس واجهة النطاق مدخلٌ لنصّها
+// قيمته غير نصّها، وإلا رُفض وبقيت العلامة كما كانت. وفي غير override أو بعربيةٍ غير المصدر يُرفض
+const uiRef = new Map();
+let added = 0, updated = 0, skipped = 0, bad = 0, keptN = 0, uiN = 0;
 const problems = [];
 // ★ (S9-M، ٢٢ ربيع الآخر ١٤٤٨هـ) --rebuild: الدفعات مصدر الحقيقة. مرورٌ تحريري يعدّل دفعاتٍ دُمجت من قبل (S9-A وCONSOLE-EN)
 // فكان الدمج العادي «يترك» القيمة القديمة لأن الموجود يبقى إلا بدفعة override — فيُبنى القاموس ناجحًا ولا يحمل التحرير.
@@ -55,6 +61,10 @@ for (const f of files) {
     const prevSrc = srcOf.get(p.fp);
     if (prevSrc !== undefined && prevSrc !== p.src) { console.error(`✗ تعارض بصمة ${p.fp} بين مصدرين — أُوقف الدمج`); process.exit(1); }
     srcOf.set(p.fp, p.src);
+    if (p.ui === true) {
+      if (!over || p.ar !== p.src) { problems.push(`${f} ${p.fp}: إحالةٌ إلى قاموس الواجهة (ui) لا تكون إلا في دفعة override وعربيتها المصدر نفسه`); bad++; continue; }
+      uiRef.set(p.fp, { f, src: p.src }); continue;
+    }
     const ar = p.ar.trim();
     if (/[\u0590-\u05FF]/.test(ar)) { problems.push(`${f} ${p.fp}: حروف غير مسموحة`); bad++; continue; }
     const why = SHARED.checkBlock(p.src, ar);
@@ -73,6 +83,15 @@ for (const f of files) {
     if (has && blocks[p.fp] === ar) { skipped++; continue; }
     blocks[p.fp] = ar; kept.delete(p.fp);
     if (has) updated++; else added++;
+  }
+}
+if (uiRef.size) {
+  let uiStr = {};
+  try { uiStr = JSON.parse(fs.readFileSync(dictFile(D), "utf8")).strings || {}; } catch {}
+  for (const [fp, r] of uiRef) {
+    const v = uiStr[r.src];
+    if (typeof v !== "string" || !v.trim() || v === r.src) { problems.push(`${r.f} ${fp}: إحالةٌ إلى قاموس الواجهة ولا مدخلَ لنصّها في ${path.basename(dictFile(D))} قيمته غير نصّها`); bad++; continue; }
+    delete blocks[fp]; kept.delete(fp); uiN++;
   }
 }
 
@@ -110,6 +129,10 @@ if (stale && !hvUsed) { console.error("! ‎--reset‎ يتطلّب حصاد ك�
 // pages وkeepPages وتبقى في harvested؛ وصفحةٌ ليست في البيان لا تتأثّر. ولا يعمل الحجب إلا إذا طابقت دفعةٌ واحدةٌ على
 // الأقل معرّفًا في البيان، فنطاقٌ بتسميةٍ أخرى لا تسقط صفحاته كلها.
 const pending = new Set();
+// ★ (هـ4-ج، علامة R6-هـ: البديل المقترح لقاعدة سبب الحجب O5) والصفحات التي ليست في دفعةٍ من البيان أصلًا (صفحاتٌ جديدة بعد تقسيم الدفعات، لم تُترجم
+// لها دفعة): قطعتها إن شُحنت كتلٌ مشتركة تُرجمت في دفعات صفحاتٍ أخرى، فإذا حجبها حارس المتن فسببها «لم يُعرَّب» لا «تغيّر بعد ترجمته». تُكتب
+// في freshPages فيشحن البناء علامتها في القطعة ({fresh: 1}) ويقول المحرّك «none». ولا مفتاح إن لم تكن (أو لا بيان)، فالناتج كما كان حرفًا
+let inMan = null;
 const manPath = path.join(bDir, "..", "_blk_todo", "p4-manifest.json");
 if (fs.existsSync(manPath)) {
   const man = JSON.parse(fs.readFileSync(manPath, "utf8"));
@@ -119,8 +142,10 @@ if (fs.existsSync(manPath)) {
     // ★ (ر6-ب، ٢٩ ربيع الآخر ١٤٤٨هـ — مراجعة ر6، F5) تُحجب الصفحة إن بقيت لها دفعةٌ واحدةٌ غير منجزة، لا إن خلت من المنجز كلّه: صفحةٌ تتوزّع
     // كتلها على دفعاتٍ منجزة وأخرى لم تُنجز (hooks في code-122…125، وenv-vars في 116…118) كانت تُشحن نصفُها عربيٌّ ونصفُها إنجليزي متى
     // دُمج بعضُ C8–C10. واليوم لا صفحة كذلك في code ولا في legal، فالناتج واحد
+    inMan = new Set();
     for (const m of man) for (const u of m.pages || []) {
       const pk = pk0(/^https?:/.test(u) ? new URL(u).pathname : u);
+      inMan.add(pk);
       if (!doneIds.has(m.id)) pending.add(pk);
     }
     console.log(`بيان الدفعات: ${doneIds.size} من ${man.length} دفعةً منجزة؛ حُجب متن ${[...pending].filter((pk) => pages[pk]).length} صفحةً لم تكتمل دفعتها`);
@@ -182,6 +207,8 @@ for (const [fp, set] of scoped) for (const pk of set) if (!pages[pk] || !pages[p
 if (scoped.size) console.log(`إبقاءٌ بنطاق الصفحات (keepOn في kept-as-is): ${scoped.size} بصمة؛ ${scopedShipped} علامةً في ${scopedPages.size} صفحة` +
   (scopedStale.length ? `، و${scopedStale.length} صفحةً في المدخلات لا تحمل البصمة في الحصاد (أولها: ${scopedStale.slice(0, 3).join("، ")})` : ""));
 if (prepKeep.size) console.log(`مُبقًى في التحضير (kept-as-is): ${prepKeep.size} بصمة؛ منها ${prepShipped} علامة إبقاءٍ في صفحاتٍ مشحونة`);
+const freshPages = inMan ? [...new Set([...Object.keys(outPages), ...Object.keys(keepPages)])].filter((pk) => !inMan.has(pk)).sort() : [];
+if (freshPages.length) console.log(`صفحاتٌ ليست في دفعةٍ من البيان ولها قطعة (علامة fresh، سبب الحجب «none»): ${freshPages.length}`);
 const sorted = {};
 for (const fp of Object.keys(blocks).sort()) sorted[fp] = blocks[fp];
 const out = {
@@ -194,13 +221,19 @@ const out = {
   blocks: sorted,
   kept: [...kept].sort(),
   keepPages,
+  ...(freshPages.length ? { freshPages } : {}),
+  // ★ (هـ4-ج، السؤال 134 وبصمة T4 ذات القيمتين) القيم بنطاق الصفحة (RULES §12) يكتبها مرحلة الترجمة في القاموس يدويًّا، وتُحمل هنا كما هي
+  // (والبناء يتحقّق منها)؛ ولا مفتاح إن لم تكن، فالناتج بلا قيمٍ كما كان حرفًا
+  ...(base.pageBlocks && typeof base.pageBlocks === "object" && Object.keys(base.pageBlocks).length
+    ? { pageBlocks: Object.fromEntries(Object.keys(base.pageBlocks).sort().map((pk) => [pk, base.pageBlocks[pk]])) } : {}),
   // الصفحات المحصودة كلها بكتلها (لتُحسب القطعة من جديد متى تُرجم المزيد) — بصماتٌ فقط
   harvested: Object.fromEntries(Object.keys(pages).sort().map((pk) => [pk, pages[pk]])),
 };
 fs.writeFileSync(dictPath, JSON.stringify(out, null, 1) + "\n", "utf8");
 for (const p of problems.slice(0, 30)) console.log("  ✗ " + p);
 if (problems.length > 30) console.log(`  … و${problems.length - 30} أخرى`);
-console.log(`${label(D)}: دفعات ${files.length} | أُضيف ${added} | حُدِّث ${updated} | تُرك ${skipped} | مُبقًى ${keptN} | مرفوض ${bad}`);
+console.log(`${label(D)}: دفعات ${files.length} | أُضيف ${added} | حُدِّث ${updated} | تُرك ${skipped} | مُبقًى ${keptN} | مرفوض ${bad}` +
+  (uiRef.size ? ` | محالٌ إلى قاموس الواجهة ${uiN}` : ""));
 if (rebuild) {
   let chg = 0, gone = 0, fresh = 0, keptNew = 0, keptGone = 0;
   for (const [fp, v] of Object.entries(prevBlocks)) { if (!Object.prototype.hasOwnProperty.call(blocks, fp)) gone++; else if (blocks[fp] !== v) chg++; }

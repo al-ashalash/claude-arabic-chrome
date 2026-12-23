@@ -94,18 +94,30 @@ export function tempProfile(prefix, sub = "profile") {
   };
 }
 
+// ★ (هـ5-هـ، F-18) رايات العزل: كروم يرفض الإقلاع بعزله تحت CI وبصلاحية الجذر معًا (أنبوب CDP يموت بـ ECONNRESET قبل أي صفحة)،
+// فيُضاف ‎--no-sandbox --disable-dev-shm-usage‎ تحت CI كما كان، وحين تعمل العملية بصلاحية الجذر (getuid() === 0) بلا CI. دالةٌ خالصة يمتحنها
+// الفحص الذاتي للأدوات بلا كروم، ويبني بها launch() هنا وrtl-audit.mjs مشغِّله
+export function sandboxArgs({ env = process.env, uid = typeof process.getuid === "function" ? process.getuid() : undefined } = {}) {
+  return env.CI || uid === 0 ? ["--no-sandbox", "--disable-dev-shm-usage"] : [];
+}
+// رايات تشغيل كروم في launch() (دالةٌ خالصة كذلك)
+export function launchArgs({ profileDir, extraArgs = [], headless = true, env, uid } = {}) {
+  const args = [
+    "--remote-debugging-pipe", `--user-data-dir=${profileDir}`,
+    "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--mute-audio",
+    "--window-size=1366,900", ...extraArgs,
+  ];
+  if (headless) args.unshift("--headless=new");
+  args.push(...sandboxArgs({ env, uid }));
+  return args;
+}
+
 // يشغّل كروم ويعيد {send, openPage, evalIn, until, closePage, close}
 export async function launch({ chrome, extraArgs = [], headless = true } = {}) {
   const exe = chrome || findChrome();
   if (!exe) throw new Error("لم أجد كروم — مرّر --chrome=<المسار> أو CHROME.");
   const prof = tempProfile("cml-cdp-");
-  const args = [
-    "--remote-debugging-pipe", `--user-data-dir=${prof.dir}`,
-    "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--mute-audio",
-    "--window-size=1366,900", ...extraArgs,
-  ];
-  if (headless) args.unshift("--headless=new");
-  if (process.env.CI) args.push("--no-sandbox", "--disable-dev-shm-usage");
+  const args = launchArgs({ profileDir: prof.dir, extraArgs, headless });
   const proc = spawn(exe, args, { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
   prof.track(proc);
   proc.stderr.on("data", () => {});

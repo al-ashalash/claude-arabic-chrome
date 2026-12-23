@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<script>
+  // أصل الملفات قبل نقل العنوان إلى مسار المقالة: الروابط النسبية أدناه تُحسم به لا بالمسار الجديد
+  document.write('<base href="' + location.href.replace(/[?#].*$/, "").replace(/[^\/]*$/, "") + '">');
+</script>
+<title>Zq frame</title>
+<!--
+  إطار اختبارٍ لصفحة _mixedtest.html (هـ7، القراران 268 و269) — ليس صفحة اختبارٍ بنفسه. جدول مركز المساعدة الحقيقي (محدِّد متنه ومحدِّد اتجاهه
+  وعتبته كما تُشحن)، ومقالةٌ مختلَقة من 30 كتلةً محصودة؛ والكتل المبدوءة بـ«Zq new» لا شيء لها في القطعة:
+    m=40    اثنتا عشرة من الثلاثين لا تغطّيها القطعة     m=60  ثماني عشرة     m=0  مغطّاةٌ كلُّها     m=none  لا قطعة للصفحة
+-->
+<style>#toc a{display:block;padding-inline-start:24px}body{font:14px/1.5 system-ui;margin:0}ul,ol{margin:0 0 8px;padding:0;padding-inline-start:28px}p,h2{margin:0 0 8px}td{padding:4px;border:1px solid #ccc}table{width:100%}</style>
+<link rel="stylesheet" href="../extension/base.css">
+<script>var jsErr = 0; window.onerror = function () { jsErr++; };</script>
+<h1 id="ttl">Zq frame title</h1>
+<div class="article_body"><article id="art">
+  <p id="p1">Zq known opening paragraph.</p>
+  <p id="p2">Zq new paragraph (it ends here).</p>
+  <h2 id="h2a">Zq known heading</h2>
+  <h2 id="h2b">Zq new heading</h2>
+  <ul id="u1"><li id="l1">Zq known item.</li><li id="l2">Zq new item ends here.</li><li id="l3">Zq known last item.</li></ul>
+  <ol id="o1"><li id="s1"><p id="sp1">Zq known step.</p></li><li id="s2"><p id="sp2">Zq new step ends here.</p></li></ol>
+  <table id="tb"><tbody><tr><td id="c1">Zq known cell.</td><td id="c2">Zq new cell ends here.</td></tr></tbody></table>
+  <h3 id="ah" style="display:flex"><button id="ab" type="button" style="display:flex;flex:1;text-align:start;padding:0;border:0"><span id="as" style="flex:1">Zq new folded section?</span><i id="ac">v</i></button></h3>
+  <p id="x1">Zq extra paragraph one.</p><p id="x2">Zq extra paragraph two.</p><p id="x3">Zq extra paragraph three.</p><p id="x4">Zq extra paragraph four.</p>
+  <p id="x5">Zq extra paragraph five.</p><p id="x6">Zq extra paragraph six.</p>
+  <p id="y1">Zq known middle one.</p><p id="y2">Zq known middle two.</p><p id="y3">Zq known middle three.</p>
+  <ul id="u3"><li id="m1">Zq new long English list item number one, which ends right here.</li><li id="m2">Zq new long English list item number two, which ends right here.</li><li id="m3">Zq known short.</li></ul>
+  <div id="hr" style="display:flex;justify-content:space-between"><h3 id="hrh">Zq new row heading?</h3></div>
+  <h3 id="hf" style="display:flex">Zq new step title?</h3>
+  <ul id="u2"><li id="n1">Zq new lone item one.</li><li id="n2">Zq new lone item two.</li></ul>
+</article></div>
+<section class="table-of-contents"><ul id="toc"><li id="t1" class="zq DocsToc_item"><a id="ta1" href="#h2a">Zq known heading</a></li><li id="t2" class="zq DocsToc_item"><a id="ta2" href="#h2b">Zq new heading</a></li></ul></section>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/dict-support.js"></script>
+<script>
+var M = (/[?&]m=([a-z0-9]+)/.exec(location.search) || [])[1] || "40";
+var BUILT = globalThis.CLAUDE_L10N;
+var SM = CMLConst.domain("support").meta;
+var META = Object.assign({}, SM, { hydrate: "none", live: false });
+var HV = CMLShared.harvestBlocks(document, { body: SM.bodySel, skip: CMLShared.harvestSkip(SM, "full") });
+var BLOCKS = {}, HN = 0, UN = 0;
+HV.forEach(function (h) {
+  HN += h.n || 1;
+  var un = /^(?:<a\d+>)?Zq new/.test(h.tpl) || (M === "60" && /^Zq extra/.test(h.tpl));
+  if (M === "0") un = false;
+  if (un) { UN += h.n || 1; return; }
+  var ar = /^<a1>/.test(h.tpl) ? "<a1>عنوانٌ تجريبي في المقالة</a1>" : "نصٌّ تجريبي في المقالة.";
+  BLOCKS[h.fp] = ar;
+});
+var HELLO = null;
+var MOCK = makeChromeMock({ session: false, sendMessage: function (msg, cb) {
+  if (!msg || msg.type !== "bodies") { if (cb) cb(null); return; }
+  var pk = CMLShared.pageKey(META, msg.path);
+  setTimeout(function () { if (cb) cb(M === "none" ? { page: pk, blocks: null, keep: null } : { page: pk, blocks: BLOCKS, keep: [] }); }, 40);
+} });
+MOCK.chrome.runtime.onMessage = { addListener: function (fn) { HELLO = fn; } };
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "support", meta: META, default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: {}, patterns: BUILT.dicts.ar.patterns, plurals: {} } } };
+history.replaceState({}, "", "/en/articles/900000" + (M === "none" ? "9" : M) + "-zq-frame" + location.search);
+</script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>

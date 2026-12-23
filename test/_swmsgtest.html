@@ -83,7 +83,9 @@ var CONTENT_SENDER = { id: EXT_ID, url: "https://claude.ai/new", origin: "https:
                       { id: EXT_ID, url: "https://evil.example/", tab: { id: 9 } });
   check("★ ومن مرسلٍ على نطاقٍ غير مشمول تُرفض بلا جلب", "null/0", String(r5) + "/" + FETCHES.length);
   var many = [];
-  for (var i = 0; i < CMLConst.RTL_LIVE_SHEETS_MAX + 1; i++) many.push({ url: "https://claude.ai/s" + i + ".css", media: "" });
+  // (هـ5-ي3) سقف التطبيق من صفّه (24 منذ هـ5-ي3: أوراق رأسه المضمَّنة بين روابطه سجلّاتٌ مستقلة)، وما فوقه يُرفض كلُّه كما كان
+  var APP_CAP = CMLConst.domain("app").meta.liveSheetsMax || CMLConst.RTL_LIVE_SHEETS_MAX;
+  for (var i = 0; i < APP_CAP + 1; i++) many.push({ url: "https://claude.ai/s" + i + ".css", media: "" });
   var r6 = await send({ type: "rtlcss", fp: "x", sheets: many }, CONTENT_SENDER);
   check("★ عددٌ فوق السقف يُرفض كلُّه (لا بناءَ جزئيًّا)", "null/0", String(r6) + "/" + FETCHES.length);
   // ★ (ر16-ج، ٦ جمادى الأولى ١٤٤٨هـ) سقف أوراق الجولة لكل نطاق (meta.liveSheetsMax): claude.com وحده يعلن سقفه (48، مقيسًا من قوالبه —
@@ -112,7 +114,24 @@ var CONTENT_SENDER = { id: EXT_ID, url: "https://claude.ai/new", origin: "https:
   // ونطاقاتٌ حيّة أخرى على السقف العام: مرسِلٌ من كلٍّ منها، وقائمتها مغلقة (نطاقٌ حيٌّ جديد يُضاف هنا)
   var LIVE_SENDERS = { app: "https://claude.ai/new", legal: "https://www.anthropic.com/legal/privacy", academy: "https://academy.claude.com/courses",
     docs: "https://platform.claude.com/docs/en/intro", code: "https://code.claude.com/docs/en/overview" };
-  var liveIds = CMLConst.DOMAINS.filter(function (d) { return d.meta && d.meta.live && d.id !== "com"; }).map(function (d) { return d.id; });
+  // ★ (هـ1-ب3، ٢٤ جمادى الآخرة ١٤٤٨هـ) والوثائق القانونية تعلن سقفها (24): صفحاتها الخمس 13 ورقةً كلٌّ منها، فكان السقف العام يرفضها كلَّها
+  var LG_ROW = CMLConst.domain("legal"), lgCap = (LG_ROW.meta || {}).liveSheetsMax;
+  var LG_SND = { id: EXT_ID, url: "https://www.anthropic.com/legal/privacy", origin: "https://www.anthropic.com", tab: { id: 29 }, frameId: 0 };
+  var LG = "https://www.anthropic.com/_next/static/chunks/";
+  var lg13 = await capTry(LG_SND, LG, 13, "m"), lgAt = await capTry(LG_SND, LG, lgCap, "n"), lgOver = await capTry(LG_SND, LG, lgCap + 1, "o");
+  var lgClaim = await capTry(LG_SND, LG, lgCap + 1, "p", { liveSheetsMax: 99 });
+  delete MOCK.localStore[CMLConst.key(CMLConst.K.RTL_LIVE, "legal")];
+  check("★ (هـ1-ب3) الوثائق القانونية بسقفها (24): صفحةٌ بـ13 ورقة (كل صفحةٍ من الخمس اليوم) تُقبل وتُبنى بأوراقها كلها، والسقف نفسه يُقبل، وما فوقه يُرفض كلُّه بلا جلب ولو ادّعى الطلب سقفًا أعلى",
+    "24/built:13:13/built:24:24/null:0:null/null:0:null", lgCap + "/" + lg13 + "/" + lgAt + "/" + lgOver + "/" + lgClaim);
+  // ★ (هـ5-ي3، ٢ رجب ١٤٤٨هـ) والتطبيق يعلن سقفه (24): أوراق رأسه المضمَّنة بين روابطه سجلّاتٌ مستقلة (الترتيب عقد)، وفي ملف المالك 7 روابط
+  var AP_SND = { id: EXT_ID, url: "https://claude.ai/new", origin: "https://claude.ai", tab: { id: 28 }, frameId: 0 };
+  var AP = "https://assets-proxy.anthropic.com/claude-ai/v2/assets/v1/";
+  var ap13 = await capTry(AP_SND, AP, 13, "am"), apAt = await capTry(AP_SND, AP, APP_CAP, "an"), apOver = await capTry(AP_SND, AP, APP_CAP + 1, "ao");
+  var apClaim = await capTry(AP_SND, AP, APP_CAP + 1, "ap", { liveSheetsMax: 99 });
+  delete MOCK.localStore[CMLConst.key(CMLConst.K.RTL_LIVE, "app")];
+  check("★ (هـ5-ي3) التطبيق بسقفه (24): 13 ورقة تُقبل وتُبنى كلها، والسقف نفسه يُقبل، وما فوقه يُرفض كلُّه بلا جلب ولو ادّعى الطلب سقفًا أعلى",
+    "24/built:13:13/built:24:24/null:0:null/null:0:null", APP_CAP + "/" + ap13 + "/" + apAt + "/" + apOver + "/" + apClaim);
+  var liveIds = CMLConst.DOMAINS.filter(function (d) { return d.meta && d.meta.live && d.id !== "com" && d.id !== "legal" && d.id !== "app"; }).map(function (d) { return d.id; });
   var glob = [];
   for (var li = 0; li < liveIds.length; li++) {
     var lid = liveIds[li], lu = LIVE_SENDERS[lid];
@@ -125,7 +144,7 @@ var CONTENT_SENDER = { id: EXT_ID, url: "https://claude.ai/new", origin: "https:
   }
   CMLRtl.buildLiveSheet = realBuildC; window.fetch = realFetchC;
   check("★ (ر16-ج) وكل نطاقٍ حيٍّ آخر على السقف العام 12 كما كان (لا يعلن سقفًا): 12 ورقة تُقبل و13 تُرفض كلُّها بلا جلب، ولو حمل الطلب سقف claude.com",
-    "12/com/" + liveIds.map(function (id) { return id + "=built:12:12,null:0:null,null:0:null"; }).join(";"),
+    "12/app,legal,com/" + liveIds.map(function (id) { return id + "=built:12:12,null:0:null,null:0:null"; }).join(";"),
     CMLConst.RTL_LIVE_SHEETS_MAX + "/" + CMLConst.DOMAINS.filter(function (d) { return d.meta && d.meta.liveSheetsMax !== undefined; }).map(function (d) { return d.id; }).join(",") +
     "/" + glob.join(";"));
   // ★ (وثائق Claude Code) الورقة المضمَّنة (<style> من المستند): نصُّها في الطلب فلا جلب لها، وتدخل البناء بترتيبها
@@ -136,11 +155,16 @@ var CONTENT_SENDER = { id: EXT_ID, url: "https://claude.ai/new", origin: "https:
   var CODE_SENDER = { id: EXT_ID, url: "https://code.claude.com/docs/en/overview", origin: "https://code.claude.com", tab: { id: 4 }, frameId: 0 };
   var CODE_LIVE = CMLConst.key(CMLConst.K.RTL_LIVE, "code");
   var LNK = { url: "https://code.claude.com/docs/_next/static/chunks/a.css", media: "" };
-  // ★ (١٦ ربيع الآخر ١٤٤٨هـ) والمضمَّنة اختياريةٌ لكل نطاق (meta.liveInline): من التطبيق تُسقط الطلب كلَّه — حارسٌ ثانٍ خلف المحرّك
-  // فلا يُبنى ولا يُخزَّن CSS من محادثة
-  var i0 = await send({ type: "rtlcss", fp: "x", sheets: [{ url: "https://claude.ai/a.css", media: "" }, { inline: ".zq-chat{margin-left:3px}", media: "" }] }, CONTENT_SENDER);
-  check("★ ورقةٌ مضمَّنة من نطاقٍ لم يخترها (التطبيق) تُسقط الطلب كلَّه: لا جلب ولا بناء ولا تخزين", "null/0/null/false",
+  // ★ (١٦ ربيع الآخر ١٤٤٨هـ) والمضمَّنة اختياريةٌ لكل نطاق (meta.liveInline): من نطاقٍ لم يخترها تُسقط الطلب كلَّه — حارسٌ ثانٍ خلف المحرّك.
+  // (هـ5-ي3) صار التطبيق يختار أوراق رأسه (head > style)، فالنطاق الذي لم يخترها هنا وثائق المطوّرين، وحارس المحادثة في المحرّك (_appinlinetest)
+  var DOCS_SND0 = { id: EXT_ID, url: "https://platform.claude.com/docs/en/intro", origin: "https://platform.claude.com", tab: { id: 6 }, frameId: 0 };
+  var i0 = await send({ type: "rtlcss", fp: "x", sheets: [{ url: "https://platform.claude.com/_next/static/css/a.css", media: "" }, { inline: ".zq-chat{margin-left:3px}", media: "" }] }, DOCS_SND0);
+  check("★ ورقةٌ مضمَّنة من نطاقٍ لم يخترها (وثائق المطوّرين) تُسقط الطلب كلَّه: لا جلب ولا بناء ولا تخزين", "null/0/null/false",
         String(i0) + "/" + FETCH2.length + "/" + String(BUILT) + "/" + (JSON.stringify(MOCK.localStore).indexOf("zq-chat") >= 0));
+  var ia = await send({ type: "rtlcss", fp: "x", sheets: [{ inline: ".zq-app{margin-left:4px}", media: "" }, { url: "https://claude.ai/a.css", media: "" }] }, CONTENT_SENDER);
+  check("★ (هـ5-ي3) والتطبيق اختارها: مضمَّنةُ رأسه تُقبل وتُبنى بترتيبها بلا جلبٍ لها (جلبٌ واحد للرابط)", "true/1/.zq-app{margin-left:4px}|a{margin-left:1px}",
+        !!(ia && ia.css) + "/" + FETCH2.length + "/" + (BUILT ? BUILT.map(function (r) { return r.text; }).join("|") : ""));
+  delete MOCK.localStore[CMLConst.key(CMLConst.K.RTL_LIVE, "app")]; FETCH2.length = 0; BUILT = null;
   var i1 = await send({ type: "rtlcss", fp: "x", sheets: [LNK, { inline: ".q{margin-left:2px}", media: "" }] }, CODE_SENDER);
   check("★ ورقةٌ مضمَّنة تُبنى بترتيبها بلا جلبٍ لها (جلبٌ واحد للرابط)", "true/1/a{margin-left:1px}|.q{margin-left:2px}/true",
         !!(i1 && i1.css) + "/" + FETCH2.length + "/" + (BUILT ? BUILT.map(function (r) { return r.text; }).join("|") : "") + "/" +
@@ -192,8 +216,24 @@ var CONTENT_SENDER = { id: EXT_ID, url: "https://claude.ai/new", origin: "https:
   };
   var x1 = await send({ type: "bodies", path: "/docs/en/intro", lang: "ar-xy" }, DOCS_SENDER);
   var x2 = await send({ type: "bodies", path: "/docs/en/intro", lang: "ar-xy" }, DOCS_SENDER);
-  check("★ فهرس القطع الذي تعذّرت قراءته مرّةً يُعاد في الطلب التالي (لا تسقط قطع النطاق حتى يموت العامل)", "null/ص/2",
-        String(x1) + "/" + ((x2 && x2.blocks) || {})["0123456789abcdef"] + "/" + idxTries);
+  // ★ (هـ4-ج، F8 من R6) والقراءة الفاشلة نفسها يُردّ بها خطأٌ ({error}) لا null («لا قطعة») — فيسجّل المحرّك السبب «err»
+  check("★ فهرس القطع الذي تعذّرت قراءته مرّةً يُعاد في الطلب التالي (لا تسقط قطع النطاق حتى يموت العامل)", "err:عابر/ص/2",
+        (x1 && typeof x1.error === "string" ? "err:" + x1.error : String(x1)) + "/" + ((x2 && x2.blocks) || {})["0123456789abcdef"] + "/" + idxTries);
+  // ★ (هـ4-ج، F8) وقطعةٌ في الفهرس تعذّرت قراءتها (JSON مختلّ) خطأٌ كذلك ولا تُحفظ فارغة (الطلب التالي يقرؤها)؛ وصفحةٌ ليست في الفهرس null كما كانت
+  var shTries = 0, SH2 = CMLShared.shardOf("/docs/en/other");
+  window.fetch = function (u) {
+    var s5 = String(u);
+    if (/bodies\/docs\/ar-xz\/index\.json$/.test(s5)) return later(5, JSON.stringify({ shards: [SH] }));
+    if (s5.indexOf("bodies/docs/ar-xz/" + SH + ".json") >= 0) { shTries++; return later(5, shTries === 1 ? "{ مختلّ" : JSON.stringify({ blocks: { "0123456789abcdef": "ض" }, keep: [], fresh: 1 })); }
+    return Promise.reject(new Error("لا شبكة في الاختبار"));
+  };
+  var y1 = await send({ type: "bodies", path: "/docs/en/intro", lang: "ar-xz" }, DOCS_SENDER);
+  var y2 = await send({ type: "bodies", path: "/docs/en/intro", lang: "ar-xz" }, DOCS_SENDER);
+  var y3 = SH2 === SH ? "(تصادم)" : await send({ type: "bodies", path: "/docs/en/other", lang: "ar-xz" }, DOCS_SENDER);
+  check("★ (هـ4-ج، F8) قطعةٌ تعذّرت قراءتها: يُردّ خطأٌ لا null، ولا تُحفظ (التالي يقرؤها)؛ وصفحةٌ ليست في الفهرس null كما كانت", "err/ض/2/null",
+        (y1 && typeof y1.error === "string" && y1.error ? "err" : String(y1)) + "/" + ((y2 && y2.blocks) || {})["0123456789abcdef"] + "/" + shTries + "/" + String(y3));
+  check("★ (هـ4-ج، علامة R6) وعلامة fresh في القطعة تصل المحرّك مع ترجماتها، وقطعةٌ بلا علامة لا مفتاح fresh في جوابها", "1/false",
+        (y2 && y2.fresh) + "/" + ("fresh" in (bRes || {})));
   CMLRtl.buildLiveSheet = realBuild1; window.fetch = realFetch1; delete MOCK.localStore[DOCS_LV0];
   // ★ تعديل التصحيحات أمرًا جزئيًّا عبر العامل (١-٠ج): يُطبَّق على القراءة الطازجة لا على نسخة الصفحة
   var OVD = CMLConst.key(CMLConst.K.OVERRIDES, "docs"), PTD = CMLConst.key(CMLConst.K.USER_PATTERNS, "docs");
@@ -383,6 +423,27 @@ var CONTENT_SENDER = { id: EXT_ID, url: "https://claude.ai/new", origin: "https:
     (fdata() && fdata().err) + "/" + (APP_LV in MOCK.localStore) + "/" + (JSON.stringify(MOCK.localStore.cml_overrides) === ovBefore));
   MOCK.chrome.storage.local.set = realSet;
   delete MOCK.localStore.cml_overrides;
+  // ★ (م4، القرار 156 (1)) نسخة خط القراءة الثانية (cml_read_font_data): لا تكون إلا حين يخالف خطَّ الواجهة بخطٍّ محزوم
+  delete MOCK.localStore[K.FONT_DATA];
+  MOCK.localStore.cml_font = "cairo";
+  MOCK.localStore.cml_read_font = "markazi-text";
+  await ensureFontCache();
+  var rfd = function () { return MOCK.localStore.cml_read_font_data; };
+  var MARKZ = CMLConst.FONTS.filter(function (e) { return e.id === "markazi-text"; })[0];
+  check("★ (م4) خط القراءة Markazi Text وخط الواجهة Cairo: نسختان، والثانية بمعرّفها وبصمتها وطولها", "cairo/markazi-text/" + MARKZ.sha + "/true",
+    (fdata() && fdata().id) + "/" + (rfd() && rfd().id) + "/" + (rfd() && rfd().v) + "/" + (!!rfd() && typeof rfd().b64 === "string" && rfd().b64.length === Math.ceil(MARKZ.bytes / 3) * 4));
+  MOCK.localStore.cml_read_font = "cairo";
+  await ensureFontCache();
+  var sameUi = "cml_read_font_data" in MOCK.localStore;
+  MOCK.localStore.cml_read_font = "markazi-text";
+  await ensureFontCache();
+  MOCK.localStore.cml_read_font = "system";
+  await ensureFontCache();
+  var sysR = "cml_read_font_data" in MOCK.localStore;
+  delete MOCK.localStore.cml_read_font;
+  await ensureFontCache();
+  check("★ (م4) ولا نسخة ثانية لخط قراءةٍ يساوي خط الواجهة، ولا لـ«خط النظام»، ولا للافتراضي «كخط الواجهة» (وما بقي منها يُحذف)، ونسخة الواجهة باقية",
+    "false/false/false/cairo", sameUi + "/" + sysR + "/" + ("cml_read_font_data" in MOCK.localStore) + "/" + (fdata() && fdata().id));
   window.fetch = realFetch;
   // ★ (ر24-و — ثغرة اختبارٍ من مراجعة ر24-ب4) جزر الورقة النقطية في العامل (pointIslands): اسمُ الورقة من مدخل النطاق في المانيفست الحقيقي،
   // والقراءة الناجحة تُحفظ في الذاكرة فلا تُعاد، والفاشلة لا تُحفظ فتُعاد في الطلب التالي، وورقةٌ فيها جزيرةٌ داخل @ تُرفض جزرها كلها؛ والجزر

@@ -84,7 +84,7 @@ function master(on) { MOCK.localStore.cml_enabled = on; MOCK.fireChanged({ cml_e
 var KEYS = ["Settings", "New chat", "Search", "Help", "Upgrade", "Share", "Copy", "Retry", "Edit", "Delete", "Rename", "Cancel", "Save"];
 (async function () {
   await wait(500);
-  check("الإقلاع: العناصر المنقولة لاحقًا معرَّبة (نصًّا وسمة)", "الإعدادات|محادثة جديدة|بحث|المساعدة|نسخ|مشاركة",
+  check("الإقلاع: العناصر المنقولة لاحقًا معرَّبة (نصًّا وسمة)", "الإعدادات|دردشة جديدة|بحث|المساعدة|نسخ|مشاركة",
         [$("mvA"), $("mvB"), $("mvC"), $("mvD"), $("mvE")].map(txt).join("|") + "|" + $("mvE").getAttribute("title").replace(BIDI, ""));
   // ١) AD-001: دفعةٌ كبيرة في مهمةٍ واحدة
   VISITS.clear(); COUNT = true;

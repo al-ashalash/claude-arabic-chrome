@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>wrapsel test</title>
+<!--
+  (هـ1-ب3، ٢٤ جمادى الآخرة ١٤٤٨هـ) غلاف الصفحة بمحدِّدٍ من الجدول (meta.wrapSel): وثائق المطوّرين تلفّ الصفحة كلها في
+  ‎<div dir="ltr" class="max-w-screen …">‎ تحت ‎.cds-root‎، فكان الشريط الجانبي والرأس والبطاقات LTR تحت html المقلوب.
+   ١) ★ الغلاف المسمّى يأخذ dir="rtl" بملكية، فيرث الشريط الجانبي RTL.
+   ٢) ★ ضابط: الجزر داخله بسماتها (كتلة الشيفرة dir="ltr") لا تُمسّ، وغلافٌ شبيهٌ لا يطابق المحدِّد يبقى على أصله.
+   ٣) ★ الموقع يعيد ltr على الغلاف: يُثبَّت؛ وغلافٌ استبدله الترطيب يُعاد إليه الاتجاه.
+   ٤) ★ الإطفاء يعيد الغلاف إلى ltr (قيمته الأصلية).
+  العقد: document.title = "wrapsel N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<body>
+<div class="cds-root contents"><div dir="ltr" class="max-w-screen flex flex-col" id="wrap">
+  <nav id="side"><ul><li id="navItem"><a href="#">Overview</a></li></ul></nav>
+  <article><div class="prose docs-prose" id="prose"><p id="pAr">Get started</p></div>
+    <div dir="ltr" class="docs-code" id="code"><pre>curl https://example.invalid</pre></div></article>
+</div></div>
+<div class="other"><div dir="ltr" class="max-w-screen" id="decoy"><p>Decoy</p></div></div>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script>
+var MOCK = makeChromeMock({ session: false });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "docs",
+  meta: { scan: "none", live: false, chat: false, wrapSel: "body > .cds-root > div[dir].max-w-screen", dirSel: ".docs-prose" },
+  default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: { "Get started": "ابدأ", "Overview": "نظرة عامة" }, patterns: [], plurals: {} } } };
+</script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function $(id) { return document.getElementById(id); }
+function wrap() { return document.querySelector("body > .cds-root > div[dir]"); }
+
+(async function () {
+  await wait(700);
+  // ١) الغلاف المسمّى
+  check("★ (هـ1-ب3) الغلاف المسمّى في الجدول (meta.wrapSel) يأخذ dir=rtl، وhtml مقلوب، والشريط الجانبي يرثه RTL",
+        "rtl/rtl/rtl", document.documentElement.getAttribute("dir") + "/" + wrap().getAttribute("dir") + "/" + getComputedStyle($("navItem")).direction);
+  // ٢) الضابط
+  check("★ (هـ1-ب3) ضابط: كتلة الشيفرة داخل الغلاف بسمتها ltr لا تُمسّ، وغلافٌ شبيهٌ خارج المحدِّد يبقى ltr",
+        "ltr/ltr/ltr", $("code").getAttribute("dir") + "/" + getComputedStyle($("code")).direction + "/" + $("decoy").getAttribute("dir"));
+  // ٣) الموقع يعيد ltr، والترطيب يستبدل الغلاف
+  wrap().setAttribute("dir", "ltr"); await wait(150);
+  var pinned = wrap().getAttribute("dir");
+  var old = wrap(), nw = document.createElement("div");
+  nw.setAttribute("dir", "ltr"); nw.className = "max-w-screen flex flex-col";
+  while (old.firstChild) nw.appendChild(old.firstChild);
+  old.parentNode.replaceChild(nw, old);
+  await wait(300);
+  check("★ (هـ1-ب3) الموقع يعيد ltr على الغلاف فيُثبَّت، وغلافٌ استبدله الترطيب يُعاد إليه الاتجاه", "rtl/rtl", pinned + "/" + wrap().getAttribute("dir"));
+  // ٤) الإطفاء
+  var ch = {}; ch["cml_site.docs"] = { newValue: false }; MOCK.localStore["cml_site.docs"] = false;
+  MOCK.fireChanged(ch, "local");
+  await wait(400);
+  check("★ (هـ1-ب3) إطفاء الموقع: html بلا data-cml، والغلاف إلى أصله ltr", "null/ltr",
+        document.documentElement.getAttribute("data-cml") + "/" + wrap().getAttribute("dir"));
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+  document.title = "wrapsel " + pass + "/" + total;
+  var h = document.createElement("p");
+  h.className = pass === total ? "ok" : "bad";
+  h.textContent = "WRAPSEL: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(h);
+})();
+</script>

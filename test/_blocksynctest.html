@@ -8,6 +8,7 @@
    ٣) أدنى أولوية: ميزانيتها ما يبقى ناقصًا هامش نموّ الواجهة؛ وما لا يسع يبقى محليًّا بحالٍ صريحة.
    ٤) الواجهة لا تتوقف أبدًا: إن احتاجت السعة أُخليت مساحات الفقرات من السحابة (لا من الأجهزة) —
       فلا فقد على أيّ جهاز، وحالُها «أُخليت» ثم «فيض» عند المحاولة التالية.
+   ٥) أمر التعديل الجزئي، و٦) (هـ5-ز) حدّ الجهاز وحدّ المزامنة منفصلان: ما فوق BLOCK_VAL_MAX يُحفظ محليًّا ولا يُرفع ويبقى بعد الدمج.
   كل جهازٍ إطارٌ بنسخته من cml-sync.js، والسحابة مخزنٌ واحد بحصّة كروم (102400 بايت).
   العقد: document.title = "blocksync N/N".
 -->
@@ -162,8 +163,28 @@ function longAr(n, seed) { var s = ""; while (s.length < n) s += "تصحيح ف�
   // ٥) أمر التعديل الجزئي على مساحة الفقرات: البصمات والقوالب الطويلة، ورفض ما ليس بصمة
   var rep = await bA.editLocal(A.env, "ar", [{ op: "set", k: fp(900), v: longAr(3500, 9) }, { op: "set", k: "Hello", v: "مرحبا" },
                                              { op: "set", k: fp(901), v: longAr(9000, 9) }]);
-  check("★ التعديل الجزئي: بصمةٌ بقالبٍ طويل تُقبل، ومفتاحٌ نصّي أو قيمةٌ فوق السقف تُرفض", "1/2",
+  // ★ (هـ5-ز) والقيمة فوق BLOCK_VAL_MAX (9000 حرف) صارت تُقبل على الجهاز: الحدّ حدُّ المزامنة وحدها (§٦)، كتصحيح الواجهة منذ ر29-ي
+  check("★ التعديل الجزئي: بصمةٌ بقالبٍ طويل تُقبل ولو جاوز حدّ المزامنة، ومفتاحٌ نصّي يُرفض", "2/1",
         rep.set + "/" + rep.skipped);
+
+  // ٦) ★ (هـ5-ز) حدّ الجهاز وحدّ المزامنة منفصلان: تصحيح فقرةٍ أطول من BLOCK_VAL_MAX يُحفظ على الجهاز بأمر التعديل، ولا يُرفع،
+  // ويبقى محليًّا بعد جولة الدمج؛ والقصير بجواره يُرفع ويصل الجهاز الآخر. على جهازين جديدين وسحابةٍ فارغة (لا تمسّه سعة ما سبق)
+  for (var ck in CLOUD) delete CLOUD[ck];
+  DEVS.length = 0;
+  var fe = await makeFrame(), ff = await makeFrame();
+  var E = new Dev("devE", fe), F = new Dev("devF", ff);
+  DEVS.push(E, F);
+  var bE = E.S.spaceOfBlocks("privacy"), SMAX = E.C.BLOCK_VAL_MAX;
+  var vLong = longAr(SMAX + 1000, 7), vShort = longAr(400, 8);
+  clock += 60000;
+  var rep7 = await bE.editLocal(E.env, "ar", [{ op: "set", k: fp(700), v: vLong }, { op: "set", k: fp(701), v: vShort }]);
+  var r7 = await edit(E, bE, KB, cp(E.local[KB]));
+  await deliver(F);
+  var gotF = (F.local[KB] || {}).ar || {}, locE = (E.local[KB] || {}).ar || {};
+  check("★ (هـ5-ز) تصحيح فقرةٍ أطول من حدّ المزامنة يُحفظ على الجهاز ولا يُرفع ويبقى محليًّا بعد الدمج، والقصير يُرفع ويصل الآخر",
+        "8000/2/0/pushed/false/true/true/true",
+        SMAX + "/" + rep7.set + "/" + rep7.skipped + "/" + (r7 && r7.done) + "/" + Object.prototype.hasOwnProperty.call(gotF, fp(700)) + "/" +
+        (gotF[fp(701)] === vShort) + "/" + (locE[fp(700)] === vLong) + "/" + (locE[fp(701)] === vShort));
   check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
   document.title = "blocksync " + pass + "/" + total;
   var h = document.createElement("p");

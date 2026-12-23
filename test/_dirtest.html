@@ -28,6 +28,23 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
   <p id="pEn">This paragraph is fully English and must stay left to right.</p>
 </div>
 
+<!-- ★ (هـ5-ل، ٢ رجب ١٤٤٨هـ — إصلاح أ من دراسة رصف) حكم ترتيب القراءة على قاعدة رصف، بجملٍ مؤلَّفة (لا نصّ موقعٍ ولا محادثة): أولها اسمٌ أو
+     شيفرةٌ سطرية أو أمرٌ أو عربيٌّ أكثر حروفه لاتينية، فتُقرأ من اليمين، والإنجليزية من اليسار (ومنها جملةٌ أولها كلمةٌ عربية: حدّ الخيار د) -->
+<div class="prose" id="rasf">
+  <p id="rName">iPhone 17 Pro يدعم تطبيق Claude.</p>
+  <p id="rArFirst">استخدم Claude Code مع VS Code و JetBrains</p>
+  <p id="rCode"><code>max_tokens</code> يحدد أقصى طول للرد.</p>
+  <p id="rCode2"><code>claude --resume</code> يستأنف آخر محادثة.</p>
+  <p id="rCmd">شغّل npm run build</p>
+  <p id="rShort">Max خطة</p>
+  <p id="rList">Projects و Artifacts و Skills من مزايا Claude.</p>
+  <p id="rMark">&lrm;/compact يلخّص المحادثة الحالية.</p>
+  <p id="rEnAr">مرحبا is how you say hello and welcome.</p>
+  <p id="rEnName">Claude Code is a command line tool.</p>
+</div>
+<!-- ★ (هـ5-ل — إصلاح ج) التاريخ والوقت في نصّنا: قوالب المتون الثلاثة التي فيها تاريخٌ بعد حرفٍ عربي، ووقتٌ مؤلَّف، تُرسم هنا -->
+<div id="dates" style="width:760px;white-space:nowrap;overflow:hidden"></div>
+
 <!-- عناصر الحل الجذري لاختلاط الاتجاهين (خارج .prose كي تُترجم لا تُستثنى) -->
 <div id="bidiFix">
   <button id="bidiMixed">Cowork</button>
@@ -64,6 +81,41 @@ window.addEventListener("resize", function () { resizeNudges++; });
 <script src="../extension/engine.js"></script>
 <script>
 var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+// ★ (هـ5-ل — إصلاح ج، السؤال 176 أ) قوالب الوثائق الثلاثة التي فيها تاريخٌ رقمي بعد حرفٍ عربي (بصماتها في ar-docs.blocks.json)، ووقتٌ بـPM في
+// جملةٍ مؤلَّفة: كلُّ خانة نصٍّ بـSHARED.ltrMarks كما يكتبها المحرّك، والشيفرة عنصرٌ معزول. «كما كُتب» = السنة يسار اليوم (والوقت يسار PM)
+var DATES = null;
+(async function () {
+  var d = null, urls = ["../../user/dictionaries/ar-docs.blocks.json", "../dictionaries/ar-docs.blocks.json"];
+  for (var i = 0; i < urls.length && !d; i++) { try { var r = await fetch(urls[i]); if (r.ok) d = await r.json(); } catch (e) {} }
+  var box = document.getElementById("dates"), out = [];
+  var tpls = ["516460e2ea5a37da", "71a57d61122e74bf", "a86fef971c585268"].map(function (fp) { return d && d.blocks && d.blocks[fp]; });
+  tpls.push("يبدأ البث الساعة 10:30 PM بتوقيت الرياض.");
+  tpls.forEach(function (tpl) {
+    if (typeof tpl !== "string") { out.push("absent"); return; }
+    var p = document.createElement("p"); p.dir = "rtl"; box.appendChild(p);
+    tpl.split(/(<c\d+>[\s\S]*?<\/c\d+>|<\/?[a-z]\d+\/?>)/).forEach(function (part) {
+      if (!part) return;
+      var m = /^<c(\d+)>([\s\S]*?)<\/c\1>$/.exec(part);
+      if (m) { var c = document.createElement("code"); c.textContent = m[2]; p.appendChild(c); return; }
+      if (/^<\/?[a-z]\d+\/?>$/.test(part)) return;
+      p.appendChild(document.createTextNode(SHARED_MARKS(part)));
+    });
+    var tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null), t, res = "no-date";
+    while ((t = tw.nextNode())) {
+      var mm = /(\d{4})-\d{2}-(\d{2})|(\d{1,2}:\d{2}) (PM)/.exec(t.nodeValue);
+      if (!mm) continue;
+      var a0 = mm.index, a1 = mm[1] ? a0 + 4 : a0 + mm[3].length, b0 = mm[1] ? a0 + mm[0].length - 2 : a0 + mm[3].length + 1, b1 = b0 + 2;
+      var ra = document.createRange(); ra.setStart(t, a0); ra.setEnd(t, a1);
+      var rb = document.createRange(); rb.setStart(t, b0); rb.setEnd(t, b1);
+      var A = ra.getClientRects()[0], B = rb.getClientRects()[0];
+      res = !A || !B ? "no-rect" : Math.abs(A.top - B.top) > 4 ? "wrapped" : A.left < B.left ? "typed" : "reversed";
+      break;
+    }
+    out.push(res);
+  });
+  DATES = out.join("|");
+})();
+function SHARED_MARKS(x) { return window.CMLShared && /[\u0600-\u06FF]/.test(x) ? CMLShared.ltrMarks(x) : x; }
 // ★ (ت10-هـ2ب، ٢٠ جمادى الأولى ١٤٤٨هـ) قيم الجدول (المتوقَّع والناتج) مخرَجُ الاختبار لا واجهة: تُكتب في ‎<samp>‎ (عنصرٌ يتخطّاه المحرّك كالشيفرة،
 // ‎DOM_RULES.SKIP‎) فلا تُعرَّب. وكان «true» حرفيًّا مراجَعًا في قاموس claude.ai منذ ت10-هـ2 («صحيح»)، فكان المحرّك يعرّب خلايا الجدول نفسها
 // فيكتب نصًّا ويطلق نبضةً صادقة تُفسد عدَّ «لا نبضة بلا كتابة نص» و«نبضةُ الاستعادة». العدّ والتحقّقان كما هما
@@ -81,7 +133,9 @@ function check(name, expect, got) {
 setTimeout(function () {
   var msg = document.getElementById("msg");
   var ps = msg.querySelectorAll("p");
-  check("الحاوية .prose عليها dir=auto", "auto", msg.getAttribute("dir") || "(لا شيء)");
+  // ★ (هـ5-ل، ٢ رجب ١٤٤٨هـ) كانت auto: حروفها العربية دون ضعف اللاتينية فلم يجزم الحاسم، فحسمها المتصفح بأول حرفٍ قوي («Here») LTR. وبقاعدة رصف
+  // تُعدّ الكلمات: كلماتها العربية أكثر (والشيفرة محرفٌ محايد)، فالرسالة عربية تُحسم rtl، وفقرتها الإنجليزية الأولى تبقى auto بحكمها
+  check("★ (هـ5-ل) الحاوية .prose: أكثر كلماتها عربية فتُحسم rtl (كانت auto)", "rtl", msg.getAttribute("dir") || "(لا شيء)");
   check("الفقرة الإنجليزية الأولى عليها dir=auto", "auto", ps[0].getAttribute("dir") || "(لا شيء)");
   check("★ الفقرة العربية الثانية عليها dir=auto مستقلّ", "auto", ps[1].getAttribute("dir") || "(لا شيء)");
   check("عنصر القائمة عليه dir=auto", "auto", msg.querySelector("li").getAttribute("dir") || "(لا شيء)");
@@ -96,6 +150,17 @@ setTimeout(function () {
     document.getElementById("pMix").getAttribute("dir"));
   check("الإنجليزيةُ الخالصة تبقى على auto (لا نخالف المنصة بلا داعٍ)", "auto",
     document.getElementById("pEn").getAttribute("dir"));
+  // ===== ★ (هـ5-ل) قاعدة رصف: الاتجاه الفعلي (:dir) لكل فقرةٍ مؤلَّفة؛ الخمس الأولى والسابعة تفشل على الأساس (كانت تُعرض من اليسار) =====
+  function eff(id) { var e = document.getElementById(id); return e.matches(":dir(rtl)") ? "rtl" : "ltr"; }
+  check("★ (هـ5-ل) جملةٌ عربية أولها اسمٌ لاتيني («iPhone 17 Pro يدعم…»): الأسماء لا تُعدّ فتُقرأ من اليمين", "rtl", eff("rName"));
+  check("★ (هـ5-ل) أولها عربي وأكثر حروفها لاتينية: أول حرفٍ عربي يحكم بلا أغلبية حروفٍ تقلبه", "rtl", eff("rArFirst"));
+  check("★ (هـ5-ل) أولها شيفرةٌ سطرية (‎<code>max_tokens</code>‎ ثم عربية): الشيفرة محرفٌ محايد لا يحكم", "rtl|rtl", eff("rCode") + "|" + eff("rCode2"));
+  check("★ (هـ5-ل) فعلٌ عربي ثم أمرٌ صغير الحروف («شغّل npm run build»): عربيةٌ من اليمين، دون حدّ الخيار (د)", "rtl", eff("rCmd"));
+  check("★ (هـ5-ل) نصٌّ قصير «Max خطة» وأسماءٌ يصلها حرف عطفٍ عربي: من اليمين", "rtl|rtl", eff("rShort") + "|" + eff("rList"));
+  check("(هـ5-ل) علامة LRM قبل «/» (شكلُ علاماتنا) لا تحكم، والجملة عربية", "rtl", eff("rMark"));
+  check("(هـ5-ل) حدّ الخيار (د): جملةٌ إنجليزية أولها كلمةٌ عربية تبقى من اليسار، والإنجليزية التي أولها اسمٌ كذلك (وعليها auto: لا نخالف المنصة)", "ltr|ltr|auto",
+    eff("rEnAr") + "|" + eff("rEnName") + "|" + document.getElementById("rEnName").getAttribute("dir"));
+  check("★ (هـ5-ل، السؤال 176 أ) قوالب الوثائق الثلاثة بتاريخٍ رقمي بعد حرفٍ عربي، ووقتٌ بـPM: تُرسم كما كُتبت (السنة يسار اليوم، والوقت يسار PM)", "typed|typed|typed|typed", String(DATES));
   // قفلُ الشيفرة غيرُ مشروطٍ بمحرّك v2: العنصر يرث الاتجاه بلا قفل (قِيس)
   var codeCs = getComputedStyle(msg.querySelector("pre"));
   check("★ الشيفرة مقفولةٌ يسارًا ولو بلا محرّك الاتجاه", "ltr/isolate",
@@ -115,7 +180,7 @@ setTimeout(function () {
   check("★ الترجمة المختلطة معزولة اتجاهيًّا (RLI…PDI للهدف RTL)", "true",
     String(mixed.charAt(0) === "\u2067" && mixed.charAt(mixed.length - 1) === "\u2069" && mixed.indexOf("(Cowork)") !== -1));
   check("النقية (عربية فقط) بلا عزل — لا محارف زائدة", "true",
-    String(!/[\u2066-\u2069]/.test(pure) && pure === "محادثة جديدة"));
+    String(!/[\u2066-\u2069]/.test(pure) && pure === "دردشة جديدة"));
   check("★ نبضة إعادة قياس واحدة بعد دفعة الإقلاع", "true", String(resizeNudges === 1));
   var nudgesBefore = resizeNudges;
 

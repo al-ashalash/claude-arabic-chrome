@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>readfont test</title>
+<!--
+  ★ (م4، القرار 156 (1)) خط القراءة بالأدوار القائمة: وحدة الخط cml-font.js الحقيقية بنسختين على صفحةٍ مصنوعة (لا محادثة ولا صفحة موقع):
+    ١) C.readFontPlan: الافتراضي «ui» واختيارٌ يساوي خط الواجهة المحسوم ⇒ null (نسخةٌ واحدة بالأدوار كلها كما في 3.0.0)، وإلا site أو system أو خطٌّ محزوم.
+    ٢) الافتراضي: نسخةٌ واحدة ترسم عائلة الواجهة وعائلة القراءة بخطٍّ واحد (Cairo)، ولا نسخة قراءة.
+    ٣) الفصل: setRoles(["ui","mono"]) في الأولى، ونسخةٌ ثانية بالدور read وحده بخطٍّ آخر (Markazi Text): عرض الحروف العربية في عائلة القراءة عرضُ
+       المرجع بخط القراءة، وفي عائلة الواجهة عرضُ المرجع بخط الواجهة.
+    ٤) «خط الموقع» للواجهة وخط القراءة قائم: السمة data-cml-font باقية (مشتركة)، والواجهة بلا وجهٍ منّا.
+    ٥) «خط النظام» للقراءة: أوجه local() في النسخة الثانية.
+    ٦) العودة إلى الافتراضي: لا وجه في النسخة الثانية، وعائلة القراءة بخط الواجهة كما كانت.
+  والخطوط من ملفات الحزمة نفسها (fonts/*.woff2) بلا شبكة. العقد: document.title = "readfont N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+.smp span{display:inline-block;white-space:nowrap;font-size:40px;font-weight:400}</style>
+<h1>اختبار خط القراءة</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div class="smp" lang="ar">
+  <div><span id="sUi" style="font-family:'zq-sans',monospace">القراءة المريحة بخطٍّ واضح</span></div>
+  <div><span id="sRead" style="font-family:'zq-serif',monospace">القراءة المريحة بخطٍّ واضح</span></div>
+  <div><span id="rCairo" style="font-family:'zq-ref-cairo',monospace">القراءة المريحة بخطٍّ واضح</span></div>
+  <div><span id="rCairoR" style="font-family:'zq-ref-cairo-r',monospace">القراءة المريحة بخطٍّ واضح</span></div>
+  <div><span id="rMark" style="font-family:'zq-ref-markazi',monospace">القراءة المريحة بخطٍّ واضح</span></div>
+  <div><span id="rNone" style="font-family:'zq-none',monospace">القراءة المريحة بخطٍّ واضح</span></div>
+</div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-font.js"></script>
+<script>
+var C = CMLConst, SH = CMLShared;
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+  document.title = "readfont " + pass + "/" + total + " …";
+}
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function W(id) { return document.getElementById(id).getBoundingClientRect().width; }
+function near(a, b) { return Math.abs(a - b) < 0.6; }
+function entry(id) { return C.FONTS.filter(function (e) { return e.id === id; })[0]; }
+async function bytes(e) { var r = await fetch("../extension/" + e.file); return await r.arrayBuffer(); }
+async function ref(fam, e, buf, role) {
+  var d = SH.fontFaceDesc(e, role); d.unicodeRange = C.FONT_AR_RANGE; d.weight = "normal"; // بواصف وجه «الموقع» المصنوع نفسه، كما تبني الوحدة أوجهها
+  var f = new FontFace(fam, buf, d); document.fonts.add(f); await f.load();
+}
+async function settle() { await sleep(700); try { await document.fonts.ready; } catch (e) {} await sleep(100); }
+
+(async function () {
+  try {
+    // ١) الخطّة
+    var P = function (u, r) { var p = C.readFontPlan(u, r); return p ? p.v + ":" + (p.entry ? p.entry.id : "-") : "null"; };
+    check("★ (م4) readFontPlan: الافتراضي والغياب و«ui» وقيمةٌ فاسدة وخطٌّ يساوي خط الواجهة المحسوم ⇒ null (لا فصل)",
+      "null/null/null/null/null/null/null",
+      [P(undefined, undefined), P(undefined, "ui"), P("cairo", "ui"), P(undefined, "bogus"), P(undefined, "cairo"), P("site", "site"), P("system", "system")].join("/"));
+    check("★ (م4) readFontPlan: خطٌّ محزوم آخر، و«خط النظام»، و«خط الموقع» ⇒ فصلٌ بمدخله",
+      "markazi-text:markazi-text/cairo:cairo/system:system/site:-/noto-naskh-arabic:noto-naskh-arabic",
+      [P(undefined, "markazi-text"), P("site", "cairo"), P("cairo", "system"), P("noto-naskh-arabic", "site"), P("system", "noto-naskh-arabic")].join("/"));
+
+    // أوجه «الموقع» المصنوعة: لاتينيةٌ وحدها كأوجه العلامة، فالعربية تسقط إلى monospace ما لم نُضف وجهًا
+    var lat = { unicodeRange: "U+0000-00FF" };
+    // والمراجع بالوجه اللاتيني نفسه (المسافة بين الكلمات يرسمها الوجه اللاتيني في العائلة كما في عائلات «الموقع»)
+    ["zq-sans", "zq-serif", "zq-mono", "zq-none", "zq-ref-cairo", "zq-ref-cairo-r", "zq-ref-markazi"].forEach(function (fam) { var f = new FontFace(fam, "local('DejaVu Sans')", lat); document.fonts.add(f); f.load().catch(function () {}); });
+    var cai = entry("cairo"), mar = entry("markazi-text");
+    var bC = await bytes(cai), bM = await bytes(mar);
+    await ref("zq-ref-cairo", cai, bC, "ui"); await ref("zq-ref-cairo-r", cai, bC, "read"); await ref("zq-ref-markazi", mar, bM, "read");
+    await settle();
+    var fams = { "zq-sans": "ui", "zq-serif": "read", "zq-mono": "mono" };
+    var FR = null;
+    var F = CMLFont.create({ families: fams, range: C.FONT_AR_RANGE, attr: C.FONT_ATTR, ctx: null, peer: function () { return !!(FR && FR.has()); } });
+    var none0 = W("rNone");
+    check("المراجع مختلفة العرض (Cairo وMarkazi Text وبلا وجه): فالعرض يفصل بينها", "true/true",
+      [!near(W("rCairo"), W("rMark")), !near(W("rCairo"), none0)].join("/"));
+
+    // ٢) الافتراضي: نسخةٌ واحدة بالأدوار كلها
+    F.sync(true, cai, SH.bufToB64(bC));
+    await settle();
+    check("★ (م4) الافتراضي «كخط الواجهة»: نسخةٌ واحدة ترسم عائلتي الواجهة والقراءة بخط الواجهة (Cairo)، ولا نسخة قراءة (CMLFont.lastRead)",
+      "true/true/null/true", [near(W("sUi"), W("rCairo")), near(W("sRead"), W("rCairoR")), String(CMLFont.lastRead), CMLFont.last === F].join("/"));
+
+    // ٣) الفصل: خط القراءة Markazi Text
+    F.setRoles(["ui", "mono"]);
+    FR = CMLFont.create({ families: fams, roles: ["read"], read: true, prepend: [], range: C.FONT_AR_RANGE, attr: C.FONT_ATTR, ctx: null,
+                          peer: function () { return !!(F && F.has()); } });
+    FR.sync(true, mar, SH.bufToB64(bM));
+    await settle();
+    check("★ (م4) خط قراءةٍ غير خط الواجهة: عائلة القراءة بخط القراءة (Markazi Text)، وعائلة الواجهة باقيةٌ بخط الواجهة (Cairo)",
+      "true/true", [near(W("sRead"), W("rMark")), near(W("sUi"), W("rCairo"))].join("/"));
+    check("★ (م4) النسختان: الأولى (last) بعائلتي الواجهة والشيفرة وحدهما، والثانية (lastRead) بعائلة القراءة وحدها",
+      "true/true/1/2", [CMLFont.last === F, CMLFont.lastRead === FR, FR.stats().families, F.stats().families].join("/"));
+
+    // ٤) «خط الموقع» للواجهة وخط القراءة قائم: السمة مشتركة
+    F.sync(false);
+    await settle();
+    check("★ (م4) الواجهة «خط الموقع» وخط القراءة قائم: السمة data-cml-font باقية، والواجهة بلا وجهٍ منّا، والقراءة بخطّها",
+      "true/true/true/0", [document.documentElement.hasAttribute(C.FONT_ATTR), near(W("sUi"), none0), near(W("sRead"), W("rMark")), F.stats().faces].join("/"));
+    // والعكس: القراءة «خط الموقع» والواجهة قائمة
+    F.sync(true, cai, SH.bufToB64(bC));
+    FR.sync(false);
+    await settle();
+    check("★ (م4) القراءة «خط الموقع» والواجهة قائمة: لا وجه للقراءة، والواجهة بخطّها، والسمة باقية",
+      "0/true/true/true", [FR.stats().faces, near(W("sRead"), none0), near(W("sUi"), W("rCairo")), document.documentElement.hasAttribute(C.FONT_ATTR)].join("/"));
+
+    // ٥) «خط النظام» للقراءة
+    FR.sync(true, C.FONT_SYS, null);
+    await settle();
+    var st = FR.stats();
+    check("(م4) خط القراءة «خط النظام»: النسخة الثانية في طريق local() وأوجهها تحت عائلة القراءة وحدها",
+      "true/true", [st.sys === true, st.families <= 1].join("/"));
+
+    // ٦) العودة إلى الافتراضي
+    FR.sync(false);
+    F.setRoles(null);
+    await settle();
+    check("★ (م4) العودة إلى «كخط الواجهة»: لا وجه في نسخة القراءة، والعائلات الثلاث بخط الواجهة كما في البداية",
+      "0/true/true/3", [FR.stats().faces, near(W("sRead"), W("rCairoR")), near(W("sUi"), W("rCairo")), F.stats().families].join("/"));
+    F.sync(false);
+    await settle();
+    check("★ والإطفاء: لا سمة ولا وجه", "false/0/0", [document.documentElement.hasAttribute(C.FONT_ATTR), F.stats().faces, FR.stats().faces].join("/"));
+    check("★ لا أخطاء JavaScript", "0", jsErrors);
+  } catch (e) {
+    check("لا استثناء في الاختبار", "-", String(e && e.stack || e));
+  }
+  document.title = "readfont " + pass + "/" + total;
+})();
+</script>

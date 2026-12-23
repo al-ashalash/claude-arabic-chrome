@@ -1,0 +1,302 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>preview test</title>
+<!--
+  المعاينة الحيّة في صفحة الإعدادات (4.0.0، م6؛ القرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §٢ البند ٥ و§٤؛ السؤال 107 (أ)):
+  صفحة الإعدادات الحقيقية (options.html + options.js) وعامل الخدمة الحقيقي في إطارٍ بقشرة _options-harness.js، ومعها إطار محادثةٍ مصنوعة
+  بالمحرّك الحقيقي (engine.js وقاموس claude.ai) على تخزين القشرة نفسه. ومتن المحادثة المصنوعة نسخةٌ من عيّنة المعاينة نفسها بأساسها،
+  فتُقاس ورقة المحرّك وورقة المعاينة على البنية نفسها. والنص كلّه مثالٌ كتبناه نحن، لا من موقعٍ ولا محادثة.
+   ١) القسم في «الخط والقراءة» بعد «القراءة» و«الخط العربي» في العمود الثاني (data-sec preview)، ثابتًا في عموده من 960 بكسل وتحتهما دونه،
+      بمعرّفات التصميم مرةً واحدة، وعيّنته من عندنا (عنوان، وفقرتان، وقائمة، وكلمة إنجليزية، وأرقام، وتعليمة برمجية من اليسار، وسطر الواجهة)
+      بلا صورةٍ ولا شعار ولا ملفّ، وجملة التصميم تحتها حرفًا.
+   ٢) الافتراضي «كما في الموقع» يرسم العيّنة بأساسها ولا يكتب شيئًا في التخزين.
+   ٣) القيم الجارية تُرسم بالقاعدة نفسها التي تكتبها ورقة المحرّك على المحادثة: الأنماط المحسوبة لكل كتلةٍ في العيّنة كما في المحادثة
+      المصنوعة للقيم نفسها، والتصريحات نفسها، والمتغيّرات نفسها.
+   ٤) حيًّا: من ضوابط الصفحة، ومن التخزين (كما تكتب النافذة)، بلا إعادة تحميل؛ و«إعادة القراءة كلها» تعيدها إلى أساسها.
+   ٥) «المحادثة» و«المقالة» بلوحة المفاتيح، و«تعمل في» لا يخفي المعاينة، وخطّها خط الواجهة المختار بعائلة عيّنته في «الخط العربي».
+  العقد: document.title = "preview N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe,#chatbox iframe{width:1000px;height:700px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار المعاينة الحيّة في صفحة الإعدادات (م6)</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<div id="chatbox"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>var TEST_NAME = "preview";</script>
+<script src="_options-harness.js"></script>
+<script>
+var C = CMLConst;
+// معرّفات م6 بأسماء التصميم (DESIGN-SPEC §٤) ومعها ما يربط عنوانه وشرحه وجملته
+var IDS_M6 = ["previewSection", "previewHead", "previewHint", "previewKind", "previewBox", "previewNote"];
+// جملة التصميم تحت العيّنة (DESIGN-SPEC §٤، و§٨ البند ١٠) حرفًا، وبعدها نقطة الجملة كما في النموذج 02
+var NOTE = "النص هنا مثالٌ كتبناه للمعاينة. وضوابط القراءة تنسيقٌ وحده: لا تتطلّب أن تقرأ الإضافة نصّ محادثاتك أو تحفظه أو تغيّره";
+var SEED = { cml_enabled: true, cml_rtl: true, cml_chatrtl: true, cml_schema: 1 };
+var PROPS = ["zoom", "fontSize", "lineHeight", "paddingBlockEnd", "textAlign", "textAlignLast", "wordSpacing"];
+var VARS = ["--cml-read-zoom", "--cml-read-lh", "--cml-read-para", "--cml-read-word"];
+function J(x) { return JSON.stringify(x); }
+function readKeysIn(o) { return Object.keys(o || {}).filter(function (k) { return /^cml_read_|^cml_presets$/.test(k); }).sort().join(","); }
+function clearKeys() { try { ["cml_ui_tab", "cml_theme", "cml_ui_domain", "cml_ui_more"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+function slide(E, id, v) { var el = E.$(id); el.focus(); el.value = String(v); el.dispatchEvent(new E.w.Event("input", { bubbles: true })); return sleep(40); }
+function seg(E, id, v) { var x = E.$(id).querySelector('input[value="' + v + '"]'); x.focus(); x.click(); return sleep(40); }
+function kindOn(E) { var x = E.$("previewKind").querySelector("input:checked"); return x ? x.value : "-"; }
+function key(E, k) {
+  var a = E.w.document.activeElement;
+  a.dispatchEvent(new E.w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+  return sleep(60);
+}
+// كتل العيّنة بترتيبها، والمتّجه المحسوب لكلٍّ منها: ما تغيّره قاعدة القراءة وحجم الخط
+function blocks(root) { return [].slice.call(root.querySelectorAll("h3, p, ul, li, pre")); }
+function vec(w, root) {
+  return blocks(root).map(function (el) {
+    var c = w.getComputedStyle(el);
+    return el.localName + ":" + PROPS.map(function (p) { return c[p]; }).join(",");
+  }).join(" | ");
+}
+function vars(w, el) { var c = w.getComputedStyle(el); return VARS.map(function (v) { return c.getPropertyValue(v).trim() || "-"; }).join(","); }
+function pv(E) { return E.$("previewBox").querySelector(".pv-read"); }
+function pvState(E) { var b = E.$("previewBox"); return (b.getAttribute("data-pv-read") || "-") + "/" + b.getAttribute("data-kind"); }
+function decls(sheet, skipWidth) {
+  return [].slice.call(sheet.cssRules).filter(function (r) { return r.type === 1 && r.selectorText.indexOf("[data-") > 0 && r.selectorText.indexOf("~=") > 0; })
+    .filter(function (r) { return !skipWidth || r.style.cssText.indexOf("max-inline-size") < 0; })
+    .map(function (r) { return r.style.cssText; }).join(" ; ");
+}
+function previewSheet(E) {
+  return [].slice.call(E.w.document.querySelectorAll('style[data-cml="preview"]'));
+}
+
+// إطار المحادثة المصنوعة: متنها نسخةٌ من عيّنة المعاينة بأساسها المحسوب (حجم الخط وارتفاع السطر لكل وسم) في جذر جواب Claude، والمحرّك
+// الحقيقي وقاموس claude.ai على تخزين القشرة نفسه. والأساس بمحدِّدٍ بلا وزن (:where) فلا يغلب قاعدةً من ورقة المحرّك
+function chatFrame(E) {
+  var box = document.getElementById("chatbox");
+  box.innerHTML = "";
+  window.__chatChrome = {
+    storage: E.mock.chrome.storage,
+    runtime: { id: "cmlpreview", lastError: undefined, getURL: function (p) { return EXT + (p || ""); }, sendMessage: function () {},
+               onMessage: { addListener: function () {} }, onConnect: { addListener: function () {} } },
+  };
+  // أساس العيّنة كما كتبته الصفحة نفسها (قواعد ‎.preview .pv-read‎ في ورقتها، بلا هيئة «المقالة»)، منقولًا إلى جذر جواب Claude
+  var src = pv(E), css = "";
+  [].forEach.call(E.w.document.styleSheets, function (ss) {
+    [].forEach.call(ss.cssRules, function (r) {
+      if (r.type !== 1 || r.selectorText.indexOf(".preview .pv-read") !== 0) return;
+      var rest = r.selectorText.slice(".preview .pv-read".length).trim();
+      css += (rest ? ":where(.font-claude-response) " + rest : ".font-claude-response") + "{" + r.style.cssText + "}";
+    });
+  });
+  window.__fxCss = css;
+  var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="' + EXT + '"><style>' + css + '</style>' +
+    '<script>window.chrome = parent.__chatChrome; window.__mark = "boot";<\/script></head><body>' +
+    '<div class="max-w-3xl"><div class="font-claude-response" id="fx">' + src.innerHTML + '</div></div>' +
+    '<script src="cml-const.js"><\/script><script src="cml-shared.js"><\/script><script src="dictionary.js"><\/script><script src="engine.js"><\/script>' +
+    '</body></html>';
+  var ifr = document.createElement("iframe");
+  ifr.srcdoc = html;
+  box.appendChild(ifr);
+  return until(function () {
+    var w = ifr.contentWindow;
+    return w && w.document.readyState === "complete" && w.document.documentElement.getAttribute("data-cml") === "on";
+  }, 15000).then(function () { return sleep(200).then(function () { return ifr.contentWindow; }); });
+}
+function chatTok(cw) { return cw.document.documentElement.getAttribute("data-cml-read") || "-"; }
+
+(async function () {
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    var D = new DOMParser().parseFromString(OPTS_HTML, "text/html");
+
+    // ══ ١) الموضع والمعرّفات والعيّنة والجملة (الصفحة كما تُشحن) ══
+    var sec = D.getElementById("previewSection");
+    var panel = sec && sec.closest('[role="tabpanel"]');
+    var order = panel ? [].map.call(panel.querySelectorAll("[data-sec]"), function (s) { return s.getAttribute("data-sec"); }).join(",") : "-";
+    var cols = panel ? panel.querySelector(".cols") : null, colEls = cols ? [].slice.call(cols.children).filter(function (c) { return c.classList.contains("col"); }) : [];
+    check("★ «معاينة حيّة» في «الخط والقراءة» (data-sec preview) في العمود الثاني بعد «القراءة» و«الخط العربي»",
+      "reading/read,font,preview/معاينة حيّة/2/true",
+      (panel && panel.getAttribute("data-tab")) + "/" + order + "/" + (sec && sec.querySelector("h2").textContent) + "/" + colEls.length + "/" +
+      (colEls.length === 2 && colEls[1].contains(sec) && colEls[0].contains(D.getElementById("readSection")) && colEls[0].contains(D.getElementById("fontSection"))));
+    var all = [].map.call(D.querySelectorAll("[id]"), function (e) { return e.id; });
+    var once = IDS_M6.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length !== 1; });
+    check("★ معرّفات المعاينة (previewSection وpreviewKind وpreviewBox وما يربط تسمياتها) كلٌّ مرةً واحدة، ولا معرّف مكرّر في الصفحة",
+      "6//true/" + all.length, IDS_M6.length + "/" + once.join(",") + "/" + (all.length === new Set(all).size) + "/" + new Set(all).size);
+    var kd = D.getElementById("previewKind");
+    var kinds = kd ? [].map.call(kd.querySelectorAll("label"), function (l) {
+      var x = l.querySelector('input[type="radio"][name="previewKind"]'); return (x ? x.value + (x.checked ? "*" : "") : "?") + "=" + l.textContent.trim();
+    }).join(",") : "-";
+    var lab = kd && D.getElementById(kd.getAttribute("aria-labelledby"));
+    check("★ فوقها زرّان «المحادثة» و«المقالة» مجموعةً بأزرار اختيارٍ أصيلة (radiogroup) باسم القسم، و«المحادثة» أولًا",
+      "radiogroup/chat*=المحادثة,art=المقالة/معاينة حيّة/تتغيّر مع كل ضابطٍ قبل أن تفتح الموقع.",
+      (kd && kd.getAttribute("role")) + "/" + kinds + "/" + (lab && lab.textContent.trim()) + "/" +
+      (kd && D.getElementById(kd.getAttribute("aria-describedby")) && D.getElementById(kd.getAttribute("aria-describedby")).textContent.trim()));
+    var box = D.getElementById("previewBox"), rd = box && box.querySelector(".pv-read"), ui = box && box.querySelector(".pv-ui");
+    var en = rd ? [].filter.call(rd.querySelectorAll("bdi"), function (b) { return /^[A-Za-z]+$/.test(b.textContent); }).length : 0;
+    var pre = rd && rd.querySelector("pre");
+    check("★ العيّنة من عندنا: سطرٌ بخط الواجهة خارج المتن، وعنوان، وفقرتان، وقائمة ببندين، وكلمة إنجليزية، وأرقام، وتعليمة برمجية من اليسار",
+      "1/false/1/2/2/1/true/ltr/1",
+      (ui ? 1 : 0) + "/" + !!(ui && rd && rd.contains(ui)) + "/" + (rd ? rd.querySelectorAll("h3").length : 0) + "/" + (rd ? rd.querySelectorAll(":scope > p").length : 0) + "/" +
+      (rd ? rd.querySelectorAll("ul > li").length : 0) + "/" + en + "/" + /[0-9]/.test(rd ? rd.textContent : "") + "/" + (pre && pre.getAttribute("dir")) + "/" +
+      (pre ? pre.querySelectorAll("code").length : 0));
+    check("★ ولا صورة ولا شعار ولا ملفّ ولا رابط في القسم، ولا لونٌ مكتوب فيه (ألوان الصفحة وحدها)", "0/0",
+      sec.querySelectorAll("img, svg, picture, video, iframe, link, [src], [href], [srcset]").length + "/" +
+      [].filter.call(sec.querySelectorAll("[style]"), function (e) { return /color|background|#[0-9a-f]{3}/i.test(e.getAttribute("style")); }).length);
+    var note = D.getElementById("previewNote");
+    check("★ تحت العيّنة جملة التصميم حرفًا (DESIGN-SPEC §٤ و§٨ البند ١٠)", NOTE + ".", note && note.textContent.trim());
+    check("والجملة بعد العيّنة في القسم نفسه، وبصنف الشرح الخافت", "true/true",
+      !!(note && sec.contains(note) && (box.compareDocumentPosition(note) & 4)) + "/" + !!(note && note.classList.contains("desc")));
+
+    // ══ ٢) الافتراضي ══
+    var E = await makeFrame("options.html", SEED);
+    var w = E.w;
+    E.$("tab-reading").click();
+    await sleep(120);
+    var sh = previewSheet(E);
+    check("★ الافتراضي «كما في الموقع»: لا سمة على العيّنة وورقتها فارغة، و«المحادثة» مختارة", "-/chat/1/0/chat",
+      pvState(E) + "/" + sh.length + "/" + (sh[0] ? sh[0].textContent.length : -1) + "/" + kindOn(E));
+    check("★ وفتح الصفحة والمعاينة لا يكتب مفتاح قراءةٍ ولا يحذفه", "//",
+      readKeysIn(E.store) + "/" + E.mock.localWrites.map(readKeysIn).filter(Boolean).join(";") + "/" +
+      E.removes.filter(function (k) { return /^cml_read_/.test(k); }).join(","));
+    var BASE = vec(w, pv(E));
+    check("★ والعيّنة بأساسها: لا تكبير، والسطر 1.7 من 16 بكسل في الفقرة، وبلا حشوة ولا ضبطٍ ولا تباعد", "1/27.2px/0px/start/0px",
+      (function () { var c = w.getComputedStyle(pv(E).querySelector("p")); return [c.zoom, c.lineHeight, c.paddingBlockEnd, c.textAlign, c.wordSpacing].join("/"); })());
+
+    // الموضع: عمودان على 1000 بكسل، والمعاينة في الثاني (يسار الصفحة من اليمين) ثابتةً عند التمرير تحت شريط التبويبات
+    var rs = E.$("readSection").getBoundingClientRect(), ps = E.$("previewSection").getBoundingClientRect();
+    check("★ من 960 بكسل: المعاينة في العمود الثاني بجانب «القراءة» (يسارها)، وموضعها sticky", "true/true/sticky",
+      (ps.right <= rs.left + 1) + "/" + (Math.abs(ps.top - rs.top) < 2) + "/" + w.getComputedStyle(E.$("previewSection")).position);
+    w.scrollTo(0, 700);
+    await sleep(80);
+    var pt = E.$("previewSection").getBoundingClientRect().top, tb = E.$("tabBar").getBoundingClientRect();
+    check("★ وعند التمرير تثبت في عمودها تحت شريط التبويبات الثابت فلا تختفي خلفه", "true/true",
+      (pt >= tb.bottom - 1 && pt <= tb.bottom + 20) + "/" + (w.scrollY > 300));
+    w.scrollTo(0, 0);
+    var ifr = w.frameElement;
+    ifr.style.width = "700px";
+    await sleep(150);
+    var fs = E.$("fontSection").getBoundingClientRect(), ps2 = E.$("previewSection").getBoundingClientRect();
+    check("★ ودون 960 بكسل: عمودٌ واحد، والمعاينة تحت «القراءة» و«الخط العربي» بلا ثبات ولا فيضٍ أفقي", "true/static/false",
+      (ps2.top >= fs.bottom - 1) + "/" + w.getComputedStyle(E.$("previewSection")).position + "/" + (w.document.documentElement.scrollWidth > w.innerWidth + 1));
+    ifr.style.width = "375px";
+    await sleep(150);
+    check("وعلى عرض الهاتف 375 لا فيض أفقي (والتعليمة البرمجية تُمرَّر في مكانها)", "false/auto",
+      (w.document.documentElement.scrollWidth > w.innerWidth + 1) + "/" + w.getComputedStyle(pv(E).querySelector("pre")).overflowX);
+    ifr.style.width = "";
+    await sleep(150);
+
+    // ══ ٣) القاعدة نفسها التي ترسم بها ورقة المحرّك: محادثةٌ مصنوعة متنها العيّنة نفسها ══
+    var cw = await chatFrame(E);
+    var FX = cw.document.getElementById("fx");
+    check("وأساس المحادثة المصنوعة قواعد العيّنة نفسها من ورقة الصفحة (الجذر والعنوان والفقرة والقائمة والتعليمة البرمجية)", "true/true/true/true/true",
+      [".font-claude-response{", " h3{", " p{", " ul{", " pre{"].map(function (x) { return window.__fxCss.indexOf(x) >= 0; }).join("/"));
+    check("★ المحادثة المصنوعة بأساس العيّنة نفسه: لا ورقة قراءةٍ فيها، والأنماط المحسوبة لكل كتلة كما في المعاينة", "-/true",
+      chatTok(cw) + "/" + (vec(cw, FX) === BASE));
+    cw.__mark = "live"; w.__mark = "live";
+    await slide(E, "readSize", 115); await slide(E, "readLh", 120); await seg(E, "readPara", "wide"); await seg(E, "readAlign", "justify"); await seg(E, "readWord", "slight");
+    await until(function () { return chatTok(cw).split(" ").length === 5; }, 3000);
+    var V1 = vec(w, pv(E));
+    check("★ القيم 115٪ و120٪ و«أوسع» و«ضبط الطرفين» و«أوسع قليلًا»: الضوابط نفسها في المعاينة والمحادثة", "size lh para align word/size lh para align word/chat",
+      E.$("previewBox").getAttribute("data-pv-read") + "/" + chatTok(cw) + "/" + E.$("previewBox").getAttribute("data-kind"));
+    check("★ والأنماط المحسوبة لكل كتلةٍ في العيّنة كما يكتبها المحرّك على المحادثة للقيم نفسها (التكبير والحجم والسطر والحشوة والمحاذاة والتباعد)",
+      vec(cw, FX), V1);
+    check("★ والمتغيّرات نفسها بأعدادها (من المخطط وحده)", vars(cw, cw.document.documentElement), vars(w, E.$("previewBox")));
+    check("وقد تغيّرت العيّنة فعلًا عن أساسها (والسطر 1.2 من 27.2 بكسل بدقّة الرسم)", "true/1.15/true/justify",
+      (V1 !== BASE) + "/" + w.getComputedStyle(pv(E).querySelector("p")).zoom + "/" + (Math.abs(parseFloat(w.getComputedStyle(pv(E).querySelector("p")).lineHeight) - 27.2 * 1.2) < 0.05) + "/" +
+      w.getComputedStyle(pv(E).querySelector("p")).textAlign);
+    var pvSheet = previewSheet(E)[0].sheet, enSheet = cw.document.getElementById("cml-read").sheet;
+    // (م2-ب) وحدّ العرض فيها أيضًا: التضييق والتوسيط بتصريحات المحرّك نفسها، وفحوصه في _readwidthtest
+    check("★ والتصريحات نفسها: قواعد ورقة المعاينة هي قواعد ورقة المحرّك، وحدّ العرض معها (م2-ب)", decls(enSheet, false), decls(pvSheet, false));
+    await slide(E, "readSize", 90); await slide(E, "readLh", 150); await seg(E, "readPara", "wider"); await seg(E, "readAlign", "site"); await seg(E, "readWord", "wide");
+    await until(function () { return chatTok(cw) === "size lh para word"; }, 3000);
+    check("★ وبقيمٍ أخرى (90٪ و150٪ و«أوسع كثيرًا» و«أوسع»): الأنماط نفسها في المعاينة والمحادثة", vec(cw, FX) + "#" + chatTok(cw),
+      vec(w, pv(E)) + "#" + E.$("previewBox").getAttribute("data-pv-read"));
+
+    // ══ ٤) حيًّا من التخزين (كما تكتب النافذة)، والحصر، والإعادة ══
+    E.mock.chrome.storage.local.set({ cml_read_size: 130 });
+    await sleep(80);
+    check("★ قيمةٌ يكتبها غير الصفحة (النافذة) تبلغ المعاينة حيًّا بلا إعادة تحميل", "1.3/live",
+      w.getComputedStyle(pv(E).querySelector("p")).zoom + "/" + w.__mark);
+    E.mock.chrome.storage.local.set({ cml_read_size: 999, cml_read_word: "huge" });
+    await sleep(80);
+    check("★ والقيمة الواردة محصورةٌ بالمخطط في المعاينة كما في الضابط (999 ← 150٪، والفاسد «كما في الموقع»)", "1.5/150/size lh para",
+      w.getComputedStyle(pv(E).querySelector("p")).zoom + "/" + E.$("readSize").value + "/" + E.$("previewBox").getAttribute("data-pv-read"));
+    await until(function () { return chatTok(cw) === "size lh para"; }, 3000);
+    check("والمحادثة المصنوعة بالحصر نفسه، فالأنماط نفسها", vec(cw, FX), vec(w, pv(E)));
+    E.$("readReset").click();
+    await sleep(80);
+    await until(function () { return chatTok(cw) === "-"; }, 3000);
+    check("★ «إعادة القراءة كلها» تعيد العيّنة إلى أساسها: لا سمة ولا ورقة، والأنماط كما عند الفتح", "-/chat/0/true/true",
+      pvState(E) + "/" + previewSheet(E)[0].textContent.length + "/" + (vec(w, pv(E)) === BASE) + "/" + (vec(cw, FX) === BASE));
+
+    // ══ ٥) «المحادثة» و«المقالة» بلوحة المفاتيح، و«تعمل في» ══
+    await slide(E, "readSize", 120);
+    var w0 = E.mock.localWrites.length, r0 = E.removes.length;
+    var chatRadio = E.$("previewKind").querySelector('input[value="chat"]');
+    chatRadio.focus();
+    var h3c = w.getComputedStyle(pv(E).querySelector("h3")).fontSize;
+    await key(E, "ArrowLeft");
+    var k1 = kindOn(E) + "/" + E.$("previewBox").getAttribute("data-kind") + "/" + (w.document.activeElement && w.document.activeElement.value);
+    var h3a = w.getComputedStyle(pv(E).querySelector("h3")).fontSize;
+    await key(E, "ArrowRight");
+    var k2 = kindOn(E) + "/" + (w.document.activeElement && w.document.activeElement.value);
+    await key(E, "End");
+    var k3 = kindOn(E);
+    await key(E, "Home");
+    var k4 = kindOn(E);
+    check("★ لوحة المفاتيح: السهم الأيسر إلى «المقالة» والأيمن إلى «المحادثة» (الاتجاه من اليمين)، وHome وEnd للطرفين، والتركيز يتبع الاختيار",
+      "art/art/art|chat/chat|art|chat", k1 + "|" + k2 + "|" + k3 + "|" + k4);
+    check("★ و«المقالة» العيّنة نفسها في هيئة مقالة (عنوانها أكبر) وبالقيم نفسها، والتبديل لا يكتب شيئًا في التخزين", "true/size/0/0",
+      (parseFloat(h3a) > parseFloat(h3c)) + "/" + (await key(E, "End"), E.$("previewBox").getAttribute("data-pv-read")) + "/" +
+      (E.mock.localWrites.length - w0) + "/" + (E.removes.length - r0));
+    E.$("previewKind").querySelector('input[value="chat"]').closest("label").click();
+    await sleep(60);
+    check("والنقر على «المحادثة» يعيدها", "chat/chat", kindOn(E) + "/" + E.$("previewBox").getAttribute("data-kind"));
+    // «تعمل في» المحادثة وحدها: المعاينة ظاهرة، و«المقالة» فيها «كما في الموقع» كما لا تبلغ القيمُ المقالات
+    E.$("readScopeArt").click(); await sleep(60);
+    var vis1 = visible(E.$("previewSection")) && visible(E.$("previewBox"));
+    var s1 = pvState(E);
+    await key(E, "ArrowLeft");
+    check("★ «تعمل في» لا يخفي المعاينة: المحادثة وحدها ترسمها بالقيم، و«المقالة» عندها «كما في الموقع» بأساسها", "true/size/chat|-/art/true",
+      vis1 + "/" + s1 + "|" + pvState(E) + "/" + visible(E.$("previewBox")));
+    E.$("readScopeArt").click(); await sleep(40); E.$("readScopeChat").click(); await sleep(60);
+    check("★ والمقالات وحدها: المعاينة ظاهرة وتنتقل إلى «المقالة» بالقيم، و«المحادثة» عندها «كما في الموقع»", "art/true/size/art|-/chat",
+      E.store.cml_read_scope + "/" + visible(E.$("previewSection")) + "/" + pvState(E) + "|" + (E.$("previewKind").querySelector('input[value="chat"]').click(), await sleep(50), pvState(E)));
+    E.$("readScopeChat").click(); await sleep(40);
+    E.$("readReset").click(); await sleep(60);
+
+    // ══ ٦) خط الواجهة المختار ══
+    var checkedFont = function () { var x = w.document.querySelector('#fontList input[name="font"]:checked'); return x ? x.value : "-"; };
+    var sampleFam = function (id) { var l = E.$("font_" + id).closest("label"); var s = l && l.querySelector(".fontsample"); return s ? s.style.fontFamily : "-"; };
+    var f0 = checkedFont();
+    check("★ خطّ العيّنة خط الواجهة المختار بعائلة عيّنته في «الخط العربي» (الملف المضمَّن نفسه)", "true/" + C.FONT_DEFAULT + "/true",
+      (E.$("previewBox").style.fontFamily === sampleFam(f0)) + "/" + f0 + "/" +
+      Array.from(w.document.fonts).some(function (f) { return f.family.replace(/["']/g, "") === "cml-prev-" + f0; }));
+    var other = (C.FONTS || []).filter(function (f) { return f.id !== f0; })[0];
+    E.$("font_" + other.id).click();
+    await until(function () { return E.$("previewBox").style.fontFamily === sampleFam(other.id); }, 3000);
+    check("★ واختيار خطٍّ آخر يبلغ العيّنة حيًّا", other.id + "/true", checkedFont() + "/" + (E.$("previewBox").style.fontFamily === sampleFam(other.id)));
+    E.mock.chrome.storage.local.set({ cml_font: C.FONT_SITE });
+    await until(function () { return E.$("previewBox").style.fontFamily === sampleFam(C.FONT_SITE); }, 3000);
+    check("و«خط الموقع كما هو» من التخزين يرسمها بعائلة عيّنته", "true", E.$("previewBox").style.fontFamily === sampleFam(C.FONT_SITE));
+    E.mock.chrome.storage.local.remove("cml_font");
+    await sleep(120);
+
+    // (مراجعة م6) الانتقال إلى القسم باسمه (cml_ui_goto، DESIGN-SPEC §٢ البند ٤) يفتح تبويبه: preview في خريطة الصفحة لا في الاختبار وحده
+    E.$("tab-general").click(); await sleep(40);
+    localStorage.setItem("cml_ui_goto", JSON.stringify({ s: "preview" }));
+    await until(function () { return !E.$("panel-reading").hidden; }, 2000).catch(function () {});
+    check("★ الانتقال إلى قسم المعاينة باسمه (data-sec preview) يفتح «الخط والقراءة»", "false/true",
+      E.$("panel-reading").hidden + "/" + E.$("panel-general").hidden);
+    try { localStorage.removeItem("cml_ui_goto"); } catch (e) {}
+
+    check("★ لا أخطاء JavaScript", "0", jsErrors);
+  } catch (e) {
+    check("لا استثناء في الاختبار", "-", String(e && e.stack || e));
+  }
+  clearKeys();
+  document.title = "preview " + pass + "/" + total;
+})();
+</script>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>bodypos test</title>
+<!--
+  ★ (هـ4-ج، ٢٦ جمادى الآخرة ١٤٤٨هـ) حارس المتن في حالين جديدين، في إطار _codeframe.html?guard=1 (العتبة 20٪):
+   ١) F8 من R6: قطعةٌ تعذّرت قراءتها من الحزمة (العامل يردّ {error}) تُحكم كالتي لا قطعة لها، وسببها «err» لا «none».
+   ٢) السؤال 134 والقرار 209: مدخل الموضع «بصمة#n/k» في القطعة يفصل خليتين بنصٍّ واحد، ويعمل والعددُ الحاضر k وحده؛
+      وإلا فالمدخل العادي (لا خليةَ بترجمة غيرها).
+  العقد: document.title = "bodypos N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+iframe{width:600px;height:220px;border:1px solid #ddd}</style>
+<h1>حارس المتن: سبب «err» ومدخل الموضع</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function noBidi(s) { return String(s).replace(new RegExp("[" + String.fromCharCode(0x2066) + "-" + String.fromCharCode(0x2069) + "]", "g"), ""); }
+function frame(q) {
+  return new Promise(function (res) {
+    var f = document.createElement("iframe");
+    f.src = "_codeframe.html?" + q;
+    f.onload = function () { res(f.contentWindow); };
+    document.getElementById("frames").appendChild(f);
+  });
+}
+var errs = 0;
+(async function () {
+  var AR = new RegExp("[" + String.fromCharCode(0x0621) + "-" + String.fromCharCode(0x064A) + "]");
+  var gd = await frame("guard=1");
+  await wait(1000);
+  gd.addEventListener("error", function () { errs++; });
+  var G = gd.document;
+  var gt = function (id) { var e = G.getElementById(id); return e ? noBidi(e.textContent).trim() : "(لا عنصر)"; };
+  var gAr = function (pre, n) { var c = 0; for (var i = 1; i <= n; i++) if (AR.test(gt(pre + i))) c++; return c; };
+  var gAttr = function () { return G.documentElement.getAttribute("data-cml-body") || "-"; };
+  var gHeld = function () { return G.documentElement.getAttribute("data-cml-held") || "-"; };
+  var go = async function (path, html, ms) {
+    gd.history.pushState({}, "", path);
+    G.getElementById("content").innerHTML = html;
+    await wait(ms || 1500);
+  };
+  // الأساس: الصفحة A لها قطعة (3 من 11 غير مغطّاة) فسببها «drift»
+  check("(الأساس) صفحةٌ لها قطعة تزيد حصّة غير المغطّى فيها على العتبة: «drift» كما كانت", "held/drift/0", [gAttr(), gHeld(), gAr("g", 9)].join("/"));
+  // ١) F8
+  await go("/zq-guard/e", gd.GPAGE("a"));
+  check("★ (هـ4-ج، F8) قطعةٌ تعذّرت قراءتها (ردّ العامل {error}): محجوبةٌ ومتنها إنجليزي كالتي لا قطعة لها، والواجهة خارجه عربية، وسببها «err» لا «none»",
+        "held/err/0/Settings/تسمية الإطار", [gAttr(), gHeld(), gAr("g", 9), gt("gh"), gt("sideA")].join("/"));
+  await go("/zq-guard/n9", gd.GPAGE("a"));
+  var nAfter = gAttr() + "/" + gHeld();
+  await go("/zq-guard/b", gd.GPAGE("b"));
+  check("★ (هـ4-ج، F8) والسببان الآخران بعده كما هما: صفحةٌ بلا قطعة «none» (لا يبقى «err»)، وصفحةٌ تغطّيها قطعتها تُعرَّب بلا سبب",
+        "held/none|tr/-/8", nAfter + "|" + [gAttr(), gHeld(), gAr("g", 8)].join("/"));
+  // ٣) علامة R6 (merge-blocks: freshPages): صفحةٌ لم تُترجم لها دفعة وقطعتها كتلٌ مشتركة — محجوبةٌ (3 من 11) وسببها «none» لا «drift»؛
+  // وبلا العلامة القطعةُ نفسها «drift» كما كانت (الفحص الأول)، وبها تحت العتبة تُعرَّب كما كانت (العلامة لا تغيّر الحكم ولا الكتابة)
+  await go("/zq-guard/a-fresh", gd.GPAGE("a"));
+  var fA = [gAttr(), gHeld(), gAr("g", 9)].join("/");
+  await go("/zq-guard/b-fresh", gd.GPAGE("b"));
+  check("★ (هـ4-ج، علامة R6) قطعةٌ بعلامة fresh: محجوبةٌ ومتنها إنجليزي وسببها «none» لا «drift»؛ وصفحتها تحت العتبة تُعرَّب كما كانت (العلامة سببٌ لا حكم)",
+        "held/none/0|tr/-/8", fA + "|" + [gAttr(), gHeld(), gAr("g", 9)].join("/"));
+  // ٢) السؤال 134: خليتان «Zq access cell» في صفٍّ بعد متن C (المغطّى: 2 من 12 غير مغطّاة، فلا حجب)
+  await go("/zq-guard/c-occ", gd.GPAGE("c") + gd.GOCC(2));
+  var occ2 = [gAttr(), gt("go1"), gt("go2")].join("/");
+  await go("/zq-guard/c-occ0", gd.GPAGE("c") + gd.GOCC(2));
+  var occ0 = [gAttr(), gt("go1"), gt("go2")].join("/");
+  check("★ (هـ4-ج، السؤال 134) مدخل الموضع «#2/2» يعطي الخلية الثانية ترجمتها والأولى العادية؛ وبلا مدخل موضعٍ فالعادية فيهما (سلوك الأساس)",
+        "tr/وصولٌ عام/مفتاحٌ ثانٍ|tr/وصولٌ عام/وصولٌ عام", occ2 + "|" + occ0);
+  await go("/zq-guard/c-occ3", gd.GPAGE("c") + gd.GOCC(3));
+  check("★ (هـ4-ج، السؤال 134) تغيّر عدد الظهور (ثلاث خلايا والمدخل «#2/2»): لا يعمل المدخل في أيٍّ منها، فالعادية في الثلاث (لا خليةَ بترجمة غيرها)",
+        "tr/وصولٌ عام/وصولٌ عام/وصولٌ عام", [gAttr(), gt("go1"), gt("go2"), gt("go3")].join("/"));
+  await go("/zq-guard/c-occ", gd.GPAGE("c") + gd.GOCC(2));
+  var before = [gt("go1"), gt("go2")].join("/");
+  var td0 = G.createElement("td"); td0.id = "go0"; td0.textContent = "Zq access cell";
+  G.getElementById("go1").parentNode.insertBefore(td0, G.getElementById("go1"));
+  await wait(700);
+  check("★ (هـ4-ج، السؤال 134) خليةٌ تُدرج قبل الخليتين بعد كتابتهما: الجديدة بالعادية، والأولى لا تأخذ مدخل الثانية",
+        "وصولٌ عام/مفتاحٌ ثانٍ|وصولٌ عام/وصولٌ عام", before + "|" + [gt("go0"), gt("go1")].join("/"));
+  // والإطفاء في صفحة مدخل الموضع يعيد الخليتين إلى أصلهما، والتشغيل يعيد الترجمتين
+  await go("/zq-guard/c-occ", gd.GPAGE("c") + gd.GOCC(2));
+  var gch = function (on) { var c = {}; c["cml_site.code"] = { newValue: on }; gd.MOCK.localStore["cml_site.code"] = on; gd.MOCK.fireChanged(c, "local"); };
+  gch(false);
+  await wait(700);
+  var off = [gt("go1"), gt("go2")].join("/");
+  gch(true);
+  await wait(1200);
+  check("★ (هـ4-ج، السؤال 134) الإطفاء يعيد الخليتين إلى أصلهما، والتشغيل يعيد العادية للأولى ومدخل الموضع للثانية",
+        "Zq access cell/Zq access cell|وصولٌ عام/مفتاحٌ ثانٍ", off + "|" + [gt("go1"), gt("go2")].join("/"));
+  check("لا أخطاء JS غير ملتقطة (الصفحة والإطار)", "0/0", jsErrors + "/" + errs);
+})().then(finish, function (e) { check("استثناء غير متوقع", "(لا شيء)", String(e && e.message || e)); finish(); });
+function finish() {
+  document.title = "bodypos " + pass + "/" + total;
+  var h = document.createElement("p");
+  h.className = pass === total ? "ok" : "bad";
+  h.textContent = "BODYPOS: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(h);
+}
+</script>

@@ -19,8 +19,24 @@ export const NUM_SHAPE = "(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)";
 export const TOKEN_SHAPE = "([^\\s]+)";
 // قيمةٌ لا جملة: حتى أربعة رموز (BOUNDED_CAP في cml-shared)
 export const WORD_SHAPE = "([^\\s]+(?:\\s[^\\s]+){0,3}?)";
-export const SHAPES = { num: NUM_SHAPE, token: TOKEN_SHAPE, word: WORD_SHAPE, date: DATE_SHAPE };
-const GROUPS = { num: 1, token: 1, word: 1, date: 3 };
+// ★ (هـ2-ب3، ٢٥ جمادى الآخرة ١٤٤٨هـ) خانة الوقت: الأشكال المغلقة التي يعرّبها ‎%R‎ وحدها (cml-shared TIME_CLOCK وTIME_AGO وTIME_WORD) في مجموعةٍ
+// واحدة، وتُكتب في العربية ‎%R<n>‎ — نمطا «Created …» و«Last updated {time}» في ar.json بالشكل نفسه. وقيمةٌ خارجها لا تطابق فيُجرَّب النمط التالي
+// ★ (هـ5-أ، ٢٦ جمادى الآخرة ١٤٤٨هـ) ومعها صيغة أداة التنكير للوحدة الواحدة (cml-shared TIME_ART: «a day ago» و«an hour ago»)، تُعرَّب بمدخل الجمع عند 1
+export const TIME_SHAPE = "(\\d{1,2}(?::\\d{2})?\\s?(?:AM|PM)|\\d+ (?:second|minute|hour|day|week|month|year)s? ago|a (?:second|minute|day|week|month|year) ago|an hour ago|just now|now|today|yesterday)";
+// ★ (هـ2-ب3) اسم يومٍ من أيام الأسبوع بالجدول المغلق (cml-shared PAT_MAPS.W)، ويُكتب ‎%W<n>‎ — كتوأم اليوم القائم «{day} at {time}» (‎%W1‎)
+export const WDAY_SHAPE = "(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue|Wed|Thu|Fri|Sat|Sun)";
+// ★ (هـ5-و، ٢٧ جمادى الآخرة ١٤٤٨هـ) اسم خطةٍ من جدولٍ مغلق: أسماء الخطط كما يكتبها الرسمي العربي بحروفها اللاتينية، كلٌّ منها رسالةٌ وحدها في الكتالوج
+// الرسمي (Free وPro وMax وMax 5x وMax 20x وMax (5x) وMax (20x) وTeam وEnterprise وClaude Free/Pro/Max/Team/Enterprise) أو في القواميس (Ultra:
+// «Upgrade to Max or Ultra» و«Restart Ultra plan» في ar.json، ورسميُّها يبقيه لاتينيًّا). والقيمة تُنسخ كما هي (‎$n‎: اسم الخطة لا يُترجم)، وما ليس في
+// الجدول لا يطابق فيبقى النصّ كله إنجليزيًّا. ولا «plan» ولا «seat» فيه (خطة Pro ومقعد Premium لهما عربيةٌ غير الاسم)، ولا Premium وStandard (مستويا
+// مقعد، وStandard عربيُّه «قياسي»). وgen-patterns (الحقل ‎"plan"‎) يُسقط منه كل اسمٍ يصير به النمط مفتاحًا حرفيًّا قائمًا: الحرفيّ يسبق الأنماط فلا يُظلَّل
+export const PLANS = ["Free", "Pro", "Max", "Max 5x", "Max 20x", "Max (5x)", "Max (20x)", "Team", "Enterprise", "Ultra",
+  "Claude Free", "Claude Pro", "Claude Max", "Claude Team", "Claude Enterprise"];
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const planShape = (names) => "(" + [...names].sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).map(reEsc).join("|") + ")";
+export const PLAN_SHAPE = planShape(PLANS);
+export const SHAPES = { num: NUM_SHAPE, token: TOKEN_SHAPE, word: WORD_SHAPE, date: DATE_SHAPE, time: TIME_SHAPE, wday: WDAY_SHAPE, plan: PLAN_SHAPE };
+const GROUPS = { num: 1, token: 1, word: 1, date: 3, time: 1, wday: 1, plan: 1 };
 
 const ICU_ARG = /\{([A-Za-z_$][\w$]*)\s*,\s*(number|date|time|plural|select|selectordinal)\b[^{}]*\}/g;
 const ICU_NEST = /\{[A-Za-z_$][\w$]*\s*,\s*(plural|select|selectordinal)\s*,/;
@@ -89,6 +105,8 @@ export function narrowPattern(pat, kinds) {
     const ni = newIdx[+d - 1];
     if (!ni) return w;
     if (ni.kind === "date") return sym === "$" ? "$" + (ni.first + 1) + " %M" + ni.first + "$" + (ni.first + 2) : w;
+    if (ni.kind === "time") return sym === "$" ? "%R" + ni.first : w; // (هـ2-ب3) قيمة الوقت بآلة المحرّك لا خامًا
+    if (ni.kind === "wday") return sym === "$" ? "%W" + ni.first : w; // (هـ2-ب3) اسم اليوم بالجدول المغلق
     return sym + ni.first;
   });
   return Object.assign({}, pat, { re, ar });

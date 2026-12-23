@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>marktest</title>
+<!--
+  ★ (هـ4-ب، ٢٥ جمادى الآخرة ١٤٤٨هـ — F6) وسم المواضع المحسوبة (data-cml-noflip="computed") في إطار الرسم التالي (queueMarks): المحرّك الحقيقي
+  بقشرة التخزين، ونطاقٌ بلا بوابة ترطيب.
+   ١) الموضع المحسوب الحاضر من التحميل يوسم، والعنصر الساكن لا يوسم.
+   ٢) عقدةٌ متأخرة (موضعٌ محسوب يُدرج بعد التحميل) توسم بعد دفعتها.
+   ٣) نمطٌ سطريّ يكتبه الموقع متأخرًا بلا إدراج عقدة (لا حدث يوقظ المحرّك) يوسم في مسحة 1200 مث.
+   ٤) تنقّلٌ داخل الموقع (pushState ومحتوى جديد) يوسم موضعه المحسوب الجديد.
+   ٥) الإطفاء يرفع العلامات في المهمة نفسها، والتشغيل يعيدها قبل رسم أول إطارٍ بعده: استدعاء إطارٍ يُسجَّل بعد التغيير يراها
+      (فالمرسوم لا يتغيّر عمّا كان والوسم متزامن). والمحرّك الذي يؤخّر الوسم إلى مؤقّتٍ يُخفقه.
+   ٦) ولا قراءة لنمطٍ محسوب في مهمة التغيير نفسها (الكلفة كلها في الإطار): عدّادٌ على getComputedStyle يبقى صفرًا حتى الإطار.
+  العقد: document.title = "marktest N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#stage{position:relative;height:60px;border:1px solid #999}
+.mv{position:absolute;top:0;left:0;width:40px;height:20px;transition:transform .15s;background:#cde}</style>
+<link rel="stylesheet" href="../extension/base.css">
+<div id="stage">
+  <div id="s1" class="mv translate-x-0">a</div>
+  <div id="s0" class="translate-x-0" style="width:40px">b</div>
+  <div id="s2" class="origin-left" style="width:40px">c</div>
+</div>
+<p id="t">Contact Support</p>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<script src="_chrome-mock.js"></script>
+<script>
+var T0 = performance.now();
+var MOCK = makeChromeMock({ session: false });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "academy",
+  meta: { scan: "none", live: false, chat: false, iconMirror: true },
+  default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: { "Contact Support": "التواصل مع الدعم" }, patterns: [], plurals: {} } } };
+// ٣) الموقع يكتب نمط #s2 السطري بعد 300 مث بلا إدراج عقدة (قبل مسحة 1200)
+setTimeout(function () { document.getElementById("s2").setAttribute("style", "width:40px;position:absolute;top:30px;transition:transform .2s"); }, 300);
+</script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function frame() { return new Promise(function (r) { requestAnimationFrame(function () { r(); }); }); }
+function mk(id) { var e = document.getElementById(id); return e ? (e.getAttribute("data-cml-noflip") || "-") : "absent"; }
+function loaded() { return new Promise(function (r) { if (document.readyState === "complete") r(); else window.addEventListener("load", r, { once: true }); }); }
+function until(f, ms) { var t0 = performance.now(); return new Promise(function (r) { (function tick() { if (f() || performance.now() - t0 > ms) r(); else setTimeout(tick, 20); })(); }); }
+(async function () {
+  await loaded(); await frame(); await frame();
+  check("١) الموضع المحسوب الحاضر من التحميل يوسم", "computed", mk("s1"));
+  check("١) والعنصر الساكن بالصنف نفسه لا يوسم", "-", mk("s0"));
+  // ٢) عقدةٌ متأخرة
+  var late = document.createElement("div");
+  late.id = "s3"; late.className = "mv translate-x-0"; late.textContent = "d";
+  document.getElementById("stage").appendChild(late);
+  await until(function () { return mk("s3") === "computed"; }, 2500);
+  check("★ ٢) العقدة المتأخرة توسم بعد دفعتها", "computed", mk("s3"));
+  // ٣) النمط السطري المتأخر بلا عقدة: مسحة 1200 مث
+  await until(function () { return mk("s2") === "computed"; }, Math.max(0, 2200 - (performance.now() - T0)));
+  check("★ ٣) النمط المتأخر بلا إدراج عقدةٍ يوسم في مسحة 1200 مث", "computed|" + (performance.now() - T0 < 2300), mk("s2") + "|true");
+  // ٤) تنقّلٌ داخل الموقع: مسارٌ جديد ومحتوى جديد
+  history.pushState({}, "", location.pathname + "?nav=2" + location.hash);
+  var st = document.getElementById("stage");
+  st.innerHTML = '<div id="s4" class="mv translate-x-0">e</div><div id="s5" class="translate-x-0" style="width:40px">f</div>';
+  await until(function () { return mk("s4") === "computed"; }, 2500);
+  check("★ ٤) التنقّل داخل الموقع: الموضع المحسوب الجديد يوسم", "computed", mk("s4"));
+  check("٤) والساكن الجديد لا يوسم", "-", mk("s5"));
+  // ٥) الإطفاء يرفع فورًا، والتشغيل يسم قبل أول إطارٍ يُرسم بعده
+  MOCK.localStore.cml_enabled = false; MOCK.fireChanged({ cml_enabled: { oldValue: true, newValue: false } }, "local");
+  check("٥) الإطفاء يرفع العلامة في المهمة نفسها", "-", mk("s4"));
+  await frame(); await frame();
+  // ٦) عدّاد القراءات المحسوبة في مهمة التشغيل نفسها (الإطار وحده يقرأ)
+  var gcs = window.getComputedStyle, reads = 0;
+  window.getComputedStyle = function () { reads++; return gcs.apply(window, arguments); };
+  MOCK.localStore.cml_enabled = true; MOCK.fireChanged({ cml_enabled: { oldValue: false, newValue: true } }, "local");
+  var readsInTask = reads, inFrame = null;
+  requestAnimationFrame(function () { inFrame = mk("s4"); });
+  window.getComputedStyle = gcs;
+  await frame(); await frame();
+  check("★ ٥) التشغيل: العلامة حاضرةٌ في أول إطارٍ بعد التغيير (قبل رسمه)", "computed", inFrame);
+  check("٦) لا قراءة لنمطٍ محسوب في مهمة التغيير نفسها", "0", readsInTask);
+  check("٥) والعلامة باقية بعد الإطار", "computed", mk("s4"));
+  document.title = "marktest " + pass + "/" + total;
+})();
+</script>

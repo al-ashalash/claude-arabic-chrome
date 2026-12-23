@@ -33,7 +33,9 @@
   <button id="sel"><span>English</span><svg id="selSvg" class="rotate-90" viewBox="0 0 18 18" width="18" height="18"><path d="M6.5 2.75L12.75 9L6.5 15.25"></path></svg></button></header>
 <nav id="sidebar"><a id="sideA" class="pr3" style="padding-left:1rem" href="#">Frame label</a>
   <a id="sideN" class="pr3" style="padding-left: 1.75rem;" href="#">Frame label</a>
-  <button id="sideGrp" aria-expanded="false"><span>Group</span><div id="sideChev"><svg viewBox="0 0 18 18" width="8" height="18"><path d="M6.5 2.75L12.75 9L6.5 15.25"></path></svg></div></button></nav>
+  <button id="sideGrp" aria-expanded="false"><span>Group</span><div id="sideChev"><svg viewBox="0 0 18 18" width="8" height="18"><path d="M6.5 2.75L12.75 9L6.5 15.25"></path></svg></div></button>
+  <!-- ★ (هـ9، ١٤ رجب ١٤٤٨هـ) وسهم المجموعة كما يرسمه الموقع اليوم: من ورقة رموزه (‎<use>‎) في الحاوية نفسها -->
+  <button id="sideGrpU" aria-expanded="false"><span>Group</span><div id="sideChevU" class="h-[1lh] flex items-center shrink-0"><svg id="sideSvgU" viewBox="0 0 18 18" width="8" height="18"><use href="#mi-mint-1-ChevronRight"></use></svg></div></button></nav>
 <div id="table-of-contents"><a id="tocA" class="tocpl" style="--toc-padding-left:2rem" href="#">Frame label</a>
   <a id="tocEn" class="tocpl" dir="ltr" style="--toc-padding-left:1rem" href="#">Frame label</a></div>
 <!-- درج التنقّل على الجوال: #navigation-items نفسها خارج #sidebar (فحص الاتجاه ٣) -->
@@ -44,11 +46,15 @@
   <table><tbody><tr><td id="cellAr" style="text-align:left" dir="rtl">نعم</td><td id="cellEn" style="text-align:left" dir="ltr">Yes</td></tr></tbody></table>
   <div class="code-block" id="cb"><div data-component-part="code-block-root"><pre><code>curl -fsSL https://claude.ai/install.sh</code></pre></div></div>
   <div id="caret" data-component-part="accordion-caret-right"><svg class="m90" viewBox="0 0 18 18" width="18" height="18"><path d="M4 4H14L9 14Z"></path></svg></div>
+  <!-- ★ (هـ9) ومثلثُ أكورديونٍ في متنٍ إنجليزي من اليسار -->
+  <div dir="ltr"><div id="caretEn" data-component-part="accordion-caret-right"><svg class="m90" viewBox="0 0 18 18" width="18" height="18"><path d="M4 4H14L9 14Z"></path></svg></div></div>
   <svg id="pgPrev" data-component-part="pagination-chevron" viewBox="0 0 3 6" width="3" height="6"><path d="M3 0L0 3L3 6"></path></svg>
   <svg id="pgNext" class="rot180" data-component-part="pagination-chevron" viewBox="0 0 3 6" width="3" height="6"><path d="M3 0L0 3L3 6"></path></svg>
-  <h3 id="hdEn" dir="ltr"><div><a id="ancEn" href="#hdEn"><svg viewBox="0 0 4 4" width="4" height="4"></svg></a></div>Frame label</h3>
-  <!-- إصدارٌ في سجلّ الإصدارات كما يرسمه Mintlify (مكوّن .update): مرساته في div > div > a (التحقق النهائي، ١٧ ربيع الآخر ١٤٤٨هـ) -->
-  <div class="update" id="updEn" dir="ltr"><div><div><a id="ancUpd" href="#updEn"><svg viewBox="0 0 4 4" width="4" height="4"></svg></a></div></div></div>
+  <!-- ★ (هـ5-ح، ٢٧ جمادى الآخرة ١٤٤٨هـ) مرساة العنوان كما يرسمها الموقع اليوم (‎a.anchor-link‎ ابنُ العنوان، مراجعة م3-2): البنية القديمة ‎div > a‎ زالت مع محدِّدها -->
+  <h3 id="hdEn" dir="ltr"><a id="ancEn" class="anchor-link" href="#hdEn"><svg viewBox="0 0 4 4" width="4" height="4"></svg></a>Frame label</h3>
+  <!-- ★ (هـ5-ح2) إصدارٌ في سجلّ الإصدارات كما يرسمه الموقع اليوم، منسوخٌ من ‎/docs/en/changelog‎ في ٢٧ جمادى الآخرة ١٤٤٨هـ (F-23):
+       ‎div.update > div.group > a.anchor-link‎ ثم زرّ الإصدار (بلا نصٍّ هنا: الإطار يحصد نصوصه)؛ والمرساة بإعلانات ورقة الموقع (‎position:absolute; margin-left:-2.5rem; opacity:0‎) -->
+  <div class="update flex flex-col relative" id="updEn" dir="ltr"><div class="lg:sticky top-(--scroll-mt) group flex flex-col w-full lg:w-[160px] items-start shrink-0 justify-start"><a id="ancUpd" class="anchor-link" href="#updEn" style="position:absolute;margin-left:-2.5rem;opacity:0;width:1.5rem"></a><button class="cursor-pointer px-2 py-1 rounded-lg"></button></div><div class="flex-1 overflow-hidden px-0.5 max-w-full"><div class="prose-sm"></div></div></div>
   <p><a id="dgAr" class="link digest-feature-link" href="#">Frame label</a> <a id="dgEn" class="link digest-feature-link" dir="ltr" href="#">Frame label</a></p>
   <p><span id="plNeeds" class="pl-needs-label">x</span><span id="sscFm" class="ssc-machine-filemark">y</span></p>
   <style data-custom-css-path="style.css">.zq-site{margin-left:7px}</style>
@@ -105,11 +111,27 @@ function GWRAP(k, id) { return '<div class="zq-wrap" id="' + id + '"><div class=
 function guardShard(path) {
   // ★ (ر6-ب، المراجعة) ‎/zq-guard/n‎: صفحةٌ بلا قطعة (حُجب متنها في البناء)؛ و‎/zq-guard/k‎: قطعة A ومعها علامتا إبقاءٍ للفقرتين 7 و8
   if (/\/zq-guard\/n/.test(path)) return null;
+  // ★ (هـ4-ج، F8 من R6) ‎/zq-guard/e‎: تعذّرت قراءة القطعة من الحزمة (العامل يردّ {error} لا null)
+  if (/\/zq-guard\/e/.test(path)) return { error: "HTTP 404" };
   var k = /\/zq-guard\/b/.test(path) ? "b" : /\/zq-guard\/c/.test(path) ? "c" : "a", blocks = {}, i, keep = [];
   if (/\/zq-guard\/k/.test(path)) for (i = 6; i < 8; i++) keep.push(CMLShared.blockFp(GN.a[0] + " step " + GW[i] + " explains the setup."));
   for (i = 0; i < GN[k][3]; i++) blocks[CMLShared.blockFp(GN[k][0] + " step " + GW[i] + " explains the setup.")] = "الخطوة " + GN[k][1] + " " + GA[i] + " تشرح الإعداد.";
   for (i = 0; i < 6; i++) blocks[CMLShared.blockFp(GN[k][0] + " panel " + GW[i] + " lists more steps.")] = "اللوحة " + GN[k][1] + " " + GA[i] + " فيها خطواتٌ أخرى.";
+  // ★ (هـ4-ج، السؤال 134) ‎…-occ…‎: خلايا «Zq access cell» ببصمةٍ واحدة، وقيمتها العادية؛ ومدخل الموضع «#2/2» إلا في ‎…-occ0‎
+  if (/-occ/.test(path)) {
+    var ofp = CMLShared.blockFp("Zq access cell");
+    blocks[ofp] = "وصولٌ عام";
+    if (!/-occ0/.test(path)) blocks[ofp + "#2/2"] = "مفتاحٌ ثانٍ";
+  }
+  // ★ (هـ4-ج، علامة R6) ‎…-fresh‎: القطعة نفسها بعلامة fresh (صفحةٌ لم تُترجم لها دفعة، قطعتها كتلٌ مشتركة)
+  if (/-fresh/.test(path)) return { page: CMLShared.pageKey(META, path), blocks: blocks, keep: keep, fresh: 1 };
   return { page: CMLShared.pageKey(META, path), blocks: blocks, keep: keep };
+}
+// ★ (هـ4-ج) خلايا الموضع: n خليةً «Zq access cell» في صفٍّ واحد بعد متن الصفحة (go1…)
+function GOCC(n) {
+  var h = '<table id="gocc"><tbody><tr>';
+  for (var i = 0; i < n; i++) h += '<td id="go' + (i + 1) + '">Zq access cell</td>';
+  return h + "</tr></tbody></table>";
 }
 if (Q.guard) {
   document.getElementById("content").innerHTML = Q.rc ? GWRAP("a", "wa") : GPAGE("a");

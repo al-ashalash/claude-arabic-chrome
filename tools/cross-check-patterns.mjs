@@ -27,11 +27,11 @@ const strings = dict.strings || {};
 // فيه مفتاحًا حرفيًّا في قاموس النطاق — حكمُ المحرّك نفسه (cml-shared fillPattern) لا مطابقةُ التعبير وحدها. فالحارسان كما هما بالضبط:
 // التظليل لمفتاحٍ يعرّبه النمط حقًّا، والفائز أولُ نمطٍ يعرّب النصّ حقًّا بترتيب القاموس (نمطٌ %T التقاطه ليس مفتاحًا يُتخطّى كما يتخطّاه المحرّك).
 // وكذلك نمطٌ بـ%M/%W/%P (مُحلِّلات المحرّك نفسها، cml-shared patternRes): تعابيرها في القواميس قوائمُ مغلقة من مفاتيح جداولها، فالعدّ القائم هو هو
-const TRES = SHARED.toolRes(strings);
+const TRES = SHARED.toolRes(strings, dict.patMaps, dict.plurals); // ★ (ت20-11-ج، (ك)) ص/م القاموس كما يعرضها المحرّك
 const pats = (dict.patterns || [])
   .map((p) => {
     try {
-      const re = new RegExp(p.re), fill = /%[MWPT]\d/.test(p.ar);
+      const re = new RegExp(p.re), fill = /%[MWPTR]\d/.test(p.ar);
       return { re, en: p.en, ar: p.ar, exempt: !!(p.b || p.lit), test: fill ? (s) => SHARED.patternApply(re, p.ar, s, TRES) !== null : (s) => re.test(s) };
     } catch { return null; }
   })
@@ -79,6 +79,27 @@ wrongEx.forEach((e) => console.log(`  «${e.s}»\n     فاز: ${JSON.stringify(
 if (wrongWinner) bad++;
 if (!cat.length && (D !== "app" || X.cls)) console.log("✓ (لا حصاد DOM لهذا النطاق بعد — حارس الفائز الخاطئ ينتظر harvest-dom.mjs؛ حارس التظليل أعلاه جرى على القاموس كاملًا)");
 else if (!cat.length) console.log("✓ (حارس الفائز الخاطئ على الحصاد الكامل يُفحص في مجلد التطوير وحده — ملف الحصاد خاص لا يُنشر؛ حارس التظليل أعلاه جرى على القاموس كاملًا)");
+
+// ٣) ★ (ت20-11-ج) حارس الجدول tagged (مدخل الرسالة الموسومة كاملة؛ الصيغة في cml-shared عند tagKeyOf): المختلّ يُرفض كحارس البناء (taggedGuard)؛
+// ومفتاحٌ ثابت نصُّه الموصول (العلامات تسقط) يعرّبه حرفيٌّ أو نمطٌ بعربيةٍ غير موصول قيمته يُسرد ولا يُرفض: المدخل يغلب لتلك الكتلة بعينها
+// (علاماتها في الصفحة)، والحرفيّ والنمط لعقدةٍ وحيدة نصُّها هو. ومطابقة العلامات لبنية الوسوم الرسمية يحكمها كاتب المدخلات (merge-tagged.mjs)
+const TG = dict.tagged || {};
+if (Object.keys(TG).length) {
+  let tgBad = 0, tgList = 0, tgN = 0;
+  const one = (s) => String(s).replace(/\s+/g, " ").trim();
+  for (const [k, v] of Object.entries(TG)) {
+    tgN++;
+    const why = SHARED.taggedCheck(k, v);
+    if (why) { tgBad++; if (tgBad <= 5) console.log(`  ${TAG}مدخلٌ موسوم مختلّ: ${JSON.stringify(k).slice(0, 100)} ← ${why}`); continue; }
+    if (SHARED.tagMarks(k).length && /\{[A-Za-z_$][\w$]*:/.test(k)) continue;   // ذو رموز: لا نصَّ موصولًا ثابتًا يُطلب
+    const j = one(SHARED.taggedJoin(k)), want = one(SHARED.taggedJoin(v));
+    let got = Object.prototype.hasOwnProperty.call(strings, j) ? strings[j] : null;
+    if (got === null) { const p = pats.find((x) => x.test(j)); if (p) { const r = SHARED.patternApply(p.re, p.ar, j, TRES); got = r ? r.out : null; } }
+    if (got !== null && one(got) !== want) { tgList++; if (tgList <= 5) console.log(`  ${TAG}موسومٌ يخدم نصَّه الموصول حرفيٌّ أو نمطٌ بعربيةٍ أخرى (يُسرد): ${JSON.stringify(j).slice(0, 100)}`); }
+  }
+  console.log(`مدخلات الجدول tagged: ${tgN} — مختلّ ${tgBad} (يجب 0)، ونصُّه الموصول يخدمه حرفيٌّ أو نمطٌ بعربيةٍ أخرى ${tgList} (يُسرد)`);
+  if (tgBad) bad++;
+}
 }
 
 process.exit(bad ? 1 : 0);

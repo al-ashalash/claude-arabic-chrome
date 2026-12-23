@@ -23,7 +23,9 @@ export const insideAtRest = (left, right, scrollX, vw) => left + scrollX >= -1 &
 //   والرياضيات وهيكل المسار) تساوي الأصل. r وe سجلّا جذر الجزيرة في الأصل والمعرَّب، وفي كلٍّ ik: ‎[[مسار الحفيد من الجذر، x، y، العرض، الارتفاع]…]‎
 //   نسبةً إلى الجذر. لا حكم إن تغيّر مقاس الجذر نفسه (أكثر من بكسل: نصٌّ حوله التفّ فتغيّر سطرُه، أو خطٌّ غيّر عرضه) — فالمقارنة لا تصحّ.
 //   وإلا فكلُّ حفيدٍ في السجلّين بالمسار نفسه يجب أن يبقى في موضعه ومقاسه بتسامح tol. يرجع null أو ‎{n: عدد الحائدين، of: عدد المقارَنين،
-//   first: {p، dx، dw}}‎ لأولهم
+//   first: {p، dx، dw، dy، dh}}‎ لأولهم
+// ★ (هـ5-س، RULES §8 صفّ «Direction audit») ومع dx وdw صار first يحمل dy وdh: كان الوصف يسمّي الإزاحة الأفقية والعرض وحدهما، فحفيدٌ حاد رأسيًّا
+//   (موضعه الرأسي أو ارتفاعه فوق tol) كان يُكتب «إزاحة 0px، عرض 0px» فقُرئ تغيّرًا دون البكسل، وليس كذلك: ما دون tol في المحاور الأربعة لا يُعدّ أصلًا
 export const islandDrift = (r, e, tol) => {
   if (!r || !e || !r.ik || !e.ik || Math.abs(r.w - e.w) > 1 || Math.abs(r.h - e.h) > 1) return null;
   const m = new Map(r.ik.map((k) => [k[0], k]));
@@ -32,8 +34,14 @@ export const islandDrift = (r, e, tol) => {
     const o = m.get(k[0]); if (!o) continue;
     of++;
     if (Math.abs(k[1] - o[1]) > tol || Math.abs(k[2] - o[2]) > tol || Math.abs(k[3] - o[3]) > tol || Math.abs(k[4] - o[4]) > tol) {
-      n++; if (!first) first = { p: k[0], dx: Math.round(k[1] - o[1]), dw: Math.round(k[3] - o[3]) };
+      n++; if (!first) first = { p: k[0], dx: Math.round(k[1] - o[1]), dw: Math.round(k[3] - o[3]), dy: Math.round(k[2] - o[2]), dh: Math.round(k[4] - o[4]) };
     }
   }
   return n ? { n, of, first } : null;
 };
+// ★ (هـ5-ح، ٢٧ جمادى الآخرة ١٤٤٨هـ) stableClass(t) ⇒ صنف وحدات CSS بصيغة «<المكوّن>_<المحلي>__<لاحقة تجزئة من خمسة>» (مركز المساعدة
+//   ومركز الخصوصية: ‎DocsArticle_crumbLink__S6a6m‎ ← ‎DocsArticle_crumbLink‎) بلا لاحقته، وما سواه كما هو. فبصمة الصنف في فحص الاتجاه لا تتغيّر
+//   بإعادة بناء الموقع وحدها (اللاحقة تتبع بناءه: reports/H5D.md). وتُطبَّق في نطاقَي المنصة وحدهما (HC_DOMAINS)، لا إعادة كتابةٍ عامة:
+//   ‎Tabs-module-scss-module__iIvFzq__tab‎ (الوثائق القانونية) و‎_cardTitle_xr9fn_333‎ (claude.ai) صيغٌ أخرى تبقى كما هي
+export const HC_DOMAINS = new Set(["support", "privacy"]);
+export const stableClass = (t) => { const m = /^([A-Z][A-Za-z0-9]*_[A-Za-z0-9]+)__[A-Za-z0-9_-]{5}$/.exec(t); return m ? m[1] : t; };

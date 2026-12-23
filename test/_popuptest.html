@@ -1,0 +1,373 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>popup test</title>
+<!--
+  النافذة المنبثقة (4.0.0، م5-4؛ القرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §٥ و§٦؛ القرار 155؛ السؤال 107 (أ)):
+  النافذة الحقيقية (popup.html + popup.js) في إطارٍ بقشرة _options-harness.js، ومعها صفحة الإعدادات الحقيقية على التخزين نفسه، وإطار
+  محادثةٍ مصنوعة بالمحرّك الحقيقي (engine.js وقاموس claude.ai) كما تتشارك الصفحتان والتبويب المفتوح chrome.storage.local في المتصفح.
+  والنص في المحادثة مثالٌ كتبناه نحن، لا من محادثةٍ حقيقية.
+   ١) المعرّفات الـ22 كما هي مرةً واحدة، والجديدة فريدة، والأقسام بترتيب التصميم من أعلى إلى أسفل.
+   ٢) السمة قبل الرسم: cml-theme.js أولَ <head> ولا سكربت مكتوبٌ داخل النافذة، ويُكتب data-theme قبل <body>؛ والنافذة تتبع التخزين ولا تكتبه.
+      وخطّها Cairo المضمَّن بارتفاع سطر 1.5.
+   ٣) #popSize و#popLh بمخطط m1 (المدى والخطوة والافتراضي والحصر)، لا كتابة عند الفتح، والافتراضي يحذف المفتاح، والمفاتيح نفسها في
+      صفحة الإعدادات: ما تغيّر في إحداهما تغيّر في الأخرى، ويبلغ ورقة القراءة (م2) في المحادثة المفتوحة حيًّا.
+   ٤) حالات التصميم: المحادثة، والمقالة، والموقع موقوف، والموقع القادم، والصفحة الغريبة، و«تعمل في» تستثني نوع الصفحة.
+   ٥) ميزانية الارتفاع: كل حالةٍ بعرض 320 دون 600، وفتح صندوق الفقرة يطوي «القراءة» إلى سطرها الأول.
+  العقد: document.title = "popup N/N". والارتفاعات المقيسة في آخر الصفحة (يقرؤها --dump).
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe,#frames2 iframe,#chatbox iframe{width:900px;height:700px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار النافذة المنبثقة (م5-4)</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<div id="frames2"></div>
+<div id="chatbox"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>var TEST_NAME = "popup";</script>
+<script src="_options-harness.js"></script>
+<script>
+var C = CMLConst;
+// المعرّفات الـ22 في النافذة قبل المرحلة (DESIGN-SPEC §٣-٢)، وما تزيده م5-4 (§٤: readBox وpopSize وpopLh، ومعها رأس القسم وموضعه والقيمتان والسبب)
+var IDS22 = ["enabled", "tabRow", "tabLabel", "siteSwitch", "siteOn", "tabNote", "gateNote", "fontNote", "rtl", "chatRow", "chatrtl",
+             "blkBox", "blkGet", "blkEdit", "blkSrc", "blkAr", "blkSave", "blkDel", "blkStatus", "optHint", "openOptions", "footHint"];
+var IDS_NEW = ["readBox", "readHead", "readWhere", "popSize", "popSizeVal", "popLh", "popLhVal", "readWhy"];
+var READ_OFF = "التعريب متوقّف في هذا الموقع، فلا أثر لضوابط القراءة فيه.";
+var SEED = { cml_enabled: true, cml_rtl: true, cml_chatrtl: true, cml_schema: 1 };
+var HELLO_CHAT = { domain: "app", route: "full", enabled: true, font: { reach: "ok" }, bodies: null };
+var HELLO_ART = { domain: "support", route: "full", enabled: true, font: { reach: "ok" },
+  bodies: { page: "/zq", have: 3, pending: false, bad: 0, guard: { judged: true, held: false, why: "", blocks: 3, uncovered: 0 } } };
+var BLK = { src: "Zq first paragraph of a test article, written by us.", ar: "فقرةٌ أولى من مقالة اختبار كتبناها نحن.", fp: "zq1", mine: false, shipped: null };
+var HEIGHTS = {};
+function def(id) { return C.SETTINGS.filter(function (s) { return s.id === id; })[0]; }
+function readKeysIn(o) { return Object.keys(o || {}).filter(function (k) { return /^cml_read_|^cml_theme$/.test(k); }).sort().join(","); }
+function clearKeys() { try { ["cml_ui_tab", "cml_theme", "cml_ui_domain", "cml_ui_more", "cml_ui_goto"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+function tabsFor(hello, url) {
+  return {
+    query: function (q, cb) { setTimeout(function () { cb([{ id: 5, url: url }]); }, 0); },
+    sendMessage: function (id, msg, o, cb) { setTimeout(function () { cb(msg.type === "cml-hello" ? hello : msg.type === "cml-block-at" ? BLK : null); }, 0); },
+  };
+}
+function H(P) { return Math.ceil(P.w.document.documentElement.getBoundingClientRect().height); }
+function shown(P, id) { var el = P.$(id); return !!el && !el.classList.contains("hidden") && el.getClientRects().length > 0; }
+function slidersOn(P) { return [P.$("popSize").disabled, P.$("popLh").disabled].join(","); }
+function slide(P, id, v) { var el = P.$(id); el.focus(); el.value = String(v); el.dispatchEvent(new P.w.Event("input", { bubbles: true })); return sleep(50); }
+async function pop(seed, hello, url) {
+  var P = await makeFrame("popup.html", Object.assign({}, SEED, seed || {}), { tabs: tabsFor(hello, url) });
+  // جواب التبويب رُسم: سطر التبويب باسم موقعه، أو سطر ملاحظته (صفحةٌ ليست من مواقع الإضافة)
+  await until(function () { return P.$("tabLabel").textContent.indexOf("هذا التبويب:") === 0 || visible(P.$("tabNote")); }, 4000);
+  await P.w.document.fonts.ready;
+  await sleep(200);
+  return P;
+}
+// النافذة في إطارٍ ثانٍ على قشرة صفحة الإعدادات نفسها (تخزينٌ واحد، كما في المتصفح)
+function addPopup(E) {
+  var box = document.getElementById("frames2");
+  box.innerHTML = "";
+  var env = { w: null };
+  window.__installPop = function (w) {
+    env.w = w;
+    w.chrome = E.mock.chrome;
+    w.addEventListener("error", function () { jsErrors++; });
+    var realFetch = w.fetch.bind(w);
+    w.fetch = function (u, o) {
+      var s = String(u);
+      if (s.indexOf(XURL) === 0) return realFetch(EXT + s.slice(XURL.length), o);
+      return Promise.reject(new Error("لا شبكة في الاختبار: " + s));
+    };
+  };
+  var html = POPUP_HTML.replace("<head>", '<head><base href="' + EXT + '"><script>parent.__installPop(window);<\/script>');
+  var ifr = document.createElement("iframe");
+  ifr.srcdoc = html;
+  box.appendChild(ifr);
+  return until(function () { return env.w && env.w.document.readyState === "complete"; }, 15000).then(function () {
+    env.$ = function (id) { return env.w.document.getElementById(id); };
+    return sleep(300).then(function () { return env; });
+  });
+}
+// إطار المحادثة المصنوعة (كما في _readsettest): المحرّك الحقيقي وقاموس claude.ai على تخزين القشرة نفسه
+function chatFrame(E) {
+  var box = document.getElementById("chatbox");
+  box.innerHTML = "";
+  window.__chatChrome = {
+    storage: E.mock.chrome.storage,
+    runtime: { id: "cmlpopup", lastError: undefined, getURL: function (p) { return EXT + (p || ""); }, sendMessage: function () {},
+               onMessage: { addListener: function () {} }, onConnect: { addListener: function () {} } },
+  };
+  var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="' + EXT + '"><style>' +
+    '.font-claude-response{line-height:1.5}.standard-markdown{display:grid;gap:10px}.font-claude-response-body{font-size:1rem;line-height:1.5;margin:0}</style>' +
+    '<script>window.chrome = parent.__chatChrome; window.__mark = "boot";<\/script></head><body>' +
+    '<div class="max-w-3xl"><div class="font-claude-response" id="resp"><div class="standard-markdown">' +
+    '<p class="font-claude-response-body" id="p1">فقرةٌ أولى كتبناها مثالًا للاختبار.</p></div></div></div>' +
+    '<script src="cml-const.js"><\/script><script src="cml-shared.js"><\/script><script src="dictionary.js"><\/script><script src="engine.js"><\/script>' +
+    '</body></html>';
+  var ifr = document.createElement("iframe");
+  ifr.srcdoc = html;
+  box.appendChild(ifr);
+  return until(function () {
+    var w = ifr.contentWindow;
+    return w && w.document.readyState === "complete" && w.document.documentElement.getAttribute("data-cml") === "on";
+  }, 15000).then(function () { return sleep(200).then(function () { return ifr.contentWindow; }); });
+}
+function sheet(cw) { var h = cw.document.documentElement; return (h.getAttribute("data-cml-read") || "-") + "/" + (cw.document.getElementById("cml-read") ? "style" : "-"); }
+
+(async function () {
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    POPUP_HTML = await fetch(EXT + "popup.html").then(function (r) { return r.text(); });
+    var D = new DOMParser().parseFromString(POPUP_HTML, "text/html");
+
+    // ══ ١) المعرّفات والترتيب ══
+    var all = [].map.call(D.querySelectorAll("[id]"), function (e) { return e.id; });
+    var once = IDS22.concat(IDS_NEW).filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length !== 1; });
+    check("★ معرّفات النافذة الـ22 كما هي كلٌّ مرةً واحدة، والجديدة (readBox وpopSize وpopLh ومعها خمسة) فريدة، ولا معرّف مكرّر",
+      "22/8//true/" + (IDS22.length + IDS_NEW.length), IDS22.length + "/" + IDS_NEW.length + "/" + once.join(",") + "/" + (all.length === new Set(all).size) + "/" + all.length);
+    var ORDER = ["h1", "#enabled", "#tabRow", "#tabNote", "#gateNote", "#fontNote", "#rtl", "#chatRow", "#readBox", "#blkBox", "#optHint", "#openOptions", ".privacy", "#footHint"];
+    var nodes = ORDER.map(function (q) { return D.querySelector(q); });
+    var inOrder = nodes.every(function (n, i) { return n && (i === 0 || (nodes[i - 1].compareDocumentPosition(n) & 4)); });
+    check("★ الأقسام بترتيب التصميم من أعلى: الرأس، والتفعيل، وهذا التبويب وسطوره، والاتجاه، واتجاه المحادثة، و«القراءة»، وصندوق الفقرة، و#optHint ورابطه، والخصوصية، والتلميح السفلي",
+      "true/true/true", inOrder + "/" + (D.querySelector(".ph img") && D.querySelector(".ph img").getAttribute("src") === "icons/icon128.png") + "/" +
+      (D.getElementById("readHead").textContent + "|" + D.querySelector('label[for="popSize"]').textContent + "|" + D.querySelector('label[for="popLh"]').textContent === "القراءة|حجم الخط|ارتفاع السطر"));
+
+    // ══ ٢) السمة قبل الرسم والخط ══
+    var headFirst = D.head.querySelector("script, style, link"), scripts = [].slice.call(D.querySelectorAll("script"));
+    var srcs = scripts.map(function (s) { return s.getAttribute("src"); });
+    check("★ السمة: cml-theme.js أولُ ما في <head> قبل ورقة الأنماط، ولا سكربت مكتوبٌ داخل النافذة، والملفّ المشترك بعد cml-const.js",
+      "cml-theme.js/0/cml-theme.js,cml-const.js,cml-pageui.js,cml-shared.js,popup.js",
+      (headFirst && headFirst.getAttribute("src")) + "/" + scripts.filter(function (s) { return !s.getAttribute("src"); }).length + "/" + srcs.join(","));
+    try { localStorage.setItem("cml_theme", "dark"); } catch (e) {}
+    var PROBE = POPUP_HTML;
+    POPUP_HTML = PROBE.replace('<script src="cml-theme.js"><\/script>',
+      '<script src="cml-theme.js"><\/script><script>window.__probe = [document.documentElement.getAttribute("data-theme"), !!document.body, document.styleSheets.length];<\/script>');
+    var TD = await pop({ cml_theme: "dark" }, HELLO_CHAT);
+    POPUP_HTML = PROBE;
+    var tdWrites = TD.mock.localWrites.length + TD.removes.length;
+    var csd = TD.w.getComputedStyle(TD.w.document.documentElement);
+    check("★ السمة قبل الرسم: data-theme=dark مكتوبٌ قبل أن يوجد <body> وقبل ورقة الأنماط، وألوان الداكن بعد التحميل",
+      "dark/false/0|dark/#1f1e1d/dark", (TD.w.__probe || []).join("/") + "|" + TD.w.document.documentElement.getAttribute("data-theme") + "/" +
+      csd.getPropertyValue("--bg").trim() + "/" + csd.colorScheme);
+    TD.mock.chrome.storage.local.set({ cml_theme: "light" }); await sleep(80);
+    var liveLight = TD.w.document.documentElement.getAttribute("data-theme") + "/" + TD.w.getComputedStyle(TD.w.document.documentElement).getPropertyValue("--bg").trim();
+    TD.mock.chrome.storage.local.remove("cml_theme"); await sleep(80);
+    var lsSys = "x"; try { lsSys = localStorage.getItem("cml_theme"); } catch (e) {}
+    check("★ النافذة تتبع تغيّر السمة حيًّا («فاتح» ثم «النظام» بلا سمة) ونسختها، ولا تكتب cml_theme في التخزين",
+      "light/#faf9f7|false/null|0", liveLight + "|" + TD.w.document.documentElement.hasAttribute("data-theme") + "/" + lsSys + "|" + tdWrites);
+    clearKeys();
+    var TL = await pop({ cml_theme: "light" }, HELLO_CHAT);
+    var lsL = null; try { lsL = localStorage.getItem("cml_theme"); } catch (e) {}
+    check("سمةٌ في التخزين بلا نسخةٍ محلية («فاتح») تُرسم بعد القراءة وتُكتب نسختها، وسمةٌ فاسدة «النظام»", "light/light",
+      TL.w.document.documentElement.getAttribute("data-theme") + "/" + lsL);
+    clearKeys();
+    var bodyCs = TL.w.getComputedStyle(TL.w.document.body);
+    check("★ خطّ النافذة Cairo المضمَّن محمَّلًا، وارتفاع سطرها 1.5 (21 بكسل على 14)، وعرضها 320", "Cairo/true/21px/320",
+      bodyCs.fontFamily.split(",")[0].replace(/"/g, "").trim() + "/" + TL.w.document.fonts.check("14px Cairo") + "/" + bodyCs.lineHeight + "/" +
+      Math.round(TL.w.document.body.getBoundingClientRect().width));
+
+    // ══ ٣) المنزلقان بمخططهما، ولا كتابة عند الفتح ══
+    var P = await pop({}, HELLO_CHAT);
+    function rng(id) { var el = P.$(id); return [el.type, el.min, el.max, el.step, el.value].join(","); }
+    var ds = def("size"), dl = def("lh");
+    check("★ #popSize و#popLh بمخطط m1: النوع والمدى والخطوة والافتراضي (حجم الخط 90–150، وارتفاع السطر لا ينزل عن 100)",
+      ["range", ds.min, ds.max, ds.step, ds.d].join(",") + "|" + ["range", dl.min, dl.max, dl.step, dl.d].join(","), rng("popSize") + "|" + rng("popLh"));
+    check("★ الافتراضي «كما في الموقع» في القيمتين وما يقرؤه قارئ الشاشة، وعلامة «كما في الموقع» على مسار الحجم وحده",
+      "كما في الموقع/كما في الموقع/كما في الموقع/كما في الموقع/1/0",
+      P.$("popSizeVal").textContent + "/" + P.$("popSize").getAttribute("aria-valuetext") + "/" + P.$("popLhVal").textContent + "/" +
+      P.$("popLh").getAttribute("aria-valuetext") + "/" + P.$("popSize").closest(".trk").querySelectorAll("s.mk").length + "/" +
+      P.$("popLh").closest(".trk").querySelectorAll("s.mk").length);
+    check("★ فتح النافذة لا يكتب مفتاح قراءةٍ ولا سمةً ولا يحذفه (الافتراضي لا يكتب شيئًا)", "//",
+      readKeysIn(P.store) + "/" + P.mock.localWrites.map(readKeysIn).filter(Boolean).join(";") + "/" +
+      P.removes.filter(function (k) { return /^cml_read_|^cml_theme$/.test(k); }).join(","));
+    await slide(P, "popSize", 115);
+    var w115 = P.store.cml_read_size + "/" + P.$("popSizeVal").textContent + "/" + P.$("popSize").getAttribute("aria-valuetext");
+    await slide(P, "popSize", 100);
+    check("★ حجم الخط 115 يكتب cml_read_size، و100 «كما في الموقع» يحذف المفتاح ولا يكتب 100", "115/115٪/115٪|false/true/كما في الموقع",
+      w115 + "|" + ("cml_read_size" in P.store) + "/" + (P.removes.indexOf("cml_read_size") >= 0) + "/" + P.$("popSizeVal").textContent);
+    await slide(P, "popLh", 130);
+    var lh1 = P.store.cml_read_lh;
+    await slide(P, "popLh", 100);
+    check("★ ارتفاع السطر 130 يكتب cml_read_lh، و100 يحذفه؛ والقراءة في local وحده لا sync", "130/false/0",
+      lh1 + "/" + ("cml_read_lh" in P.store) + "/" + (Object.keys(P.mock.syncStore || {}).filter(function (k) { return /^cml_read_/.test(k); }).length +
+      (P.mock.syncWrites || []).filter(function (o) { return readKeysIn(o); }).length));
+    P.mock.chrome.storage.local.set({ cml_read_size: 999, cml_read_lh: 112 });
+    await sleep(80);
+    check("★ الحصر بالمخطط: 999 تُعرض 150، و112 بين خطوتين 110، والنافذة لا تعيد كتابة القيم الواردة",
+      "150/150٪/110/110٪|999/112", P.$("popSize").value + "/" + P.$("popSizeVal").textContent + "/" + P.$("popLh").value + "/" + P.$("popLhVal").textContent + "|" +
+      P.store.cml_read_size + "/" + P.store.cml_read_lh);
+    P.mock.chrome.storage.local.remove(["cml_read_size", "cml_read_lh"]);
+    await sleep(80);
+    check("الحذف من غير النافذة يعيد المنزلقين «كما في الموقع»", "100/100", P.$("popSize").value + "/" + P.$("popLh").value);
+    // سحبٌ متتابع: لا يرتدّ المنزلق إلى قيمةٍ سبقت (ما كتبته النافذة ولم يُردّ لا يرسمه المستمع)
+    var el = P.$("popSize");
+    [105, 110, 120, 125].forEach(function (v) { el.value = String(v); el.dispatchEvent(new P.w.Event("input", { bubbles: true })); });
+    await sleep(120);
+    check("سحبٌ متتابع لا يرتدّ: القيمة الأخيرة في المنزلق والتخزين", "125/125", el.value + "/" + P.store.cml_read_size);
+    await slide(P, "popSize", 100);
+
+    // ══ ٣-ب) قيمٌ واحدة مع صفحة الإعدادات، والمحادثة المفتوحة حيًّا ══
+    var E = await makeFrame("options.html", SEED, { tabs: tabsFor(HELLO_CHAT) });
+    E.$("tab-reading").click();
+    var Q = await addPopup(E);
+    await until(function () { return Q.$("readBox") && !Q.$("readBox").classList.contains("hidden"); }, 4000);
+    await slide(Q, "popSize", 120);
+    await sleep(80);
+    var p2o = [E.store.cml_read_size, E.$("readSize").value, E.$("readSizeVal").textContent].join("/");
+    E.$("readLh").focus(); E.$("readLh").value = "140"; E.$("readLh").dispatchEvent(new E.w.Event("input", { bubbles: true }));
+    await sleep(80);
+    var o2p = [E.store.cml_read_lh, Q.$("popLh").value, Q.$("popLhVal").textContent].join("/");
+    E.$("readSizeSite").click();
+    await sleep(80);
+    check("★ قيمٌ واحدة مع صفحة الإعدادات: النافذة تكتب فتتبعها الصفحة، والصفحة تكتب أو تعيد «كما في الموقع» فتتبعها النافذة",
+      "120/120/120٪|140/140/140٪|false/100/كما في الموقع", p2o + "|" + o2p + "|" + ("cml_read_size" in E.store) + "/" + Q.$("popSize").value + "/" + Q.$("popSizeVal").textContent);
+    E.$("readReset").click();
+    await sleep(100);
+    check("«إعادة القراءة كلها» في الصفحة تعيد منزلقي النافذة «كما في الموقع»", "100/100/كما في الموقع", Q.$("popSize").value + "/" + Q.$("popLh").value + "/" + Q.$("popLhVal").textContent);
+    var cw = await chatFrame(E);
+    var t0 = cw.document.getElementById("p1").textContent;
+    var s0 = sheet(cw);
+    cw.__mark = "live";
+    await slide(Q, "popSize", 120);
+    await until(function () { return /size/.test(cw.document.documentElement.getAttribute("data-cml-read") || ""); }, 3000);
+    var s1 = sheet(cw) + "/" + cw.getComputedStyle(cw.document.getElementById("p1")).zoom;
+    await slide(Q, "popSize", 100);
+    await until(function () { return !cw.document.documentElement.hasAttribute("data-cml-read"); }, 3000);
+    check("★ حيًّا: حجم الخط من النافذة يبلغ ورقة القراءة في المحادثة المفتوحة بلا إعادة تحميل، والنص كما هو، و«كما في الموقع» يرفعها",
+      "-/-|size/style/1.2|-/-/live/true", s0 + "|" + s1 + "|" + sheet(cw) + "/" + cw.__mark + "/" + (cw.document.getElementById("p1").textContent === t0));
+    document.getElementById("chatbox").innerHTML = "";
+    document.getElementById("frames2").innerHTML = "";
+
+    // ══ ٤ و٥) الحالات المرسومة وارتفاع كلٍّ منها ══
+    var PC = await pop({}, HELLO_CHAT);
+    HEIGHTS.chat = H(PC);
+    check("★ محادثة claude.ai: «القراءة» ظاهرة «في المحادثة» والمنزلقان يعملان بلا سبب، واتجاه المحادثة ظاهر، ولا صندوق فقرة",
+      "true/في المحادثة/false,false/false/true/false/true", [shown(PC, "readBox"), PC.$("readWhere").textContent, slidersOn(PC), shown(PC, "readWhy"),
+      shown(PC, "chatRow"), shown(PC, "blkBox"), shown(PC, "fontNote")].join("/"));
+    var PA = await pop({}, HELLO_ART);
+    HEIGHTS.article = H(PA);
+    check("★ مقالة (مركز المساعدة): «في متن المقالة» والمنزلقان يعملان، ولا سطر اتجاه المحادثة، وصندوق الفقرة بعد «القراءة» مطويًّا",
+      "true/في متن المقالة/false,false/false/true/false/true", [shown(PA, "readBox"), PA.$("readWhere").textContent, slidersOn(PA), shown(PA, "chatRow"),
+      shown(PA, "blkBox"), PA.$("blkBox").open, !!(PA.$("readBox").compareDocumentPosition(PA.$("blkBox")) & 4)].join("/"));
+    // فتح صندوق الفقرة وجلبها: «القراءة» تُطوى إلى سطرها الأول، والنافذة دون 600 مع حقل التحرير
+    PA.$("blkBox").open = true;
+    await sleep(80);
+    PA.$("blkGet").click();
+    await until(function () { return !PA.$("blkEdit").classList.contains("hidden"); }, 3000);
+    await sleep(80);
+    HEIGHTS.articleEdit = H(PA);
+    // ★ (م4) وأسوأ الحالات: فقرةٌ طويلة يملأ أصلُها صندوقه إلى سقفه (يمرّ داخله)
+    var srcWas = PA.$("blkSrc").textContent;
+    PA.$("blkSrc").textContent = new Array(40).join("A long English paragraph from the article. ");
+    await sleep(60);
+    var editLong = H(PA);
+    PA.$("blkSrc").textContent = srcWas;
+    var foldA = [PA.$("readBox").classList.contains("fold"), shown(PA, "readBox"), visible(PA.$("popSize")), visible(PA.$("readHead"))].join("/");
+    PA.$("blkBox").open = false;
+    await sleep(80);
+    check("★ فتح صندوق الفقرة يطوي «القراءة» إلى سطرها الأول، وإغلاقه يبسطها", "true/true/false/true|false/true",
+      foldA + "|" + PA.$("readBox").classList.contains("fold") + "/" + visible(PA.$("popSize")));
+    // ★ (هـ5-ز، ثغرة R29J §٤) مسار «حفظ» تصحيح الفقرة في النافذة نفسها حتى رسالة العامل: القالب يُرسل كما هو مهما طال (كان ما فوق
+    // BLOCK_VAL_MAX يُرفض في النافذة قبل الإرسال)، والأطول من حدّ المزامنة تقول الرسالةُ إنه على هذا الجهاز وحده، والقصير بالرسالة المعتادة.
+    // والعامل هنا مستمعٌ في القشرة يسجّل الرسالة ويردّ بتقرير «حُفظ» (مزامنة الفقرات نفسها في _blocksynctest §٦)
+    var sentBlk = [];
+    PA.w.chrome.runtime.onMessage.addListener(function (m, sd, respond) {
+      if (m && m.type === "terms-edit") { sentBlk.push(m); respond({ report: { set: 1, del: 0, skipped: 0 } }); return true; }
+    });
+    PA.$("blkBox").open = true;
+    await sleep(60);
+    var SYNCMAX = C.BLOCK_VAL_MAX, longBlk = new Array(Math.ceil((SYNCMAX + 1000) / 20) + 1).join("تصحيحُ فقرةٍ طويلة. ").slice(0, SYNCMAX + 1000).trim();
+    PA.$("blkAr").value = longBlk;
+    PA.$("blkStatus").textContent = "";
+    PA.$("blkSave").click();
+    await until(function () { return !!PA.$("blkStatus").textContent; }, 3000);
+    var longMsg = PA.$("blkStatus").textContent;
+    PA.$("blkAr").value = "تصحيحٌ قصير للفقرة.";
+    PA.$("blkStatus").textContent = "";
+    PA.$("blkSave").click();
+    await until(function () { return !!PA.$("blkStatus").textContent; }, 3000);
+    check("★ (هـ5-ز) «حفظ» في النافذة يرسل تصحيح الفقرة كما هو ولو جاوز حدّ المزامنة، ويقول إنه على هذا الجهاز وحده؛ والقصير بالرسالة المعتادة",
+      "2/true/" + longBlk.length + "/true/حُفظ تصحيح الفقرة ✓",
+      [sentBlk.length, !!(sentBlk[0] && sentBlk[0].blocks), sentBlk[0] && sentBlk[0].ops[0].v.length,
+       longMsg === "حُفظ تصحيح الفقرة ✓ — على هذا الجهاز وحده: أطول من حدّ المزامنة (" + SYNCMAX + " حرف)", PA.$("blkStatus").textContent].join("/"));
+    PA.$("blkBox").open = false;
+    await sleep(60);
+    var PO = await pop({ "cml_site.app": false }, { domain: "app", route: "full", enabled: false, font: null, bodies: null });
+    HEIGHTS.off = H(PO);
+    check("★ موقعٌ أُوقف مفتاحه: «القراءة» ظاهرة معطَّلة وسببها تحتها بنصّ التصميم، ولا سطر خط، والتلميح السفلي ظاهر",
+      "true/true,true/true/" + READ_OFF + "/true/false/true/false/true", [shown(PO, "readBox"), slidersOn(PO), shown(PO, "readWhy"), PO.$("readWhy").textContent,
+      PO.$("popSize").closest(".psl").classList.contains("dis"), shown(PO, "fontNote"), shown(PO, "footHint"), PO.$("siteOn").checked,
+      // (مراجعة م5-4) رأس القسم معطَّلٌ كذلك كما رُسم (النموذج 11: ‎.rh.dis‎)
+      PO.w.document.querySelector("#readBox .rh").classList.contains("dis")].join("/"));
+    PO.$("siteOn").click();
+    await sleep(120);
+    var onAgain = [slidersOn(PO), shown(PO, "readWhy")].join("/");
+    PO.$("siteOn").click();
+    await sleep(120);
+    check("وإعادة تشغيل الموقع من النافذة تفعّل المنزلقين فورًا، وإيقافه يعطّلهما", "false,false/false|true,true/true", onAgain + "|" + [slidersOn(PO), shown(PO, "readWhy")].join("/"));
+    var PM = await pop({ cml_enabled: false }, { domain: "app", route: "full", enabled: false, font: null, bodies: null });
+    HEIGHTS.masterOff = H(PM);
+    check("والمفتاح الرئيس موقوف: «القراءة» معطَّلة بسببها، وسطر البوابة ظاهر", "true,true/true/true", [slidersOn(PM), shown(PM, "readWhy"), shown(PM, "gateNote")].join("/"));
+    // (الحال تُقرأ قبل الإطار التالي: makeFrame يُزيل السابق، وعنصرٌ في مستندٍ مُزال بلا مستطيلات)
+    function noRead(X) { return [shown(X, "readBox"), shown(X, "blkBox"), shown(X, "tabNote")].join("/"); }
+    var PU = await pop({}, { domain: "com", upcoming: true, enabled: false, route: "inactive" });
+    HEIGHTS.coming = H(PU);
+    var stU = noRead(PU);
+    var PF = await pop({}, null);
+    HEIGHTS.foreign = H(PF);
+    var stF = noRead(PF);
+    var PU2 = await pop({}, null, "https://claude.com/pricing");
+    check("★ موقعٌ قادم (من جواب محرّكه ومن عنوان تبويبه) وصفحةٌ ليست من مواقع الإضافة: لا قسم قراءة ولا صندوق فقرة، وسطر التبويب ظاهر",
+      "false/false/true|false/false/true|false/false/true", [stU, stF, noRead(PU2)].join("|"));
+    var PS = await pop({ cml_read_scope: "chat" }, HELLO_ART);
+    HEIGHTS.scopeArt = H(PS);
+    var PS2 = await pop({ cml_read_scope: "art" }, HELLO_CHAT);
+    HEIGHTS.scopeChat = H(PS2);
+    check("★ «تعمل في» تستثني نوع الصفحة: المنزلقان معطَّلان وتحتهما «متوقّفة في المقالات من الإعدادات» (أو «في المحادثة»)",
+      "true,true/متوقّفة في المقالات من الإعدادات|true,true/متوقّفة في المحادثة من الإعدادات",
+      slidersOn(PS) + "/" + PS.$("readWhy").textContent + "|" + slidersOn(PS2) + "/" + PS2.$("readWhy").textContent);
+    PS2.mock.chrome.storage.local.remove("cml_read_scope");
+    await sleep(80);
+    var scLive = slidersOn(PS2) + "/" + shown(PS2, "readWhy");
+    PS2.mock.chrome.storage.local.set({ cml_read_scope: "art" });
+    await sleep(80);
+    check("و«تعمل في» تتغيّر في الصفحة فتتبعها النافذة حيًّا، والنافذة لا تكتبها", "false,false/false|true,true/true|art/0",
+      scLive + "|" + slidersOn(PS2) + "/" + shown(PS2, "readWhy") + "|" + PS2.store.cml_read_scope + "/" +
+      PS2.mock.localWrites.filter(function (o) { return Object.prototype.hasOwnProperty.call(o, "cml_read_scope") && o.cml_read_scope !== "art"; }).length);
+    var PH = await pop({}, { domain: "support", route: "full", enabled: true, font: { reach: "ok" },
+      bodies: { page: "/zq", have: 0, pending: false, bad: 0, guard: { judged: true, held: true, why: "drift", blocks: 40, uncovered: 9 } } });
+    HEIGHTS.articleHeld = H(PH);
+    var stH = shown(PH, "readBox") + "/" + shown(PH, "tabNote");
+    // ★ (هـ4-ج، F8 من R6) السبب «err» (تعذّرت قراءة القطعة من ملفات الإضافة) له سطره، لا سطر «drift» (كان heldNote يردّ غير المعروف إليه)
+    var PE = await pop({}, { domain: "support", route: "full", enabled: true, font: { reach: "ok" },
+      bodies: { page: "/zq", have: 0, pending: false, bad: 0, guard: { judged: true, held: true, why: "err", blocks: 40, uncovered: 9, err: "HTTP 404" } } });
+    var PD = PH.$("tabNote").textContent, PEt = PE.$("tabNote").textContent;
+    check("★ (هـ4-ج، F8) سطر الحجب بالسبب «err»: سطرٌ عربيٌّ خاصٌّ به (لا سطر «drift» ولا نصّ الخطأ الإنجليزي)، وظاهر",
+      "true/true/false/true", [PEt.indexOf("تعذّرت قراءة ترجمة متن هذه الصفحة") === 0, PEt !== PD, PEt.indexOf("404") >= 0, shown(PE, "tabNote")].join("/"));
+    var PI = await pop({}, { domain: "app", route: "full", enabled: false, siteLang: "xx-YY", bodies: null });
+    check("مقالةٌ بسطر حجب: «القراءة» ظاهرة مع السطر؛ وواجهةٌ بلغةٍ أخرى (الإضافة خاملة لسببٍ غير مفتاحها): لا قسم قراءة",
+      "true/true|false/true", stH + "|" + shown(PI, "readBox") + "/" + shown(PI, "tabNote"));
+    // ★ (م4، القرار 203 — السؤال 128) وحقل تحرير الفقرة مفتوحًا داخلٌ في الميزانية: كان 759 بكسل فيظهر شريط التمرير، وصُغِّر (ثلاثة أسطر، وأصل الفقرة
+    // في صندوقٍ أقصر يمرّ داخله) فصار دون 600 كسائر الحالات
+    var over = Object.keys(HEIGHTS).filter(function (k) { return !(HEIGHTS[k] > 0 && HEIGHTS[k] <= 600); });
+    check("★ ميزانية الارتفاع: كل حالةٍ مرسومة بعرض 320 دون سقف كروم 600 (المحادثة، والمقالة، والموقع موقوف، والرئيس موقوف، والقادم، والغريب، و«تعمل في»، وسطر الحجب)",
+      "9/", (Object.keys(HEIGHTS).length - 1) + "/" + over.filter(function (k) { return k !== "articleEdit"; }).map(function (k) { return k + "=" + HEIGHTS[k]; }).join(","));
+    check("★ (م4، القرار 203) حقل تحرير الفقرة مفتوحًا بعد جلبها: النافذة دون 600 فلا شريط تمرير (كانت 759)، ومعه فقرةٌ طويلة يملأ أصلها صندوقه",
+      "true/true", String(HEIGHTS.articleEdit > 0 && HEIGHTS.articleEdit <= 600) + "/" + String(editLong > 0 && editLong <= 600) +
+      (HEIGHTS.articleEdit > 600 || editLong > 600 ? " articleEdit=" + HEIGHTS.articleEdit + " long=" + editLong : ""));
+    check("ولا طيّ بسبب السقف في الحالات المرسومة (القسم مبسوطٌ ما لم يُفتح صندوق الفقرة)", "false/false/false",
+      [PC, PO, PS].map(function (X) { return X.$("readBox").classList.contains("fold"); }).join("/"));
+
+    check("★ لا أخطاء JavaScript", "0", jsErrors);
+  } catch (e) {
+    check("لا استثناء في الاختبار", "-", String(e && e.stack || e));
+  }
+  clearKeys();
+  var hp = document.createElement("p");
+  hp.textContent = "HEIGHTS " + JSON.stringify(HEIGHTS) + " editLong=" + (typeof editLong === "number" ? editLong : "-");
+  document.body.appendChild(hp);
+  document.title = "popup " + pass + "/" + total;
+})();
+</script>

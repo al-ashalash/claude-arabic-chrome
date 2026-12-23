@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ctx frame</title>
+<!--
+  إطار _ctxtest.html (م9): المحرّك بقشرة chrome تعدّ كل نداءٍ بترتيبه، وتعدّ قراءات chrome.runtime.id، وتعدّ المهل بمدّتها.
+  ?id=1 ⇒ للسياق هويّة (كروم الحقيقي)، و?id=0 ⇒ بلا هويّة (القشور القديمة: لا كشف). والإبطال (kill) يُزيل الهويّة ويجعل كل نداءٍ
+  يرمي «Extension context invalidated.» كما قِيس في كروم الحقيقي.
+-->
+<link rel="stylesheet" href="/nonexistent/ctx-a.css">
+<style>.zq-a{margin-left:3px}</style>
+<p id="probe">Hello</p>
+<div id="box"></div>
+<script>
+var ERRS = 0; window.onerror = function () { ERRS++; };
+window.addEventListener("unhandledrejection", function () { ERRS++; });
+var LOG = [], TIMERS = [], IDREADS = 0, DEAD = false, PHASE = "boot";
+var _st = window.setTimeout, _si = window.setInterval;
+window.setTimeout = function (f, ms) { TIMERS.push(PHASE + ":" + (ms | 0)); return _st.apply(window, arguments); };
+window.setInterval = function (f, ms) { TIMERS.push(PHASE + ":iv" + (ms | 0)); return _si.apply(window, arguments); };
+</script>
+<script src="_chrome-mock.js"></script>
+<script>
+var HAS_ID = /[?&]id=1/.test(location.search);
+var MOCK = makeChromeMock({
+  session: false,
+  sendMessage: function (msg, cb) { Promise.resolve().then(function () { if (cb) cb(msg && msg.type === "rtlcss" ? { css: "/*CTX*/" } : null); }); },
+});
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+// كل دالةٍ في الواجهات التي ينادي المحرّك منها: تُعدّ بترتيبها، وبعد الإبطال ترمي
+function wrapAll(obj, label) {
+  Object.keys(obj).forEach(function (k) {
+    var f = obj[k];
+    if (typeof f !== "function") return;
+    obj[k] = function () {
+      LOG.push(PHASE + ":" + label + "." + k);
+      if (DEAD) throw new Error("Extension context invalidated.");
+      return f.apply(this, arguments);
+    };
+  });
+}
+wrapAll(MOCK.chrome.storage.local, "local");
+wrapAll(MOCK.chrome.storage.onChanged, "onChanged");
+wrapAll(MOCK.chrome.runtime, "runtime");
+if (HAS_ID) Object.defineProperty(MOCK.chrome.runtime, "id", { configurable: true, get: function () { IDREADS++; return DEAD ? undefined : "zqctxid"; } });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "code", meta: { live: true, liveInline: true }, default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: { "Hello": "مرحبا", "Settings": "الإعدادات" }, patterns: [], plurals: {} } } };
+// ما يقوده الإطار الأعلى
+window.addSheet = function (n) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/nonexistent/ctx-" + n + ".css"; document.head.appendChild(l); };
+window.addText = function (id, t) { var p = document.createElement("p"); p.id = id; p.textContent = t; document.getElementById("box").appendChild(p); };
+window.kill = function () { DEAD = true; };
+</script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>

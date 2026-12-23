@@ -12,7 +12,9 @@
    ٤) (ر29-هـ) ورقةٌ مربوطة بوسيط screen (‎assets/rtldoc/screen-Zq7Dc3.css‎) لا سياق وسيطٍ في بصماتها في الأساس الحيّ، كما يبنيها المحرّك الحيّ (M5)؛
       وورقةٌ حيّة تعذّر جلبها في الفحص (404) تُرجع الأساس إلى «snapshot»، فلا تُبنى بصماتٌ حيّة ناقصة (M12).
    ٥) (ر24-د2، مراجعة ر24-د F-05) ورقةٌ تحوّل إلى أصلٍ آخر لا يُتبع تحويلها ولا يُطلب هدفها وتُعدّ متعذّرة (مسارات __redirect في خادم المشغّل)، وhttp مرفوض.
-  العقد: document.title = "rtldoc N/N".
+   ٦) (هـ5-ط) ثم إطارا وثائق المطوّرين (حيّة) ومركز المساعدة (بلا حيّة) في _rtldocframe.html بالتنقّل، ومعهما صفوف هذه الصفحة.
+   ٧) (ت20-20) ثم إطار الوثائق القانونية بحارس مساراتها، وصفحته خارجها: تقول لماذا لم تفحص وأيَّ صفحةٍ تُفتح.
+  العقد: document.title = "rtldoc N/N" في الإطار الأخير (أو هنا مع ‎?solo‎).
 -->
 <!-- (أنماط الصفحة نفسها منطقية: الطبيب يحلّل أوراق <style> المضمَّنة أيضًا) -->
 <style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
@@ -86,14 +88,18 @@ async function main() {
     ".zq-d-new padding-left | #zq-d-part2 margin-left|2", listOf(a) + "|" + (a && a.uncovered));
   check("★ (مراجعة ر30-ب2) قائمةٌ مقسومة غُطّي أحد جزأيها: ثغرةٌ واحدة باسم الجزء الذي لم يُقلب وحده، لا بالقائمة كلها ولا تغطيةٌ بجزئها المغطّى", "#zq-d-part2|margin-left|8px",
     ((a && a.list) || []).filter(function (x) { return /zq-d-part/.test(x.sel); }).map(function (x) { return x.sel + "|" + x.prop + "|" + x.value; }).join(" ; "));
-  check("★ (ر30-ب2، R13) التدرّج بزاوية وموضعُ بلاطته لا ينقلب: عجزٌ (gradient-angle) لا ثغرة", "background-image:gradient-angle|false",
+  // ★ (هـ5-ي) موضعُ البلاطة ‎calc(100% - 17px) 50%‎ صار يُقلب (‎right calc(100% - 17px) top 50%‎، مرآته الحرفية)، فالتدرّج بزاويته يُقلب معه: لا عجز ولا ثغرة
+  check("★ (ر30-ب2، R13؛ وهـ5-ي) التدرّج بزاوية وموضعُ بلاطته بدالّة حساب: يُقلبان معًا منذ هـ5-ي، فلا عجز (كان gradient-angle) ولا ثغرة", "|false",
     unflipOf(a, ".zq-d-grad") + "|" + /zq-d-grad/.test(listOf(a)));
   check("★ (ر30-ب2) ولكل جزءٍ من القائمة المقسومة حارسُه: مستهلك المكوّن وحده متروكٌ للموقع، وقائمته مع جزءٍ يُقلب فيزيائيةٌ مغطّاة", "1",
     String(a && a.siteRtl));
 
   // الورقة الحيّة: يردّ «العامل» بالمحرّك نفسه على الورقة كاملةً
-  var rq = REQS[0].msg.sheets[0], rq2 = REQS[0].msg.sheets[1] || {};
-  var built = CMLRtl.buildLiveSheet([{ text: txt, base: rq.url, media: rq.media }, { text: scr, base: rq2.url, media: rq2.media }], {}, {});
+  // (هـ5-ي3) والتطبيق يقرأ أوراق رأسه المضمَّنة: سجلّاتها في الطلب نفسه بترتيب المستند، فيبنيها «العامل» معها كما يبنيها عامل الخدمة
+  var lsx = REQS[0].msg.sheets.filter(function (x) { return x.url; }), rq = lsx[0], rq2 = lsx[1] || {};
+  var built = CMLRtl.buildLiveSheet(REQS[0].msg.sheets.map(function (x) {
+    return x.url ? { text: x === rq ? txt : scr, base: x.url, media: x.media } : { text: x.inline, base: null, media: x.media };
+  }), {}, {});
   REQS[0].cb({ css: built.css });
   await wait(200);
   check("الورقة الحيّة مطبَّقة، وطلبها بوسيط الرابط", "live|true|(min-width: 1px)", document.documentElement.getAttribute("data-cml-rtl") + "|" + !!document.getElementById("cml-live-rtl") + "|" + rq.media);
@@ -101,7 +107,7 @@ async function main() {
   check("★ (ر30-ب2) الأساس «live» والورقة الحيّة مطبَّقة، وبصماته بصمات الحيّة", "done|live|" + built.coverage.length,
     (b && b.status) + "|" + (b && b.basis) + "|" + (b && b.shipped));
   check("★ (ر30-ب2) ما تقلبه الحيّة وليس في اللقطة لا يظهر ثغرة", "|0", listOf(b) + "|" + (b && b.uncovered));
-  check("وعجز التدرّج كما هو في الأساس الحيّ", "background-image:gradient-angle", unflipOf(b, ".zq-d-grad"));
+  check("(هـ5-ي) والتدرّج مع موضعه مقلوبان في الأساس الحيّ كذلك (لا عجز)", "", unflipOf(b, ".zq-d-grad"));
   check("★ (ر29-هـ، M5) الورقة المربوطة بوسيط screen: بلا سياق وسيطٍ في بصمتها كما يبنيها المحرّك الحيّ، فلا ثغرة لها في الأساس الحيّ", "screen|false|2",
     rq2.media + "|" + /zq-d-scr/.test(listOf(b)) + "|" + (b && b.files));
 
@@ -136,11 +142,66 @@ async function main() {
   check("★ (ر24-د2، F-05) حكم روابط الفحصين (scanUrlOk): http لـclaude.ai مرفوض وhttps مقبول، وhttp لأصل صفحة الاختبار وحده (لا مضيفٌ محليٌّ آخر)", "null|https://claude.ai/x.css|ok|null",
     [CMLShared.scanUrlOk("http://claude.ai/x.css", location), CMLShared.scanUrlOk("https://claude.ai/x.css", location),
      CMLShared.scanUrlOk("assets/x.css", location) ? "ok" : "no", CMLShared.scanUrlOk("http://localhost:" + location.port + "/x.css", location)].map(String).join("|"));
+  // ★ (هـ1-ب، ٢٤ جمادى الآخرة ١٤٤٨هـ — ت17-0 «الاتجاه» U1) زوجٌ متناظر في القاعدة نفسها (اليسار واليمين بقيمةٍ واحدة وأهميةٍ واحدة) لا يُعدّ فجوة:
+  // أسلوبٌ سطري (لا تقرؤه اللقطة، كشريطَي صفحة الإقلاع في claude.ai)؛ والزوج غير المتساوي، أو المختلف الأهمية، أو الجهة الواحدة، فجوةٌ كما كان
+  var sy = document.createElement("style");
+  sy.textContent = "#zq-sym{left:0;right:0}.zq-sym2{margin-left:1rem;margin-right:1REM}.zq-asym{left:1px;right:2px}" +
+    ".zq-imp{padding-left:3px!important;padding-right:3px}.zq-one{border-left-width:2px}" +
+    "#zq-sidebar-wordmark-path{transform:translate(-.15px)}.zq-logo-row{margin-left:4px}" +
+    ".zq-logo-box .zq-mark{transform:translate(1px)}.zq-nav:not(.zq-logo){transform:translate(4px)}.zq-brand-logo+.zq-tag{transform:translate(2px)}";
+  document.head.appendChild(sy);
+  var g = await doctor();
+  var gl = ((g && g.list) || []).filter(function (x) { return /zq-(?:sym|asym|imp|one)/.test(x.sel); }).map(function (x) { return x.sel + " " + x.prop; }).sort().join(" | ");
+  check("★ (هـ1-ب، U1) الزوج المتساوي في القاعدة نفسها لا يُعدّ فجوة ويُحصى متناظرًا؛ وغير المتساوي والمختلف الأهمية والجهة الواحدة فجوةٌ كما كانت",
+    "4|#zq-sym:false|.zq-asym left | .zq-asym right | .zq-imp padding-left | .zq-imp padding-right | .zq-one border-left-width",
+    (g && g.symmetric) + "|#zq-sym:" + /zq-sym\b/.test(listOf(g)) + "|" + gl);
+  // ★ (مراجعة هـ1-ب) والشعار في الموصوف أو أسلافه وحدها: إزاحةُ عنصرٍ داخل حاوية شعار مُستثناة، وإزاحةُ ما ليس شعارًا (‎:not(.logo)‎)
+  // أو أخٍ تالٍ لشعار (‎.logo+…‎) فجوةٌ كما كانت
+  var gw = ((g && g.list) || []).filter(function (x) { return /zq-(?:sidebar-wordmark|logo|mark|nav|tag)/.test(x.sel); })
+    .map(function (x) { return x.sel.replace(/\s+/g, "") + " " + x.prop; }).sort().join(" | ");
+  check("★ (هـ1-ب، U3) إزاحةٌ (transform) داخل رسم شعارٍ أو اسمٍ مرسوم لا تُعدّ فجوة وتُحصى؛ وهامشُ صفٍّ اسمه logo فجوةٌ كما كان",
+    "2|.zq-brand-logo+.zq-tag transform | .zq-logo-row margin-left | .zq-nav:not(.zq-logo) transform", (g && g.logo) + "|" + gw);
+  // ★ (هـ1-ب4، ٢٥ جمادى الآخرة ١٤٤٨هـ — ت17-0 «الاتجاه» F1) الطبيب يحكم بجدول متغيّرات أوراق الصفحة (varTable) كما يحكم القلب: المختصر ذو var العارية
+  // التي تشهد الأوراق أنها مكوِّنٌ واحد فيزيائيٌّ يُقلب (فجوةٌ هنا لأن اللقطة لا تغطّيه)، ومتغيّر التبديل (مصرَّحٌ به فارغًا) يبقى «متعذّرًا»؛
+  // وعلى طبيب الأساس (بلا جدول) كان الاثنان «متعذّرَين»
+  // ★ (هـ5-ي2، ٢ رجب ١٤٤٨هـ) والمتغيّر المصرَّح به فارغًا في موضعٍ وقيمةً في آخر (‎--zq-tog‎) هو الذي يكذّب العدّ فيبقى «متعذّرًا»؛ أما متغيّر التبديل
+  // الخالص (كلُّ تصريحٍ له فارغٌ أو initial، ‎--zq-pure‎) فحالتاه يقين: ما سواه متناظرٌ هنا فلا شيء يُقلب ولا يُحصى
+  var sv = document.createElement("style");
+  sv.textContent = ":root{--zq-pad:6px;--zq-tog: ;--zq-pure: ;}.zq-tog4{--zq-tog:4px}.zq-pure0{--zq-pure:initial}.zq-varpad{padding:0 var(--zq-pad) 0 0}" +
+    ".zq-vartog{padding:0 var(--zq-tog) 0 0}.zq-varpure{padding:var(--zq-pure) 0 4px}";
+  document.head.appendChild(sv);
+  var gv = await doctor();
+  check("★ (هـ1-ب4، F1؛ وهـ5-ي2) الطبيب بجدول المتغيّرات: ‎.zq-varpad‎ فجوةٌ تُقلب لا «متعذّر»، و‎.zq-vartog‎ (فارغٌ في موضعٍ وقيمةٌ في آخر) «متعذّر» كما كان، و‎.zq-varpure‎ (تبديلٌ خالص، ما سواه متناظر) لا يُحصى",
+    "true||padding:shorthand-var-toggle|false|", /\.zq-varpad padding/.test(listOf(gv)) + "|" + unflipOf(gv, ".zq-varpad") + "|" + unflipOf(gv, ".zq-vartog") +
+    "|" + /\.zq-varpure padding/.test(listOf(gv)) + "|" + unflipOf(gv, ".zq-varpure"));
+  // ★ (هـ5-ي3) مصدرُ كل ثغرةٍ وعجزٍ في النتيجة، نوعُه وحده: ورقةٌ مضمَّنة في الرأس أو المتن، أو ورقةٌ مربوطة بمضيفها (لا مسارها ولا نصّها)
+  var sb = document.createElement("style"); sb.textContent = ".zq-src-b{padding-right:2px}"; document.body.appendChild(sb);
+  var sh = document.createElement("style"); sh.textContent = ".zq-src-h{margin-left:3px}"; document.head.appendChild(sh);
+  var gs = await doctor();
+  function srcOf(d, re) { return ((d && d.list) || []).filter(function (x) { return re.test(x.sel); }).map(function (x) { return x.src; }).join(","); }
+  var vt = ((gs && gs.unflippable) || []).filter(function (x) { return x.sel === ".zq-vartog"; })[0] || {};
+  var bs = (gs && gs.uncoveredBySrc) || {};
+  check("★ (هـ5-ي3) الطبيب يسمّي مصدر كل قاعدة: مضمَّنةٌ في الرأس، ومضمَّنةٌ في المتن، ومربوطةٌ بمضيفها، والعجز كذلك، وعدّها لكل مصدر",
+    "inline:head|inline:body|link:" + location.hostname + "|inline:head|1|true",
+    srcOf(gs, /zq-src-h/) + "|" + srcOf(gs, /zq-src-b/) + "|" + srcOf(gs, /^\.zq-d-new$/) + "|" + vt.src + "|" + bs["inline:body"] + "|" +
+    (bs["inline:head"] >= 1 && bs["link:" + location.hostname] >= 1 && Object.keys(bs).every(function (k) { return /^(inline:(head|body)|link:[^/]+|other)$/.test(k); })));
   check("لا أخطاء JS في الصفحة", "0", String(jsErrors));
-  document.title = "rtldoc " + pass + "/" + total;
-  var h = document.createElement("p"); h.className = pass === total ? "ok" : "bad";
-  h.textContent = "RTLDOC: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
-  document.body.appendChild(h);
+  finish();
 }
-main().catch(function (e) { check("استثناء", "none", String(e && e.message || e)); document.title = "rtldoc " + pass + "/" + total; });
+// ★ (هـ5-ط، ٢٩ جمادى الآخرة ١٤٤٨هـ — القرار 212) ثم إطارا الموقعين الآخرين (_rtldocframe.html: وثائق المطوّرين الحيّة، ومركز المساعدة بلا حيّة) صفحتين عليين
+// بالتنقّل — الفحص يجري في الإطار الأعلى وحده فلا يُختبر في إطارٍ مضمَّن —، وصفوف هذه الصفحة معها في sessionStorage، والأخيرة تكتب العنوان بالمجموع.
+// و‎?solo‎ يقصر التشغيل على هذه الصفحة
+function finish() {
+  if (/[?&]solo\b/.test(location.search)) {
+    document.title = "rtldoc " + pass + "/" + total;
+    var h = document.createElement("p"); h.className = pass === total ? "ok" : "bad";
+    h.textContent = "RTLDOC: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+    document.body.appendChild(h);
+    return;
+  }
+  var rows = [].map.call(tb.rows, function (tr) { return [tr.cells[0].textContent, tr.cells[1].textContent, tr.cells[2].textContent, tr.cells[3].textContent === "✓"]; });
+  try { sessionStorage.setItem("cml-rtldoc-chain", JSON.stringify(rows)); } catch (e) {}
+  location.href = "_rtldocframe.html?site=docs" + (/[?&]cdp\b/.test(location.search) ? "&cdp" : "");
+}
+main().catch(function (e) { check("استثناء", "none", String(e && e.message || e)); finish(); });
 </script>

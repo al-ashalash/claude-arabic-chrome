@@ -1,0 +1,336 @@
+{
+ "at": "2026-12-05T12:55:08.442Z",
+ "commit": "62071e5",
+ "extVersion": "3.0.0",
+ "fps": [
+  {
+   "fp": "609f9b8eeb01",
+   "sev": "high",
+   "d": "support",
+   "check": "collateral",
+   "sel": "span.DocsArticle_relatedCardTitle__f4Dqj",
+   "count": 20,
+   "decision": "intended"
+  },
+  {
+   "fp": "6657c1c077fc",
+   "sev": "high",
+   "d": "support",
+   "check": "collateral",
+   "sel": "a.DocsArticle_crumbLink__S6a6m",
+   "count": 12,
+   "decision": "intended"
+  },
+  {
+   "fp": "b90b05780abd",
+   "sev": "high",
+   "d": "docs",
+   "check": "collateral",
+   "sel": "span.min-w-0.truncate",
+   "count": 49,
+   "decision": "intended"
+  },
+  {
+   "fp": "12ff4d0c8e1c",
+   "sev": "high",
+   "d": "code",
+   "check": "collateral",
+   "sel": "a.text-sm.max-w-36.whitespace-normal",
+   "count": 48,
+   "decision": "intended"
+  },
+  {
+   "fp": "3de09e67b7b8",
+   "sev": "high",
+   "d": "code",
+   "check": "collateral",
+   "sel": "div.truncate.group-hover:text-gray-900.dark:group-hover:text-white",
+   "count": 8,
+   "decision": "intended"
+  },
+  {
+   "fp": "ad904160d87a",
+   "sev": "high",
+   "d": "support",
+   "check": "collateral",
+   "sel": "span.DocsArticle_crumbCurrent__Jy3_j",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "a38e397ac3b6",
+   "sev": "high",
+   "d": "docs",
+   "check": "collateral",
+   "sel": "span.min-w-0.flex-1.truncate",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "9216333e779b",
+   "sev": "high",
+   "d": "code",
+   "check": "collateral",
+   "sel": "span.truncate.max-w-[12.5rem]",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "f6c249835a9a",
+   "sev": "high",
+   "d": "code",
+   "check": "collateral",
+   "sel": "button#search-bar-entry.group/search.flex.pointer-events-auto",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "1b2ae507016d",
+   "sev": "high",
+   "d": "code",
+   "check": "collateral",
+   "sel": "div.truncate.min-w-0",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "c12fcc9181b5",
+   "sev": "high",
+   "d": "code",
+   "check": "collateral",
+   "sel": "span.min-w-0.truncate",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "c7679dc4a854",
+   "sev": "high",
+   "d": "code",
+   "check": "collateral",
+   "sel": "div.font-semibold.text-gray-900.truncate",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "581d8c8fc4ed",
+   "sev": "high",
+   "d": "docs",
+   "check": "collateral",
+   "sel": "span.text-code.text-secondary.content-center",
+   "count": 4,
+   "decision": "intended"
+  },
+  {
+   "fp": "83f6c1af8cfb",
+   "sev": "high",
+   "d": "docs",
+   "check": "collateral",
+   "sel": "span.truncate",
+   "count": 1,
+   "decision": "intended"
+  },
+  {
+   "fp": "c47211a2edba",
+   "sev": "medium",
+   "d": "support",
+   "check": "collateral",
+   "sel": "p",
+   "count": 562,
+   "decision": "intended"
+  },
+  {
+   "fp": "5e5dd062191f",
+   "sev": "medium",
+   "d": "support",
+   "check": "collateral",
+   "sel": "li",
+   "count": 204,
+   "decision": "intended"
+  },
+  {
+   "fp": "43d3c3307aaf",
+   "sev": "medium",
+   "d": "privacy",
+   "check": "collateral",
+   "sel": "p",
+   "count": 72,
+   "decision": "intended"
+  },
+  {
+   "fp": "5c4befa25f98",
+   "sev": "medium",
+   "d": "privacy",
+   "check": "collateral",
+   "sel": "li.!m-0.!list-none",
+   "count": 14,
+   "decision": "intended"
+  },
+  {
+   "fp": "ca52b8301b76",
+   "sev": "medium",
+   "d": "privacy",
+   "check": "collateral",
+   "sel": "li",
+   "count": 16,
+   "decision": "intended"
+  },
+  {
+   "fp": "3e5d7ceaa182",
+   "sev": "medium",
+   "d": "code",
+   "check": "collateral",
+   "sel": "span",
+   "count": 1290,
+   "decision": "intended"
+  },
+  {
+   "fp": "956685c34144",
+   "sev": "medium",
+   "d": "code",
+   "check": "collateral",
+   "sel": "li",
+   "count": 432,
+   "decision": "intended"
+  },
+  {
+   "fp": "29c6ff64af8e",
+   "sev": "medium",
+   "d": "legal",
+   "check": "collateral",
+   "sel": "li",
+   "count": 270,
+   "decision": "intended"
+  },
+  {
+   "fp": "c4e4ced12a64",
+   "sev": "medium",
+   "d": "legal",
+   "check": "collateral",
+   "sel": "p.PA4F1q_reading-column.post-text",
+   "count": 224,
+   "decision": "intended"
+  },
+  {
+   "fp": "bd7b68f71dab",
+   "sev": "medium",
+   "d": "academy",
+   "check": "collateral",
+   "sel": "li.text-base.leading-relaxed.text-secondary",
+   "count": 32,
+   "decision": "intended"
+  },
+  {
+   "fp": "10c2fc05ba86",
+   "sev": "medium",
+   "d": "academy",
+   "check": "collateral",
+   "sel": "p.text-base.leading-relaxed.text-secondary",
+   "count": 38,
+   "decision": "intended"
+  },
+  {
+   "fp": "7b5e5e9630ec",
+   "sev": "medium",
+   "d": "docs",
+   "check": "collateral",
+   "sel": "p",
+   "count": 54,
+   "decision": "intended"
+  },
+  {
+   "fp": "939ab650410b",
+   "sev": "medium",
+   "d": "code",
+   "check": "collateral",
+   "sel": "p.mt-2.font-semibold.prose",
+   "count": 10,
+   "decision": "intended"
+  },
+  {
+   "fp": "7f824a1a9d79",
+   "sev": "medium",
+   "d": "docs",
+   "check": "collateral",
+   "sel": "li",
+   "count": 8,
+   "decision": "intended"
+  },
+  {
+   "fp": "33d02fae9588",
+   "sev": "medium",
+   "d": "legal",
+   "check": "collateral",
+   "sel": "p",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "2bb7bf6746b7",
+   "sev": "medium",
+   "d": "academy",
+   "check": "collateral",
+   "sel": "p.mb-1.5.ml-1.text-xs",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "f6e50900ea7c",
+   "sev": "medium",
+   "d": "academy",
+   "check": "collateral",
+   "sel": "p.mb-3.5.text-sm.text-[#3D3D3A]",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "b10d2326ff23",
+   "sev": "medium",
+   "d": "academy",
+   "check": "collateral",
+   "sel": "p.mb-2.5.text-sm.text-[#6B6A64]",
+   "count": 2,
+   "decision": "intended"
+  },
+  {
+   "fp": "33e82f1ac455",
+   "sev": "medium",
+   "d": "privacy",
+   "check": "not-mirrored",
+   "sel": "div.pr-2",
+   "count": 1,
+   "decision": "false-positive"
+  }
+ ],
+ "domains": {
+  "support": {
+   "at": "2026-12-05T12:55:08.442Z",
+   "commit": "62071e5",
+   "extVersion": "3.0.0"
+  },
+  "privacy": {
+   "at": "2026-12-05T12:55:08.442Z",
+   "commit": "62071e5",
+   "extVersion": "3.0.0"
+  },
+  "docs": {
+   "at": "2026-12-05T12:55:08.442Z",
+   "commit": "62071e5",
+   "extVersion": "3.0.0"
+  },
+  "code": {
+   "at": "2026-12-05T12:55:08.442Z",
+   "commit": "62071e5",
+   "extVersion": "3.0.0"
+  },
+  "legal": {
+   "at": "2026-12-05T12:55:08.442Z",
+   "commit": "62071e5",
+   "extVersion": "3.0.0"
+  },
+  "academy": {
+   "at": "2026-12-05T12:55:08.442Z",
+   "commit": "62071e5",
+   "extVersion": "3.0.0"
+  }
+ }
+}

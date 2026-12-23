@@ -267,70 +267,76 @@
   // ثوابتُ نمطٍ مرتكزٍ من مصدر تعبيره: ما يلزم كلَّ نصٍّ يطابقه — {pre: بادئة، suf: ذيل، mids: مقاطع وسطى بترتيبها، min: أدنى طول}.
   // محافظ: ما لا يُفهم يقينًا (تناوبٌ في المستوى الأعلى، مرساةٌ في غير الطرفين، مرجعٌ خلفي، \p…) ⇒ null فيُجرَّب التعبير دائمًا.
   // والمحرفُ الثابت إذا تلاه مُكمِّم (? * + {n,m}) يُعدّ غير لازم.
+  // ★ (هـ7، ١٣ رجب ١٤٤٨هـ) القراءة بمقاطع لا بمحرفٍ محرفٍ (كانت أكبر كلفةٍ في أول تمريرة: مصفوفةٌ بمحارف كل نمط، في 18,800 نمطٍ من قاموس claude.ai)،
+  // والناتج هو هو: قورن بالصيغة السابقة في مصادر القواميس كلها و400 ألف مصدرٍ مولَّد (_startuptest.html يحمل الصيغة السابقة ويعيد المقارنة)
+  var LIT_RUN = /[^\\[\](){}*+?|^$.]+/y;
   function patLiterals(src) {
     src = String(src == null ? "" : src);
     var n = src.length;
-    if (n < 2 || src.charAt(0) !== "^" || src.charAt(n - 1) !== "$") return null;
+    if (n < 2 || src.charCodeAt(0) !== 94 || src.charCodeAt(n - 1) !== 36) return null; // ^ و$
     var bs = 0;
-    for (var q = n - 2; q >= 0 && src.charAt(q) === "\\"; q--) bs++;
+    for (var q = n - 2; q >= 0 && src.charCodeAt(q) === 92; q--) bs++;
     if (bs % 2) return null; // ‎\$‎ في الطرف محرفٌ مهروب لا مرساة
-    var end = n - 1, i = 1, toks = []; // محرفٌ ثابت (نصّ) أو null لغيره
+    // cnt عددُ الوحدات (محرفٌ ثابت أو غيره)، وstartLit أولُها ثابت، وlastLit آخرُها ثابت، وcur المقطع الثابت الجاري
+    var end = n - 1, i = 1, runs = [], cur = "", cnt = 0, startLit = false, lastLit = false;
     function skipClass(j) { // j عند «[» ⇒ الموضع بعد «]» أو -1
       j++;
-      if (src.charAt(j) === "^") j++;
-      if (src.charAt(j) === "]") j++;
-      while (j < end) { var c = src.charAt(j); if (c === "\\") j += 2; else if (c === "]") return j + 1; else j++; }
+      if (src.charCodeAt(j) === 94) j++;
+      if (src.charCodeAt(j) === 93) j++;
+      while (j < end) { var c = src.charCodeAt(j); if (c === 92) j += 2; else if (c === 93) return j + 1; else j++; }
       return -1;
     }
+    function lit(s) { if (!cnt) startLit = true; cnt += s.length; cur += s; lastLit = true; }
+    function gap() { if (cur) runs.push(cur); cur = ""; cnt++; lastLit = false; }
     while (i < end) {
+      LIT_RUN.lastIndex = i;
+      var lm = LIT_RUN.exec(src);
+      if (lm) { lit(lm[0]); i += lm[0].length; if (i >= end) break; }
       var c = src.charAt(i);
       if (c === "\\") {
         if (i + 1 >= end) return null;
         var e = src.charAt(i + 1);
-        if (e === "u" && /^[0-9A-Fa-f]{4}$/.test(src.substr(i + 2, 4))) { toks.push(String.fromCharCode(parseInt(src.substr(i + 2, 4), 16))); i += 6; }
-        else if (e === "x" && /^[0-9A-Fa-f]{2}$/.test(src.substr(i + 2, 2))) { toks.push(String.fromCharCode(parseInt(src.substr(i + 2, 2), 16))); i += 4; }
-        else if (e === "n") { toks.push("\n"); i += 2; }
-        else if (e === "t") { toks.push("\t"); i += 2; }
-        else if (e === "r") { toks.push("\r"); i += 2; }
-        else if (/[dDwWsSbB]/.test(e)) { toks.push(null); i += 2; }
+        if (e === "u" && /^[0-9A-Fa-f]{4}$/.test(src.substr(i + 2, 4))) { lit(String.fromCharCode(parseInt(src.substr(i + 2, 4), 16))); i += 6; }
+        else if (e === "x" && /^[0-9A-Fa-f]{2}$/.test(src.substr(i + 2, 2))) { lit(String.fromCharCode(parseInt(src.substr(i + 2, 2), 16))); i += 4; }
+        else if (e === "n") { lit("\n"); i += 2; }
+        else if (e === "t") { lit("\t"); i += 2; }
+        else if (e === "r") { lit("\r"); i += 2; }
+        else if (/[dDwWsSbB]/.test(e)) { gap(); i += 2; }
         else if (/[A-Za-z0-9]/.test(e)) return null;
-        else { toks.push(e); i += 2; } // ترقيمٌ مهروب: \. \? \( \$ \/ \- …
+        else { lit(e); i += 2; } // ترقيمٌ مهروب: \. \? \( \$ \/ \- …
       } else if (c === "[") {
         var j = skipClass(i);
         if (j < 0) return null;
-        toks.push(null); i = j;
+        gap(); i = j;
       } else if (c === "(") {
         var depth = 0, k = i;
         for (; k < end; k++) {
-          var ch = src.charAt(k);
-          if (ch === "\\") { k++; continue; }
-          if (ch === "[") { var jj = skipClass(k); if (jj < 0) return null; k = jj - 1; continue; }
-          if (ch === "(") depth++;
-          else if (ch === ")" && --depth === 0) break;
+          var ch = src.charCodeAt(k);
+          if (ch === 92) { k++; continue; }
+          if (ch === 91) { var jj = skipClass(k); if (jj < 0) return null; k = jj - 1; continue; }
+          if (ch === 40) depth++;
+          else if (ch === 41 && --depth === 0) break;
         }
         if (k >= end) return null;
-        toks.push(null); i = k + 1;
-      } else if (c === "*" || c === "+" || c === "?") {
-        if (!toks.length) return null;
-        toks[toks.length - 1] = null; i++;
+        gap(); i = k + 1;
+      } else if (c === "*" || c === "+" || c === "?" || c === "{") {
+        var ql = 1;
+        if (c === "{") { var qm = /^\{\d+(,\d*)?\}/.exec(src.slice(i, end)); if (!qm) return null; ql = qm[0].length; }
+        if (!cnt) return null;
+        if (lastLit) { // المحرف الثابت المكمَّم غير لازم: يخرج من مقطعه
+          cur = cur.slice(0, -1);
+          if (cnt === 1) startLit = false;
+          if (cur) runs.push(cur);
+          cur = ""; lastLit = false;
+        }
+        i += ql;
         if (src.charAt(i) === "?") i++;
-      } else if (c === "{") {
-        var qm = /^\{\d+(,\d*)?\}/.exec(src.slice(i, end));
-        if (!qm || !toks.length) return null;
-        toks[toks.length - 1] = null; i += qm[0].length;
-        if (src.charAt(i) === "?") i++;
-      } else if (c === "|" || c === "^" || c === "$" || c === ")" || c === "]" || c === "}") return null;
-      else if (c === ".") { toks.push(null); i++; }
-      else { toks.push(c); i++; }
-    }
-    var runs = [], cur = "";
-    for (var t = 0; t < toks.length; t++) {
-      if (toks[t] === null) { if (cur) runs.push(cur); cur = ""; } else cur += toks[t];
+      } else if (c === ".") { gap(); i++; }
+      else return null; // | ^ $ ) ] }
     }
     if (cur) runs.push(cur);
-    var startLit = toks.length > 0 && toks[0] !== null, endLit = toks.length > 0 && toks[toks.length - 1] !== null;
     var pre = startLit ? runs.shift() : "";
-    var suf = endLit && runs.length ? runs.pop() : "";
+    var suf = lastLit && runs.length ? runs.pop() : "";
     var min = pre.length + suf.length;
     for (var r = 0; r < runs.length; r++) min += runs[r].length;
     return { pre: pre, suf: suf, mids: runs, min: min };
@@ -355,62 +361,90 @@
   // capMax (اختياري): أقصى ما تلتقطه متغيّرات النمط من النص مجتمعةً (طولُ النص ناقصَ ثوابته اللازمة). القالبُ الطويل ثوابتُه
   // طويلةٌ فيمرّ، أما نمطٌ قصيرٌ عامّ («{a} or {b}.») فلا يبتلع فقرةً طويلةً لا تخصّه فيُخرجها مختلطة — والنصّ القصير
   // (≤ capMax) لا يمسّه هذا الشرط أصلًا. نمطٌ لا تُفهم ثوابته يُعدّ بلا ثوابت.
+  // ★ (هـ7) وثوابتُ النمط ذي الكلمة الأولى لا تُقرأ إلا حين يُسأل عنه أول مرة (litOf): كان الفهرس يقرأ ثوابت الأنماط كلها عند أول بحث. وما بدأ
+  // بمتغيّرٍ في سلّة آخر SUF_KEY محرفًا من ذيله (أو ذيله كلِّه إن قصر) لا آخر محرفٍ وحده، فيُسأل عن أقلّ. والترشيح شرطٌ لازمٌ في الحالين، والدمج
+  // بالفهرس التصاعدي، فأول مطابقٍ يفوز هو هو
+  var SUF_KEY = 4;
   function patternIndex(srcs) {
-    var keyed = Object.create(null), bySuf = Object.create(null), open = [], lits = new Array(srcs.length), NONE = [];
+    var keyed = Object.create(null), bySuf = Object.create(null), open = [], lits = new Array(srcs.length), nsuf = 0;
     for (var i = 0; i < srcs.length; i++) {
-      var k = patKey(srcs[i]), L = patLiterals(srcs[i]);
-      lits[i] = L;
-      if (k !== null) (keyed[k] = keyed[k] || []).push(i);
-      else if (L && L.suf) { var c = L.suf.charAt(L.suf.length - 1); (bySuf[c] = bySuf[c] || []).push(i); }
+      var k = patKey(srcs[i]);
+      if (k !== null) { (keyed[k] = keyed[k] || []).push(i); continue; }
+      var L = lits[i] = patLiterals(srcs[i]);
+      if (L && L.suf) { var sk = L.suf.slice(-SUF_KEY); if (!bySuf[sk]) { bySuf[sk] = []; nsuf++; } bySuf[sk].push(i); }
       else open.push(i);
     }
+    function litOf(i) { var L = lits[i]; return L === undefined ? (lits[i] = patLiterals(srcs[i])) : L; }
     function find(text, fn, capMax) {
-      var cm = capMax > 0 ? capMax : Infinity;
-      var km = /^([A-Za-z]+)/.exec(text);
-      var A = (km && keyed[km[1]]) || NONE, B = (text && bySuf[text.charAt(text.length - 1)]) || NONE, C = open;
-      var a = 0, b = 0, c = 0, INF = Infinity;
+      var cm = capMax > 0 ? capMax : Infinity, INF = Infinity, n = text.length;
+      var km = /^([A-Za-z]+)/.exec(text), A = km && keyed[km[1]];
+      var L = [], P = [], h, i;
+      if (A) L.push(A);
+      for (h = 1; h <= SUF_KEY && h <= n; h++) { var B = bySuf[text.slice(n - h)]; if (B) L.push(B); }
+      if (open.length) L.push(open);
+      for (h = 0; h < L.length; h++) P.push(0);
       for (;;) {
-        var x = a < A.length ? A[a] : INF, y = b < B.length ? B[b] : INF, z = c < C.length ? C[c] : INF;
-        var i = x < y ? (x < z ? x : z) : (y < z ? y : z);
-        if (i === INF) return null;
-        if (i === x) a++; else if (i === y) b++; else c++;
-        if (text.length - (lits[i] ? lits[i].min : 0) > cm) continue; // O(1) أولًا: الطويل يسقط هنا قبل أي بحث
-        if (!litMayMatch(lits[i], text)) continue;
+        i = INF; var w = -1;
+        for (h = 0; h < L.length; h++) if (P[h] < L[h].length && L[h][P[h]] < i) { i = L[h][P[h]]; w = h; }
+        if (w < 0) return null;
+        P[w]++;
+        var T = litOf(i);
+        if (n - (T ? T.min : 0) > cm) continue; // O(1) أولًا: الطويل يسقط هنا قبل أي بحث
+        if (!litMayMatch(T, text)) continue;
         var r = fn(i);
         if (r) return r;
       }
     }
-    return { find: find, lits: lits, sizes: { keyed: Object.keys(keyed).length, suffix: Object.keys(bySuf).length, open: open.length } };
+    return { find: find, sizes: { keyed: Object.keys(keyed).length, suffix: nsuf, open: open.length } };
   }
 
-  /* ---------- resolveDir: حاسمُ اتجاه فقرةٍ من المحادثة (أذكى من dir="auto") ----------
-   * dir="auto" في المتصفح يحكم بـ**أول حرفٍ قويٍّ** لا غير، وهذا يخطئ في نمطين
-   * شائعين في محادثةٍ عربية (أكّدهما مسحُ مشاريع نظيرة، وتُثبتهما اختباراتنا):
-   *   ١) فقرةٌ تبدأ بضجيجٍ لاتينيٍّ ثم تسترسل عربيةً: رابطٌ، أو مسار، أو اسم ملف، أو
-   *      مقتطفُ شيفرةٍ بين علامتين مائلتين، أو رقمُ بند — فأولُ قويٍّ لاتينيٌّ فتُقلب كلها.
-   *   ٢) فقرةٌ تبدأ بكلمةٍ لاتينيةٍ واحدة وأكثرُها عربي.
-   * فالحسمُ هنا ثلاثُ درجات: تجريدُ الضجيج البادئ، ثم أولُ قويٍّ، ثم أغلبيةٌ حاسمة.
-   *
-   * ومبدأُ الحذر صريح: نُرجع null متى لم نجزم — فيبقى dir="auto" وهو سلوك المنصة
-   * القياسي. ولا نخالفه إلا حين يُغيّر التجريدُ الحكمَ أو تكون الأغلبية بهامشٍ ساحق.
-   * (النطاقات أرقامٌ لا أسماء: كلُّ ما يُكتب من اليمين إلى اليسار.)
-   *
-   * ★ opt.ui (فحص الاتجاه الشامل ١٤٤٨هـ، ق٢): سطوحُ الواجهة والمتون خارج المحادثة — لا يكتب فيها
-   * بلغة الهدف أحدٌ غيرُنا، فكتلةٌ حروفُها العربية أكثرُ من اللاتينية ترجمتُنا حتمًا ⇒ RTL ولو قصرت
-   * («API الرسائل»: 7 مقابل 3، دون عتبة الأغلبية الحاسمة 12 فكانت تُترك لـauto فتُعرض LTR).
-   * وفي كل حال: نصٌّ حروفُه القوية كلُّها داخل عزلٍ من اليمين (RLI…PDI، وهو ما يلفّ به المحرّك
-   * ترجمتَه المختلطة) حُكمُه RTL — فـauto في كروم لا يتخطّى محارف العزل فيحسمه أولُ لاتينيٍّ فيه.
-   */
+  /* ---------- resolveDir: حاسمُ اتجاه فقرةٍ (المحادثة، وبـopt.ui مالكو الكتل في المواقع الأخرى) ---------- */
+  // ★ (هـ5-ل، ٢ رجب ١٤٤٨هـ — إصلاح أ من دراسة رصف، project/study/RASF.md §٧.١) حكمُ ترتيب القراءة على قاعدة برنامج رصف (Rasf، رخصة MIT،
+  // انظر NOTICE)، مكتوبةً بكودنا: (١) نصٌّ أولُ حرفٍ قويٍّ فيه عربيٌّ يُقرأ من اليمين، بلا أغلبية حروفٍ تقلبه («تثبيت Claude Code»)؛ (٢) وإلا
+  // تُعدّ **الكلمات** لا الحروف، والكلمة اللاتينية ذات الحرف الكبير أو الرقم اسمٌ لا يُعدّ (Claude وPro وiPhone 17 Pro وAPI) إلا أن تليها كلمةٌ
+  // لاتينية صغيرة الحروف فتُعدّ معها («Welcome to»)، والأكثر يحكم والتعادل لليسار؛ (٣) لا تُعدّ الرموز النائبة ولا الوسوم ولا العناوين والمسارات
+  // والبريد وأسماء الملفات في أي موضع، ولا الشيفرة السطرية: المحرّك يمرّر نصّ الكتلة وكلُّ شيفرةٍ فيه محرفٌ واحد (DIR_CODE، dirText في
+  // engine.js) كما يفعل qView في قوالبنا، والمكتوبة بين علامتي «`» كذلك؛ (٤) علامة اتجاهٍ قبل كل حرفٍ تحكم (قول الكاتب)، إلا علاماتنا نحن
+  // (ltrMarks وparenPass: علامةٌ يليها رمزٌ من بادئتنا أو قوس) فلا تحكم؛ (٥) يبقى حكم مقاطع RLI قبلها؛ (٦) وnull لنصٍّ بلا حرفٍ قوي.
+  // ★ حدّ الخيار (د) للسؤال 174، في المحادثة وحدها (لا مع opt.ui): نصٌّ أوله عربي وفيه DIR_EN_MIN كلمةً إنجليزية صغيرة الحروف فأكثر، وكلماته
+  // الإنجليزية DIR_EN_RATIO أضعاف العربية فأكثر، جملةٌ إنجليزية أولها كلمةٌ عربية («مرحبا is how you say hello.») فتُقرأ من اليسار.
+  // ★ ومبدأ الحذر باقٍ في الكتابة: يُرجع null متى وافق الحكمُ ما يعطيه dir="auto" نفسه (أول حرفٍ قويٍّ في النص كما يراه المتصفح، والشيفرة
+  // فيه لاتينية)، فلا نكتب dir إلا حين نخالف المنصة. ومع opt.ui يُصرَّح بـrtl كما كان (سطوحٌ لا يكتب فيها بلغة الهدف غيرنا).
   var RTL_ONE = new RegExp("[\\u0590-\\u08FF\\uFB1D-\\uFDFF\\uFE70-\\uFEFF]");
-  var RTL_ALL = new RegExp("[\\u0590-\\u08FF\\uFB1D-\\uFDFF\\uFE70-\\uFEFF]", "g");
   var LTR_ONE = new RegExp("[A-Za-z\\u00C0-\\u024F]");
-  var LTR_ALL = new RegExp("[A-Za-z\\u00C0-\\u024F]", "g");
-  // ضجيجٌ بادئٌ محايدُ الدلالة اتجاهيًّا وإن كان لاتينيَّ المحارف
-  var LEAD_NOISE = new RegExp(
-    "^(?:\\s|[\\u2000-\\u2065\\u206A-\\u206F]|`[^`]*`|https?://\\S+|www\\.\\S+" +
-    "|[\\w.-]+\\.[A-Za-z]{2,6}(?:/\\S*)?|[\\w.-]*[/\\\\][\\w.\\-/\\\\]*" +
-    "|@[\\w.-]+|\\$[\\w.-]+|\\d+[.)\\-]?" +
-    "|[-–—•*+>#\\[\\](){}«»\"'،,.:;!?/\\\\|~^&=_])+");
+  var DIR_LRM = String.fromCharCode(0x200E), DIR_RLM = String.fromCharCode(0x200F), DIR_ALM = String.fromCharCode(0x061C);
+  var DIR_CODE = String.fromCharCode(1);   // مكانُ الشيفرة في نص الكتلة (dirText)، والمحرف نفسه في qView (PAR_CODE)
+  var DIR_SKIP = String.fromCharCode(2);   // مكانُ المقطع التقني في نسخة العدّ
+  var DIR_SKIP_ALL = new RegExp(DIR_SKIP, "g");
+  // حدّ القراءة (R4) باقٍ 600: قِيس في هـ5-ل (زمن المعالج، الإصداران بالتناوب): على أطول 200 كتلةٍ من المتون نحو 6–15 ميكروثانية للكتلة،
+  // وعلى نصٍّ لاتيني الأول طوله 4,200 محرف 28–32 عند 600 و93–107 عند 2,000 و193–217 عند 4,096؛ ولا جملة مؤلَّفة تحتاج أكثر من 600
+  var DIR_SCAN = 600;
+  var DIR_EN_MIN = 4, DIR_EN_RATIO = 3;    // حدّ الخيار (د) في المحادثة، مضبوطٌ في هـ5-ل (3 وضعفٌ تقلب «شغّل npm run build»)
+  // المقاطع التقنية (R5، R6): لا تُعدّ ولا تحكم أينما وقعت
+  var DIR_TECH = new RegExp([
+    "`[^`\\n]*`",                                                     // شيفرةٌ مكتوبة بعلامتيها
+    "</?[A-Za-z][\\w:.-]*(?:\\s[^<>]*)?/?>",                         // وسم
+    "\\$?\\{\\{?[\\w.$#:,-]{1,60}\\}?\\}",                            // {name} و{{count}} و${value}
+    "%(?:\\d{1,3}\\$)?[-+0#]{0,4}\\d{0,4}(?:\\.\\d{1,4})?(?:l{0,2}[sdifuxXcegEG]|@)(?![A-Za-z0-9])",   // %s و%1$s و%@
+    "\\$[A-Za-z_][\\w.-]*",                                           // $VAR
+    "[A-Za-z][A-Za-z0-9+.-]*://[^\\s<>\"']*",                         // عنوانٌ بمخطّط
+    "www\\.[^\\s<>\"']+",
+    "[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+",                               // بريد
+    "@[\\w.-]+",                                                      // معرّف
+    "[A-Za-z]:[\\\\/][^\\s<>\"'|]*",                                  // C:\…
+    "[\\w.~-]*[/\\\\][^\\s<>\"'|]*",                                  // مسارٌ أو رمزٌ فيه شرطةٌ مائلة
+    "[\\w-]+(?:\\.[\\w-]+)*\\.[A-Za-z][A-Za-z0-9]{1,5}(?![\\w])"      // claude.ai وindex.js وREADME.md
+  ].join("|"), "g");
+  // حرفٌ قويٌّ من اليسار: لاتيني أو يوناني أو كيريلي وحده. وما في نطاق العربية وليس حرفًا (الفاصلة «،» والأرقام الهندية) محايدٌ لا يُعدّ من اليسار
+  // (كان يُعدّ: فـ«، أو» وأخواتها من قطع الواجهة صارت ltr، وفاصلةٌ عربية مفردة بين كلمتين تُعدّ كلمةً إنجليزية)
+  var DIR_LETTER = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
+  // حرفٌ قويٌّ من اليمين: حرفٌ لا رقمٌ عربيٌّ هندي ولا فاصلة (رقمٌ عربي وفاصلةٌ عربية ليسا قويَّين في خوارزمية الاتجاه)، أو ترقيمٌ قويّ «؛» و«؟»
+  var DIR_RTL = new RegExp("(?:(?=\\p{L})" + RTL_ONE.source + ")|[\\u061B\\u061D-\\u061F\\u066D\\u06D4]", "u");
+  var DIR_NAME = /[A-Z\u00C0-\u00DE0-9\u0660-\u0669\u06F0-\u06F9]/;   // حرفٌ كبير أو رقمٌ في الكلمة: اسم (Claude وiPhone وS25)
+  var DIR_ICU = /\{\s*[\w.]+\s*,\s*(?:plural|select|selectordinal|number|date|time)\b/;
+  var DIR_ICU_ALL = /\{\s*[\w.]+\s*,\s*(?:plural|select|selectordinal|number|date|time)\b[^{}]*/g;
+  var DIR_ICU_KEY = /(?:=\d+|[A-Za-z][\w-]*)\s*(?=\{)/g;
+  var DIR_OURS = /[.#@~\/*+(\[\\]/;           // ما يلي علامةً كتبناها نحن (LTR_HEAD وparenPass)
   function firstStrong(s) {
     for (var i = 0; i < s.length; i++) {
       var c = s.charAt(i);
@@ -419,27 +453,80 @@
     }
     return null;
   }
+  // ما يحكم به dir="auto" في كروم: أولُ قويٍّ في النص، والعلامتان قويّتان. ★ (مراجعة هـ5-ل) والشيفرة (DIR_CODE) قبل أول قويٍّ مجهولةٌ هنا: المتصفح
+  // يقرأ نصّها، وقد يكون أولها عربيًّا (شيفرةٌ فيها نصٌّ عربي ثم «is the greeting string» تُعطي auto منه rtl والقاعدة ltr) أو بلا قويٍّ؛ فلا نتركها لـauto ونكتب الحكم
+  function autoOf(s) {
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c === DIR_CODE) return "code";
+      if (c === DIR_LRM) return "ltr";
+      if (c === DIR_RLM || c === DIR_ALM) return "rtl";
+      if (DIR_RTL.test(c)) return "rtl";
+      if (LTR_ONE.test(c)) return "ltr";
+    }
+    return null;
+  }
   // مقاطعُ العزل من اليمين (RLI … PDI) غير المتداخلة — ما يلفّ به المحرّك ترجمتَه المختلطة
   var RLI_SEG = new RegExp("\\u2067[^\\u2066-\\u2069]*\\u2069", "g");
+  // حكم رصف الخالص على نصٍّ: "rtl" أو "ltr" أو null (لا حرف قويًّا خارج المقاطع التقنية)، وopt.ui يُسقط حدّ المحادثة
+  function readingOrder(text, opt) {
+    var s = String(text).slice(0, DIR_SCAN);
+    var skip = function (m) { return DIR_SKIP.repeat(m.length); };
+    var v = s.replace(DIR_TECH, skip);
+    // رسالة ICU (صيغ الجمع والاختيار) لا تُعرض كما هي: رأسها ومفاتيح فروعها ليست كلماتٍ («{count, plural, one {…} other {…}}»)
+    if (v.indexOf("{") >= 0 && DIR_ICU.test(v)) v = v.replace(DIR_ICU_ALL, skip).replace(DIR_ICU_KEY, skip);
+    // أول حرفٍ أو علامة خارج المقاطع التقنية وخارج ما بين محرف عزلٍ وخاتمته (R1)
+    var first = null, mark = null, depth = 0, chat = !(opt && opt.ui);
+    for (var i = 0; i < v.length && first === null; i++) {
+      var c = v.charAt(i), k = c.charCodeAt(0);
+      // ★ (مراجعة هـ5-ل، فحص الاتجاه: صنف الأكاديمية e262af4f4a91) في نصّنا ({ui:true}) العزلُ RLI…PDI هو ما يلفّ به المحرّك ترجمتَه المختلطة
+      // (bidiWrap)، فما داخله عربيّتُنا لا مقطعٌ يُتخطّى: يُقرأ أولُ قويٍّ فيه كما يقرؤه الأساس وdir="auto" في كروم. كان تخطّيه يجعل بطاقةً أولُها
+      // عنوانٌ مترجَمٌ معزول وبعده وصفٌ إنجليزيٌّ لم يُترجم تُحسب بأول لاتينيٍّ بعد العزل ثم بعدّ الكلمات ltr. وفي المحادثة يبقى التخطّي (R1)
+      if (k >= 0x2066 && k <= 0x2069) {
+        if (chat) { if (k === 0x2069) { if (depth) depth--; } else depth++; }
+        continue;
+      }
+      if (depth) continue;
+      if (c === DIR_LRM || c === DIR_RLM || c === DIR_ALM) {
+        // علامتنا نحن (قبل رمز بادئةٍ أو قوس) لا تحكم (§٦.٢)؛ وعلامة الكاتب قبل كل حرفٍ تحكم (R3). وفي نصّنا ({ui:true}) العلامات كلها
+        // علاماتنا (ltrMarks وltrDates): لا تحكم أبدًا (فحص الاتجاه، أكاديمية: عنوانٌ معزول ثم ‎«4 دروس» صار ltr)
+        if (chat && mark === null && !DIR_OURS.test(s.charAt(i + 1))) mark = c === DIR_LRM ? "ltr" : "rtl";
+        continue;
+      }
+      if (DIR_RTL.test(c)) first = "rtl";
+      else if (DIR_LETTER.test(c)) first = "ltr";
+    }
+    if (first === null) return null;
+    if (mark) return mark;
+    if (first === "rtl" && !chat) return "rtl";
+    // عدّ الكلمات (R2)
+    var words = v.split(/\s+/), rtl = 0, ltr = 0, lower = 0, names = 0;
+    for (var w = 0; w < words.length; w++) {
+      var word = words[w], lead = null;
+      for (var j = 0; j < word.length; j++) {
+        var ch = word.charAt(j);
+        if (DIR_RTL.test(ch)) { lead = "r"; break; }
+        if (DIR_LETTER.test(ch)) { lead = "l"; break; }
+      }
+      if (lead === "r") { rtl++; names = 0; }
+      else if (lead === "l") {
+        if (DIR_NAME.test(word.replace(DIR_SKIP_ALL, ""))) names = 1;
+        else { ltr += 1 + names; names = 0; if (!/^[-\u2013\u2014]/.test(word)) lower++; }   // وسيطٌ («-d» و«--save») لا يُعدّ كلمةً في الحدّ
+      }
+    }
+    if (first === "rtl") return lower >= DIR_EN_MIN && ltr >= rtl * DIR_EN_RATIO ? "ltr" : "rtl";
+    return rtl > ltr ? "rtl" : "ltr";
+  }
   function resolveDir(text, opt) {
     if (!text) return null;
-    var s = String(text).slice(0, 600); // عيّنةٌ تكفي للحكم — ولا نمشي على نصٍّ طويل
-    // ما قويُّه كلُّه داخل عزلٍ من اليمين: RTL (وما خرج عنه شيءٌ منه فللدرجات بعدُ)
+    var s = String(text).slice(0, DIR_SCAN);
+    // ما قويُّه كلُّه داخل عزلٍ من اليمين: RTL (وما خرج عنه شيءٌ منه فللقاعدة بعدُ)
     if (s.indexOf("\u2067") !== -1 && firstStrong(s.replace(RLI_SEG, " ")) === null) return "rtl";
-    var raw = firstStrong(s);
-    if (raw === null) return null;                  // لا حرف قويّ ⇒ dir=auto يكفي
-    var afterStrip = firstStrong(s.replace(LEAD_NOISE, ""));
-    // ١) التجريد غيّر الحكم ⇒ نصرّح به — ولبُّ الإصلاح أن الضجيج البادئ لا يحكم
-    if (afterStrip && afterStrip !== raw) return afterStrip;
-    // ٢) أغلبيةٌ حاسمة: هامشٌ مضاعَفٌ وعددٌ معتبر، وإلا فلا نخالف المنصة
-    var r = (s.match(RTL_ALL) || []).length;
-    var l = (s.match(LTR_ALL) || []).length;
-    if (r + l >= 12) {
-      if (raw !== "rtl" && r >= l * 2) return "rtl";
-      if (raw !== "ltr" && l >= r * 2) return "ltr";
-    }
-    if (opt && opt.ui && r > l) return "rtl";       // خارج المحادثة: أغلبيةٌ عربية بسيطة تكفي
-    return null;                                    // لم نجزم ⇒ اتركها لـdir="auto"
+    var want = readingOrder(s, opt);
+    // لا حرف قويّ خارج المقاطع التقنية ⇒ dir=auto يكفي؛ إلا في نصّنا ({ui:true}) وفيه من نطاق العربية شيء («،» و«/شهر» والأرقام الهندية): rtl كالأساس
+    if (want === null) return opt && opt.ui && RTL_ONE.test(s) ? "rtl" : null;
+    if (want === "rtl" && opt && opt.ui) return "rtl";
+    return want === autoOf(s) ? null : want;        // ما يوافق المنصة لا نكتبه
   }
 
   // ★ (ر24-د2، مراجعة ر24-د F-05) ما يقبله «فحص الاتجاه» وفحص الحزم من روابط الصفحة: https وحدها، ومضيفُ الصفحة أو عائلتا claude.ai وanthropic.com.
@@ -603,9 +690,12 @@
    *   %C<n>        مكانٌ (res.C) يُعرَّب إن عُرف وإلا بقي كما ورد — لا يُفشل النمط؛
    *   %T<n>        ★ الالتقاط مفتاحٌ حرفيٌّ في قاموس الموقع النشط (res.T، litLookup) فتُوضع عربيته؛ وما ليس مفتاحًا يُفشل النمط كـ%M
    *                فيُجرَّب التالي، ويبقى النصّ إنجليزيًّا كلّه لا مختلطًا. ولا تداخل: لا يُطلب الالتقاط في الجموع ولا في الأنماط.
+   *   %R<n>        ★ (هـ2-ب) وقتٌ أو وقتٌ نسبي بآلة المحرّك القائمة (res.R، timeGet): الساعة «h[:mm] AM|PM» (والمسافة قبل AM|PM عاديةٌ أو ضيقةٌ أو لا شيء، كأنماط الوقت القائمة) بجدول ص/م (%P)، و«N <وحدة> ago»
+   *                بمدخل الجمع القائم في القاموس («%d day ago»…)، والكلمات المغلقة (just now وnow وtoday وyesterday) بمفتاحها الحرفي؛
+   *                وما سوى ذلك، أو ما لا مدخل له، يُفشل النمط كـ%M فيبقى النصّ إنجليزيًّا كلّه. ولا عربية في المحرّك ولا نمطَ متداخل.
    * تمريرةٌ واحدة على القالب: ما يُوضع فيه (عربية مفتاحٍ، أو التقاطٌ خام) لا يُقرأ ثانيةً بحثًا عن رمز — عربيةٌ فيها «$20» أو «%M1» كانت
    * تُقرأ مجموعةً لو عُوِّضت الرموز تتابعًا كما كانت قبل %T (والنتيجة للرموز القديمة هي هي: قيمها جداولُ عربيةٌ ثابتة). */
-  var PAT_TOKEN = /%([MWPCT])(\d)|\$(\d)/g;
+  var PAT_TOKEN = /%([MWPCTR])(\d)|\$(\d)/g;
   function fillPattern(ar, m, res, cap) {
     res = res || {};
     var bad = false;
@@ -643,12 +733,81 @@
   // ★ (ر12) مُحلِّلات رموز القالب لـfillPattern، واحدةٌ للمحرّك وللأدوات: %M/%W/%P/%C من الجداول المغلقة (PAT_MAPS)، و%T في الجداول
   // الحرفية التي تُرجعها tables() — المحرّك: تصحيحات المستخدم ثم قاموس الموقع النشط؛ والأدوات (toolRes): قاموس النطاق وحده
   function mapGet(map) { return function (x) { return typeof x === "string" && hasOwn(map, x) ? map[x] : undefined; }; }
-  function patternRes(tables) {
-    return { M: mapGet(PAT_MAPS.M), W: mapGet(PAT_MAPS.W), P: mapGet(PAT_MAPS.P), C: mapGet(PAT_MAPS.C),
-             T: function (raw) { var t = tables(); return t ? litLookup(t, raw) : undefined; } };
+  // ★ (ت20-11-ب، ٢٣ جمادى الآخرة ١٤٤٨هـ) ص/م لكل قاموس: قاموسٌ يكتب في patMaps.P صيغتَي مفتاحَي الجدول المغلق (claude.ai: «ص» و«م» كما يكتبها
+  // كتالوجه الرسمي) فتُستعمل في قاموسه وحده؛ والمفاتيح مفاتيح PAT_MAPS.P لا غير (الجدول يبقى مغلقًا: لا يطابق النمطُ بمفتاحٍ لا يعرفه)، وما لم
+  // يكتبه القاموس، وكل قاموسٍ بلا patMaps (المواقع الأخرى)، يبقى على الجدول المشترك «صباحًا» و«مساءً». maps: كائنٌ أو دالةٌ تُرجعه (المحرّك)
+  function periodGet(maps) {
+    return function (x) {
+      if (typeof x !== "string" || !hasOwn(PAT_MAPS.P, x)) return undefined;
+      var m = typeof maps === "function" ? maps() : maps, o = m && typeof m === "object" ? m.P : null;
+      return o && typeof o === "object" && hasOwn(o, x) && typeof o[x] === "string" && o[x] ? o[x] : PAT_MAPS.P[x];
+    };
   }
-  // للأدوات (البناء والفحص والقياس): حكمُ المحرّك نفسه على قاموس النطاق المشحون (لا تصحيحات مستخدم)
-  function toolRes(strings) { return patternRes(function () { return [strings || {}]; }); }
+  // ★ (هـ2-ب، ٢٥ جمادى الآخرة ١٤٤٨هـ) %R: قيمة خانة الوقت («Created {time}» و«Created {relativeTime}») تُعرَّب بآلة المحرّك القائمة لا بعربيةٍ
+  // جديدة: الساعة بجدول ص/م (periodGet، كالنمط «$1:$2 %P3»)، والوقت النسبي الماضي بمدخل الجمع القائم (plural: tryPlural المحرّك، أو
+  // pluralGet للأدوات)، والكلمات المغلقة بمفتاحها الحرفي. وما سوى هذه الأشكال المغلقة لا يُسأل عنه شيء: يُفشل النمط فيبقى النصّ إنجليزيًّا
+  // كلّه لا مكسورًا (كان «{duration} ago» المحدود يأخذ «Created 2 days» قيمةً لمتغيّره). ولا مستقبل («in 2 days»): لا كلمات له في القاموس
+  // ★ (هـ2-ب، المراجعة المستقلة) الساعة كما تكتبها أنماط الوقت القائمة («…at {time}»: ‎(\d{1,2}(?::\d{2})?)\s?(AM|PM)‎): الدقائق اختيارية،
+  // وما قبل AM|PM مسافةٌ أو المسافة الضيقة غير الفاصلة التي يكتبها Intl في كروم (‎\s‎ تشملها) أو لا شيء — وكانت المسافة العادية وحدها
+  var TIME_CLOCK = /^(\d{1,2}(?::\d{2})?)\s?(AM|PM)$/;
+  var TIME_AGO = /^\d+ (?:second|minute|hour|day|week|month|year)s? ago$/;
+  // ★ (هـ5-أ، ٢٦ جمادى الآخرة ١٤٤٨هـ) صيغة أداة التنكير للوحدة الواحدة («a day ago» و«an hour ago»): هي «1 <وحدة> ago» بعينها، فتُعرَّب بمدخل الجمع
+  // القائم عند العدد 1 (لا عربية جديدة). والجدول مغلق: «a» للوحدات إلا الساعة، و«an» للساعة وحدها؛ و«a few seconds ago» وغيرها لا تطابق فيبقى النصّ كما كان
+  var TIME_ART = /^(?:a (second|minute|day|week|month|year)|an (hour)) ago$/;
+  var TIME_WORD = /^(?:just now|now|today|yesterday)$/;
+  function timeGet(tables, maps, plural) {
+    var P = periodGet(maps);
+    return function (raw) {
+      if (typeof raw !== "string") return undefined;
+      var k = textKey(raw, Infinity), m;
+      if (k === null) return undefined;
+      if ((m = TIME_CLOCK.exec(k))) { var p = P(m[2]); return p === undefined ? undefined : m[1] + " " + p; }
+      if (TIME_AGO.test(k)) { var v = typeof plural === "function" ? plural(k) : undefined; return typeof v === "string" && v ? v : undefined; }
+      if ((m = TIME_ART.exec(k))) { var va = typeof plural === "function" ? plural("1 " + (m[1] || m[2]) + " ago") : undefined; return typeof va === "string" && va ? va : undefined; }
+      // ★ (هـ2-ب3، ٢٥ جمادى الآخرة ١٤٤٨هـ) الكلمة المغلقة بمفتاحها، ثم بمفتاحها بالحرف الأول الكبير: «yesterday» داخل الجملة لا مفتاح له وله
+      // «Yesterday» (وكانت قيمته تقع على النمط العامّ فتُرسم إنجليزيةً داخل العربية). المفتاحان من القاموس القائم، ولا عربية جديدة
+      if (TIME_WORD.test(k)) { var t = tables(); if (!t) return undefined; var w = litLookup(t, k); return w !== undefined ? w : litLookup(t, k.charAt(0).toUpperCase() + k.slice(1)); }
+      return undefined;
+    };
+  }
+  // ★ (هـ2-ب) مدخل الجمع للأدوات بحكم المحرّك (engine.js tryPlural وpluralIndex): المفرد والجمع حول ‎%d‎، والصيغة بقواعد العربية
+  // (zero one two few many other)، وما لا صيغة له فالأخيرة — للتحقق من %R في البناء والفحص والقياس، لا للمحرّك (له tryPlural)
+  var PL_ORDER = ["zero", "one", "two", "few", "many", "other"];
+  function pluralGet(plurals) {
+    var list = [], pr = null;
+    try { pr = new Intl.PluralRules("ar"); } catch (e) { pr = null; }
+    for (var eng in plurals || {}) {
+      if (!hasOwn(plurals, eng)) continue;
+      var spec = plurals[eng] || {}, pats = [eng, spec.plural];
+      for (var j = 0; j < 2; j++) {
+        var pat = pats[j];
+        if (!pat || typeof pat !== "string") continue;
+        try { list.push({ re: new RegExp("^" + pat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("%d", "(\\d+)") + "$"), forms: spec.forms || [] }); } catch (e) {}
+      }
+    }
+    return function (text) {
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i].re.exec(text);
+        if (!m) continue;
+        var n = +m[1], cat = pr ? pr.select(n) : (n === 1 ? "one" : "other"), ix = PL_ORDER.indexOf(cat);
+        if (ix < 0) ix = PL_ORDER.indexOf("other");
+        var f = list[i].forms[ix];
+        if (f === undefined) f = list[i].forms[list[i].forms.length - 1] || "";
+        return f.replace("%d", n);
+      }
+      return undefined;
+    };
+  }
+  function patternRes(tables, maps, plural) {
+    return { M: mapGet(PAT_MAPS.M), W: mapGet(PAT_MAPS.W), P: periodGet(maps), C: mapGet(PAT_MAPS.C),
+             T: function (raw) { var t = tables(); return t ? litLookup(t, raw) : undefined; },
+             R: timeGet(tables, maps, plural) };
+  }
+  // للأدوات (البناء والفحص والقياس): حكمُ المحرّك نفسه على قاموس النطاق المشحون (لا تصحيحات مستخدم)؛ maps: patMaps القاموس إن كتبه؛
+  // ★ (هـ2-ب) plurals: جموع القاموس (كائنها)، لـ%R بالوقت النسبي كما يحكم المحرّك — وبلاها لا يُعرَّب بـ%R إلا الساعة والكلمات المغلقة
+  function toolRes(strings, maps, plurals) {
+    return patternRes(function () { return [strings || {}]; }, maps, plurals ? pluralGet(plurals) : null);
+  }
   // ★ (ر12) نمطٌ يعرّب النصّ حقًّا بحكم المحرّك: يطابق تعبيرُه ويقبل fillPattern رموزه ⇒ {m, out}، وإلا null (فيُجرَّب التالي)
   function patternApply(re, ar, s, res, cap) {
     var m = String(s).match(re);
@@ -658,8 +817,8 @@
   }
   // ★ (ر12) القيم الملتقطة التي يُظهرها الناتج خامًا: كل التقاطٍ إلا ما لا يستهلكه إلا %T (تحلّ محلّه عربية مفتاح) — لفحص الخلط في الأدوات
   function rawCaps(ar, m) {
-    var raw = {}, tOnly = {}, x, R = /%([MWPCT])(\d)|\$(\d)/g;
-    while ((x = R.exec(String(ar)))) { if (x[3] !== undefined) raw[x[3]] = 1; else if (x[1] === "T") tOnly[x[2]] = 1; }
+    var raw = {}, tOnly = {}, x, R = /%([MWPCTR])(\d)|\$(\d)/g;
+    while ((x = R.exec(String(ar)))) { if (x[3] !== undefined) raw[x[3]] = 1; else if (x[1] === "T" || x[1] === "R") tOnly[x[2]] = 1; }
     var out = [];
     for (var i = 1; i < m.length; i++) if (m[i] !== undefined && (raw[i] || !tOnly[i])) out.push(m[i]);
     return out;
@@ -1002,8 +1161,28 @@
   // الفقرة. أما زائدٌ بعد كلمةٍ ومسافة فرابطٌ بين كلمتين لا بادئة: «المحادثة + Claude Code» (نوع مقعد، 34 كتلة) يُرسم الزائد فيه بين الكلمتين كما
   // يجب، والعلامة كانت ستنقله إلى طرف الاسم اللاتيني
   var LTR_HEAD = new RegExp("((?<=^|[\\s\\u0600-\\u06FF(\\u00AB\"'])(?<![A-Za-z0-9]\\s+)[.#@~/*]+|(?<=^|[(\\u00AB\"'])\\+ )(?=[A-Za-z])", "g");
-  function ltrMarks(s) {
+  // ★ (هـ5-ل، ٢ رجب ١٤٤٨هـ — إصلاح ج من دراسة رصف، السؤال 176 (أ)) تاريخٌ رقميٌّ بشرطتين («2026-09-22» و«22-09-2026») أو وقتٌ بـAM/PM بعد حرفٍ
+  // عربي في نصٍّ نكتبه نحن: قاعدة يونيكود W2 تجعل أرقامه بعد الحرف العربي أرقامًا عربية والشرطةَ بينها محايدةً تأخذ اتجاه الفقرة، فتنقلب أجزاؤه
+  // («22-09-2026»)، والوقت يُرسم «AM 10:30». فتسبقه علامة LRM ملاصقة كعلاماتنا الأخرى فيُقرأ كما كُتب، وينظّفها النسخ كسائرها (القرار 112، ر24-هـ).
+  // ولا يُعلَّم ما قبله حرفٌ لاتيني أو لا قويَّ قبله (يُرسم كما كُتب بلا علامة)، ولا جزءٌ من رمزٍ أطول، ولا «30-60-90» (لا سنة فيه)؛ والنسبة
+  // والمبلغ والعدد ذو الإشارة والنطاق على يونيكود كما كانت (السؤال 176). متكافئةُ التكرار: لا علامة قبل ما تسبقه علامة
+  var DATE_TOK = /(?:\d{4}-\d{1,2}-\d{1,2}(?:[T ]\d{1,2}:\d{2}(?::\d{2})?)?|\d{1,2}-\d{1,2}-\d{4}|\d{1,2}:\d{2}(?::\d{2})?\s?[AaPp]\.?[Mm]\.?(?![A-Za-z]))(?![\d-])/g;
+  function ltrDates(s) {
     s = String(s);
+    if (!/\d[-:]\d/.test(s) || !RTL_ONE.test(s)) return s;
+    return s.replace(DATE_TOK, function (m, at, str) {
+      var p = str.charAt(at - 1);
+      if (p === String.fromCharCode(0x200E) || /[A-Za-z0-9_.\/:-]/.test(p)) return m;
+      for (var k = at - 1; k >= 0; k--) {
+        var c = str.charAt(k);
+        if (RTL_ONE.test(c)) return String.fromCharCode(0x200E) + m;
+        if (LTR_ONE.test(c) || /[\u200E\u200F\u2066-\u2069]/.test(c)) return m;
+      }
+      return m;
+    });
+  }
+  function ltrMarks(s) {
+    s = ltrDates(s);
     if (!/[#+.@~*\/\[\]\\]/.test(s) || !/[A-Za-z]/.test(s)) return s;
     // ★ (مراجعة ر12-ب، ٥ جمادى الأولى ١٤٤٨هـ) إلا بادئةً فيها «*» تقابلها «*» في آخر المقطع نفسه («*text*» و«**bold**» و«*.test.*»: طرفان
     // متناظران لا نمطُ أذونات): كلاهما محايدٌ يأخذ اتجاه الفقرة فيُرسمان متناظرَين كما يُقرآن، والعلامة قبل الأول وحده كانت تضمّه إلى المقطع دون
@@ -1414,6 +1593,285 @@
     return ("0000000" + (h2 >>> 0).toString(16)).slice(-8) + ("0000000" + (h1 >>> 0).toString(16)).slice(-8);
   }
   function blockFp(tpl) { return fp64("b" + BLOCK.V + "\n" + tpl); }
+  // ★★ (ت20-11-ج، ٢٣ جمادى الآخرة ١٤٤٨هـ — القرارات 188 و189 و190، ملحق ت20-11 (ح)) مدخل الرسالة الموسومة كاملة: الجدول "tagged" في ar.json.
+  // رسائل claude.ai التي ينقل فيها الرسمي كلمةً عبر حدّ وسمٍ (من داخل <b> أو رابطٍ أو <code> إلى خارجه أو العكس) أو يلصق كلمتين أو يفصلهما عند الحدّ
+  // لا يعطيها حرفيُّ المقطع (عقدة نصٍّ وحدها) دون أن يُسقط كلمةً أو يكرّرها في مقطعٍ آخر مشترك. فتُطلب الكتلة كلُّها (وضع الكتلة: blockOwner
+  // وblockBounds وextractBlock بحماية blockProt قبل قراءة أي نص) بمفتاحٍ واحد، وتُكتب خانةٌ عربية لكل عقدة نص (لا innerHTML، ولا مساس بعنصرٍ ولا سمة).
+  // الصيغة (ar.json ‏tagged: { "<المفتاح>": "<القيمة>" }):
+  //   المفتاح: نصُّ الرسالة الإنجليزي كما تعرضه الصفحة، والوسوم علاماتٌ مرقّمة بترتيب ظهورها كما يرقّمها extractBlock: ‎⟦N⟧…⟦/N⟧‎ لعنصرٍ سطري،
+  //     و‎⟦N⟧نصّها⟦/N⟧‎ لذرّة شيفرة (نصُّها ثابتٌ لا يُكتب، ويجب أن يبقى هو هو في القيمة)، و‎⟦N/⟧‎ لذرّةٍ بلا نص (أيقونة)؛ والمسافات مطبَّعة كما يطبّعها
+  //     المحرّك (البياض مسافةٌ واحدة، ولا مسافة في أول الكتلة ولا آخرها) — فهو قالب extractBlock بلا حرف النوع (tagKeyOf).
+  //   القيمة: العربية بالعلامات نفسها عددًا وترتيبًا، والمسافات على الحدّ منها هي؛ وخانةٌ فارغة تُكتب فراغًا (تبقى عقدتها).
+  //   الرموز: خانةٌ تحمل متغيّرًا تُكتب ‎{اسم:num}‎ (عدد) و‎{اسم:date}‎ (تاريخ إنجليزي ← اليوم والشهر العربي والسنة) و‎{اسم:token}‎ (رمزٌ بلا بياض)
+  //     و‎{اسم:word}‎ (حتى أربعة رموز) — رموز manual-patterns — و‎{اسم:pl-zero|pl-one|pl-two|pl-few|pl-many|pl-other}‎ لعدد جمعٍ داخل الرسالة بأرقام
+  //     قسمه العربي وحدها (CAT_RE في merge-icu)؛ ولا التقاطٌ حرّ. وكل رمزٍ في القيمة رمزٌ في المفتاح باسمه ونوعه.
+  //   ★ (هـ2-ب2، ٢٥ جمادى الآخرة ١٤٤٨هـ) ونوعان تُعرَّب قيمتهما ولا تُنسخ: ‎{اسم:time}‎ وقتٌ أو وقتٌ نسبيٌّ ماضٍ بآلة %R نفسها (res.R، timeGet:
+  //     الساعة بص/م القاموس، و«N <وحدة> ago» بمدخل الجمع القائم، والكلمات المغلقة بمفتاحها الحرفي)، و‎{اسم:lit}‎ نصٌّ إلى ثمانية رموز يُطلب مفتاحًا
+  //     حرفيًّا في القاموس كـ%T (res.T، litLookup). وما لا مدخل له لا يطابق به المدخلُ (يُجرَّب التالي، ثم المقاطع)، فلا تُكتب قيمةٌ إنجليزية داخل العربية.
+  // البناء (build.mjs) يرفض المدخل المختلّ (taggedCheck) ويشحن فهرسًا في dictionary.js وحده (taggedIndex): البصمة للمفتاح الثابت، وقائمةً لذي الرموز،
+  // ومقاطع المفاتيح الثابتة (frag) مرشِّحًا رخيصًا: لا تُستخرج كتلةٌ إلا لعقدةٍ نصُّها مقطعٌ من مفتاح.
+  var TAG_MARK = /⟦(\/?)(\d{1,4})(\/?)⟧/g, TAG_TOKEN = /\{([A-Za-z_$][\w$]*):(num|date|token|word|time|lit|wday|pl-(?:zero|one|two|few|many|other))\}/g;
+  var TAG_TOKEN_ANY = /\{[^{}\s]*:[^{}\s]*\}/;
+  var TAG_CAT = {
+    zero: "0", one: "1", two: "2",
+    few: "(?:[3-9]|(?:[1-9]\\d*)?10|[1-9]\\d*0[3-9])",
+    many: "(?:[1-9]\\d*)?(?:1[1-9]|[2-9]\\d)",
+    other: "[1-9]\\d*0[0-2]",
+  };
+  var TAG_MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec";
+  var TAG_SHAPE = {
+    num: "(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)",
+    date: "((?:" + TAG_MONTHS + ") \\d{1,2}(?:, \\d{4})?)",
+    token: "([^\\s⟦⟧]+)",
+    word: "([^\\s⟦⟧]+(?:\\s[^\\s⟦⟧]+){0,3}?)",
+    // ★ (هـ2-ب2) أشكال %R المغلقة وحدها (TIME_CLOCK وTIME_AGO وTIME_WORD، ومعها صيغة أداة التنكير TIME_ART منذ هـ5-أ)، والبياض في المفتاح مسافةٌ واحدة؛ والقيمة تُعرَّب بـres.R. ومعها ساعة
+    // الأربع والعشرين بلا حرف («15:45»، TAG_TIME24) تُكتب كما هي، والتاريخ بأسماء الشهور بآلة النوع date (اليوم والشهر العربي والسنة، res.M): كانت
+    // ‎{time:word}‎ تنسخهما، فلا ينقص بالنوع الجديد ما كان يطابق، ولا تبقى قيمةٌ إنجليزية داخل العربية
+    time: "(\\d{1,2}(?::\\d{2})?\\s?(?:AM|PM)|\\d{1,2}:\\d{2}(?::\\d{2})?|\\d+ (?:second|minute|hour|day|week|month|year)s? ago|a (?:second|minute|day|week|month|year) ago|an hour ago|just now|now|today|yesterday|(?:" + TAG_MONTHS + ") \\d{1,2}(?:, \\d{4})?)",
+    // ★ (هـ2-ب2) نصٌّ إلى ثمانية رموز، والحارس مفتاحه في القاموس (res.T) لا شكله
+    lit: "([^\\s⟦⟧]+(?:\\s[^\\s⟦⟧]+){0,7}?)",
+    // ★ (هـ2-ب3، ٢٥ جمادى الآخرة ١٤٤٨هـ) اسم يومٍ من أيام الأسبوع بالجدول المغلق (PAT_MAPS.W، رمز القالب %W): يُعلنه النهائي في الحقل wday، والقيمة
+    // تُعرَّب بـres.W، وما ليس اسم يومٍ فيه لا يطابق به المدخل — كانت ‎{day:word}‎ تنسخ اسم اليوم إنجليزيًّا داخل العربية
+    wday: "(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue|Wed|Thu|Fri|Sat|Sun)",
+  };
+  var TAG_TIME24 = /^\d{1,2}:\d{2}(?::\d{2})?$/;
+  // التاريخ الإنجليزي بأسماء الشهور ← اليوم والشهر العربي (res.M) والسنة، أو undefined (للنوعين date وtime)
+  function tagDateAr(raw, res) {
+    var d = /^(\S+) (\d{1,2})(?:, (\d{4}))?$/.exec(String(raw)), mo = d && res && typeof res.M === "function" ? res.M(d[1]) : undefined;
+    return typeof mo === "string" ? d[2] + " " + mo + (d[3] ? " " + d[3] : "") : undefined;
+  }
+  // قالب extractBlock ← المفتاح: حرف النوع يسقط (الوسم في الكتالوج لا يعرف أيَّ عنصرٍ يرسمه الموقع)، والشيفرة بنصّها
+  function tagKeyOf(tpl) {
+    return String(tpl).replace(/<c(\d{1,4})>([\s\S]*?)<\/c\1>/g, "⟦$1⟧$2⟦/$1⟧").replace(PH_RE, function (m, cl, k, id, self) {
+      return self ? "⟦" + id + "/⟧" : cl ? "⟦/" + id + "⟧" : "⟦" + id + "⟧";
+    });
+  }
+  // تسلسل العلامات: [[نوع، رقم]…] ("o" فتح، "c" إغلاق، "a" ذرّة) أو null إن اختلّ (إغلاقٌ بلا فتح أو متقاطع، أو رقمٌ مكرّر، أو ترقيمٌ لا يتبع الظهور)
+  function tagMarks(s) {
+    var re = new RegExp(TAG_MARK.source, "g"), m, out = [], stack = [], seen = {}, next = 1;
+    while ((m = re.exec(String(s)))) {
+      var id = +m[2];
+      if (m[1] && m[3]) return null;
+      if (m[3]) { if (seen[id] || id !== next) return null; seen[id] = 1; next++; out.push(["a", id]); }
+      else if (!m[1]) { if (seen[id] || id !== next) return null; seen[id] = 1; next++; stack.push(id); out.push(["o", id]); }
+      else { if (stack.pop() !== id) return null; out.push(["c", id]); }
+    }
+    return stack.length ? null : out;
+  }
+  function tagTokens(s) {
+    var re = new RegExp(TAG_TOKEN.source, "g"), m, out = [];
+    while ((m = re.exec(String(s)))) out.push([m[1], m[2]]);
+    return out;
+  }
+  // المقاطع الثابتة للمفتاح: نصُّ كل خانةٍ بلا رمز فيها حرف (مطبَّعًا كمفتاح العقدة) — مرشِّح المحرّك
+  function taggedFrags(key) {
+    var out = [];
+    String(key).split(/⟦\/?\d{1,4}\/?⟧/).forEach(function (t) {
+      t = t.replace(/\s+/g, " ").trim();
+      if (t && /[A-Za-z]/.test(t) && !TAG_TOKEN_ANY.test(t) && out.indexOf(t) < 0) out.push(t);
+    });
+    return out;
+  }
+  // null: سليم؛ وإلا السبب
+  function taggedCheck(key, value) {
+    if (typeof key !== "string" || !key.trim()) return "مفتاحٌ فارغ";
+    if (typeof value !== "string") return "قيمةٌ ليست نصًّا";
+    if (key !== key.replace(/\s+/g, " ").replace(/^ /, "").replace(/ $/, "")) return "مفتاحٌ غير مطبَّع (بياضٌ مزدوج أو في الطرفين)";
+    var a = tagMarks(key), b = tagMarks(value);
+    if (!a) return "علامات المفتاح مختلّة";
+    if (!a.length) return "مفتاحٌ بلا علامة";
+    if (!b) return "علامات القيمة مختلّة";
+    if (a.length !== b.length) return "عدد العلامات يختلف بين المفتاح والقيمة";
+    for (var i = 0; i < a.length; i++) if (a[i][0] !== b[i][0] || a[i][1] !== b[i][1]) return "ترتيب العلامات يختلف بين المفتاح والقيمة";
+    var strip = function (s) { return String(s).replace(new RegExp(TAG_TOKEN.source, "g"), ""); };
+    if (TAG_TOKEN_ANY.test(strip(key)) || TAG_TOKEN_ANY.test(strip(value))) return "رمزٌ مجهول";
+    // ★ (مراجع ت20-11-ج) متغيّرٌ بلا نوع (‎{name}‎ كما في ICU) لا يُقبل نصًّا حرفيًّا: كان يمرّ فلا يطابق أبدًا
+    if (/\{[A-Za-z_$][\w$]*\}/.test(strip(key)) || /\{[A-Za-z_$][\w$]*\}/.test(strip(value))) return "متغيّرٌ بلا نوع";
+    if (/[⟦⟧]/.test(key.replace(new RegExp(TAG_MARK.source, "g"), "")) || /[⟦⟧]/.test(value.replace(new RegExp(TAG_MARK.source, "g"), ""))) return "علامةٌ مختلّة";
+    // ★ (ت20-15، الجزء الخامس) الرمز المكرّر في المفتاح باسمه ونوعه نفسيهما (كمضيفٍ يُذكر مرّتين في الرسالة) يُقبل: يُطابَق الثاني بإحالةٍ إلى الأول
+    // (taggedCompile)، فلا تطابق الكتلة إلا إن كانت القيمتان واحدة. ويبقى مرفوضًا بنوعٍ آخر، وكلُّ تكرارٍ لرمز جمعٍ (pl-*)
+    var kt = tagTokens(key), vt = tagTokens(value), kmap = {};
+    for (var j = 0; j < kt.length; j++) {
+      if (kmap[kt[j][0]] && (kmap[kt[j][0]] !== kt[j][1] || kt[j][1].indexOf("pl-") === 0)) return "رمزٌ مكرّر في المفتاح";
+      kmap[kt[j][0]] = kt[j][1];
+    }
+    for (var k = 0; k < vt.length; k++) if (kmap[vt[k][0]] !== vt[k][1]) return "رمزٌ في القيمة ليس في المفتاح باسمه ونوعه";
+    // ★ (هـ4-هـ) ومفتاحٌ بلا مقطعٍ ثابتٍ بحرف خارج الرموز يُقبل إن كان له مقطعٌ ثابتٌ طويل بين رمزين (taggedMid): هو مرشِّحه
+    if (!taggedFrags(key).length && !taggedMid(key)) return "لا مقطعَ ثابتًا بحرفٍ في المفتاح (لا مرشِّح)";
+    return null;
+  }
+  // ★ (ت20-11-د، قرار المنسّق (م)) مقاطع المرشِّح لكل مفتاح، تُختار هنا في البناء: أطول مقطعٍ ثابتٍ فيه وحده إن كان من أربعة أحرفٍ فأكثر؛ فلا تُستخرج
+  // كتلةٌ لكلمةٍ قصيرةٍ شائعة من المفتاح (In وuse وand…) كانت تمرّ إلى blockOwner وextractBlock في كل دفعة. والكتلة تُطابق متى بلغ المرورُ عقدةَ ذلك
+  // المقطع (يمرّ المحرّك على عقد الكتلة كلها)، وما كُتب قبلها بالحرفي يُعاد كتابته بالجدول. ومفتاحٌ مقاطعه كلها دون أربعة أحرف (0 من 262 عند
+  // ت20-11-د) يبقى مرشِّحه مقاطعَه كلها كما كان. والعقدة الجديدة في كتلةٍ مكتوبة يمرّرها المحرّك بعضوية التتابع (tgRun)، لا بالمقطع.
+  // ★ (ت20-15، الجزء الخامس) ولا يُختار المقطعُ الأطول إن كان بلا بياضٍ وفيه علامةُ شيفرة (مسارٌ أو ملفٌّ نقطيّ أو خيار: ‎~/.bashrc‎): فقد يكون
+  // نصَّ ذرّة <code> لا يمرّ عليها المحرّك، فلا يبلغ المرورُ عقدتَه أبدًا ويموت المدخل. ومفتاحٌ مقاطعه كلها كذلك يبقى مرشِّحه مقاطعَه كلها
+  var TAG_TRIG_MIN = 4, TAG_CODEY = /^(?=\S*(?:[\/\\~=_`]|\.[A-Za-z]|^-))\S+$/;
+  function taggedTriggers(key) {
+    var f = taggedFrags(key), best = "";
+    f.forEach(function (x) { if (x.length > best.length && !TAG_CODEY.test(x)) best = x; });
+    return best.length >= TAG_TRIG_MIN ? [best] : f;
+  }
+  // ★★ (هـ4-هـ، ٢٦ جمادى الآخرة ١٤٤٨هـ — بقايا هـ2-ب3) المرشِّح على مقطعٍ ثابتٍ بين رمزين (mid). مقطعُ المرشِّح عقدةُ نصٍّ نصُّها هو هو، فالخانة التي
+  // فيها رمزٌ (‎" on {host} from asking … ask {host}’s …"‎) لا تعطي مرشِّحًا، فبقي للمفتاح الكلمةُ الأولى («Stop»: زرٌّ شائع يستخرج كتلته في كل دفعة)
+  // أو لا شيء (‎"⟦1⟧{person} loses access⟦/1⟧, because they aren’t in {name}."‎ رفضه taggedCheck). فالمقطع الثابت الأطول داخل خانةٍ فيها رمز، إن بلغ
+  // TAG_MID_MIN حرفًا وفيه حرف، يكون مرشِّح المفتاح حين لا مقطعَ ثابتًا له أو كان أطولُ مقاطعه دون TAG_MID_PREF: يحمله الفهرس في mid، ويسأل عنه المحرّك
+  // بـtagMidHit (احتواءٌ في النص المطبَّع) لعقدةٍ ليس نصُّها مقطعًا في frag. وما سوى ذلك كما كان (مرشِّح المداخل القائمة الأخرى لا يتغيّر: 1 من 338)
+  var TAG_MID_MIN = 12, TAG_MID_PREF = 8;
+  function taggedMid(key) {
+    var best = "", tok = new RegExp(TAG_TOKEN_ANY.source);
+    String(key).split(/⟦\/?\d{1,4}\/?⟧/).forEach(function (t) {
+      if (!tok.test(t)) return;
+      t.split(new RegExp(TAG_TOKEN_ANY.source)).forEach(function (x) {
+        x = x.replace(/\s+/g, " ").trim();
+        if (x.length > best.length && /[A-Za-z]/.test(x)) best = x;
+      });
+    });
+    return best.length >= TAG_MID_MIN ? best : "";
+  }
+  // مرشِّح المدخل في الفهرس: {frag: [مقاطع]} أو {mid: مقطع}
+  function taggedTrigger(key) {
+    var f = taggedTriggers(key), m = taggedMid(key), top = 0;
+    f.forEach(function (x) { if (x.length > top) top = x.length; });
+    return m && top < TAG_MID_PREF ? { frag: [], mid: m } : { frag: f, mid: "" };
+  }
+  // فهرس البناء: {v, fp: {بصمة: قيمة}, typed: [[مفتاح، قيمة]…], frag: {مقطع: 1}[, mid: {مقطع: 1}]} — frag مقاطع المرشِّح (taggedTriggers)،
+  // وmid مقاطعه بين رمزين (taggedTrigger، هـ4-هـ)، ولا يُكتب الحقل إن لم يكن فيه شيء
+  var TAG_V = 1;
+  function taggedFp(key) { return fp64("t" + TAG_V + "\n" + key); }
+  function taggedIndex(table) {
+    var out = { v: TAG_V, fp: {}, typed: [], frag: {} };
+    Object.keys(table || {}).sort().forEach(function (k) {
+      var v = table[k];
+      if (taggedCheck(k, v) !== null) return;
+      if (tagTokens(k).length) out.typed.push([k, v]); else out.fp[taggedFp(k)] = v;
+      var tr = taggedTrigger(k);
+      tr.frag.forEach(function (f) { out.frag[f] = 1; });
+      if (tr.mid) (out.mid || (out.mid = {}))[tr.mid] = 1;
+    });
+    return out;
+  }
+  // ★ (هـ7، ١٣ رجب ١٤٤٨هـ) مدخلٌ ذو رموز: تعبيرُه (re) ورموزُه (toks) تُبنى عند أول سؤالٍ عنه، ومعه نصُّه الثابت قبل أول رمزٍ وبعد آخر رمز (pre، suf):
+  // مفتاحٌ لا يبدأ بالأول أو لا ينتهي بالثاني لا يُشغَّل عليه التعبير (taggedFind1). كانت التعابير كلها تُبنى في كل تحميلٍ وتُشغَّل على كل كتلةٍ مرشَّحة
+  function TagTyped(k, v) {
+    var m, rx = new RegExp(TAG_TOKEN.source, "g"), first = -1, last = 0;
+    while ((m = rx.exec(k))) { if (first < 0) first = m.index; last = rx.lastIndex; }
+    this.k = k; this.v = v; this.pre = first < 0 ? k : k.slice(0, first); this.suf = first < 0 ? "" : k.slice(last); this.c = null;
+  }
+  TagTyped.prototype.may = function (key) {
+    return key.length >= this.pre.length + this.suf.length && key.lastIndexOf(this.pre, 0) === 0 &&
+      (!this.suf || key.indexOf(this.suf, key.length - this.suf.length) === key.length - this.suf.length);
+  };
+  function tagTypedOf(e) {
+    if (e.c) return e.c;
+    var k = e.k, toks = [], re = "^", last = 0, m, rx = new RegExp(TAG_TOKEN.source, "g"), grp = {};
+    while ((m = rx.exec(k))) {
+      re += escapeRe(k.slice(last, m.index));
+      // الرمز المكرّر (taggedCheck: الاسم والنوع نفسهما) إحالةٌ إلى مجموعة أوّل ظهورٍ له، لا مجموعةٌ جديدة: فتبقى toks[j] للمجموعة j+1
+      // ★ (مراجع ت20-15، الجزء الخامس) الإحالة في مجموعةٍ غير ملتقِطة: فلا يلتصق بها رقمٌ حرفيٌّ بعدها (‎\\15‎ ← هروبٌ ثُماني بلا راية u، فلا تطابق أبدًا)
+      if (hasOwn(grp, m[1])) re += "(?:\\" + grp[m[1]] + ")";
+      else {
+        re += m[2].indexOf("pl-") === 0 ? "(" + TAG_CAT[m[2].slice(3)] + ")" : TAG_SHAPE[m[2]];
+        toks.push([m[1], m[2]]);
+        grp[m[1]] = toks.length;
+      }
+      last = rx.lastIndex;
+    }
+    re += escapeRe(k.slice(last)) + "$";
+    e.c = { re: null, toks: toks };
+    try { e.c.re = new RegExp(re); } catch (x) {}
+    return e.c;
+  }
+  Object.defineProperty(TagTyped.prototype, "re", { get: function () { return tagTypedOf(this).re; } });
+  Object.defineProperty(TagTyped.prototype, "toks", { get: function () { return tagTypedOf(this).toks; } });
+  // المداخل التي قد تطابق مفتاحًا بهذا المحرف الأول، بترتيبها: ما نصُّه الثابت يبدأ به وما يبدأ برمز. تُحفظ للمحرف
+  function tagTypedFor(C, key) {
+    var ch = key.charAt(0), by = C.by || (C.by = new Map()), l = by.get(ch);
+    if (!l) { l = C.typed.filter(function (e) { return !e.pre || e.pre.charAt(0) === ch; }); by.set(ch, l); }
+    return l;
+  }
+  // للمحرّك والأدوات: الفهرس المشحون ← {fp, typed: [{re, toks, v}], frag}
+  function taggedCompile(idx) {
+    if (!idx || typeof idx !== "object" || idx.v !== TAG_V) return null;
+    var typed = (idx.typed || []).map(function (e) { return new TagTyped(e[0], e[1]); });
+    var frag = Object.create(null);
+    for (var f in idx.frag || {}) if (hasOwn(idx.frag, f)) frag[f] = 1;
+    var mid = [];
+    for (var g in idx.mid || {}) if (hasOwn(idx.mid, g) && g) mid.push(g);
+    return { fp: idx.fp || {}, typed: typed, frag: frag, mid: mid };
+  }
+  function tagFrag(raw) { return String(raw || "").replace(/\s+/g, " ").trim(); }
+  // ★ (هـ4-هـ) النص المطبَّع (tagFrag) يحتوي مقطعًا بين رمزين من الفهرس (mid)؟ لا شيء في الفهرس ⇒ false بلا عمل
+  function tagMidHit(C, s) {
+    var m = C && C.mid;
+    if (!m || !m.length) return false;
+    for (var i = 0; i < m.length; i++) if (s.length >= m[i].length && s.indexOf(m[i]) >= 0) return true;
+    return false;
+  }
+  // المفتاح ← القيمة العربية بعلاماتها ورموزها معوَّضة، أو null. res: مُحلِّلات المحرّك (الشهر من res.M)
+  // ★ (مراجع ت20-11-ج) العدد بفاصلة الآلاف كما تكتبه الصفحة («1,000 files»، ‎#‎ الجمع في en-US): رموز pl-* أرقامٌ وحدها، فكان المدخل يُخفق عند
+  // 1,000 فأكثر فتعود الكتلة إلى المقاطع. فبعد إخفاق المفتاح نفسه يُطلب بأعدادٍ بلا فاصلة ويُعاد كل عددٍ في الناتج إلى صورته (القرار 142، degroupDigits)
+  function taggedFind(C, key, res) {
+    var r = taggedFind1(C, key, res);
+    if (r !== null) return r;
+    var dg = C ? degroupDigits(key) : null;
+    return dg ? regroupDigits(taggedFind1(C, dg.key, res), dg) : null;
+  }
+  function taggedFind1(C, key, res) {
+    if (!C) return null;
+    var fk = taggedFp(key), fv = hasOwn(C.fp, fk) ? C.fp[fk] : undefined;
+    if (typeof fv === "string") return fv;
+    for (var i = 0, TY = tagTypedFor(C, key); i < TY.length; i++) {
+      var e = TY[i], m = e.may(key) && e.re ? e.re.exec(key) : null;
+      if (!m) continue;
+      var vals = {}, bad = false;
+      for (var j = 0; j < e.toks.length; j++) {
+        var raw = m[j + 1], t = e.toks[j][1];
+        if (t === "date") {
+          var dv = tagDateAr(raw, res);
+          if (typeof dv !== "string") { bad = true; break; }
+          vals[e.toks[j][0]] = dv;
+        } else if (t === "wday") {
+          // ★ (هـ2-ب3) اسم اليوم بـres.W (الجدول المغلق نفسه لـ%W)؛ وما لا يعرفه الجدول لا يطابق به هذا المدخل
+          var wv = res && typeof res.W === "function" ? res.W(raw) : undefined;
+          if (typeof wv !== "string" || !wv) { bad = true; break; }
+          vals[e.toks[j][0]] = wv;
+        } else if (t === "time" || t === "lit") {
+          // ★ (هـ2-ب2) الوقت بـres.R والنصّ بـres.T (مُحلِّلات المحرّك نفسها لـ%R و%T)؛ وما لا مدخل له لا يطابق به هذا المدخل
+          var fn = res && typeof res[t === "time" ? "R" : "T"] === "function" ? res[t === "time" ? "R" : "T"] : null, tv = fn ? fn(raw) : undefined;
+          if ((typeof tv !== "string" || !tv) && t === "time") tv = TAG_TIME24.test(raw) ? raw : tagDateAr(raw, res);
+          if (typeof tv !== "string" || !tv) { bad = true; break; }
+          vals[e.toks[j][0]] = tv;
+        } else vals[e.toks[j][0]] = raw;
+      }
+      if (bad) continue;
+      return e.v.replace(new RegExp(TAG_TOKEN.source, "g"), function (x, n) { return hasOwn(vals, n) ? vals[n] : x; });
+    }
+    return null;
+  }
+  // القيمة بعلاماتها ← قالب الكتلة بأنواع رموزها في الصفحة (extractBlock toks)، أو null إن لم تقابل علامةٌ رمزها
+  function taggedTpl(toks, value) {
+    var by = {};
+    for (var i = 0; i < toks.length; i++) if (toks[i].t !== "c") by[toks[i].id] = toks[i];
+    var bad = false;
+    var out = String(value).replace(new RegExp(TAG_MARK.source, "g"), function (m, cl, id, self) {
+      var t = by[+id];
+      if (!t) { bad = true; return m; }
+      if (self) { if (t.t !== "a") bad = true; return t.k === "c" ? "<c" + id + "/>" : "<g" + id + "/>"; }
+      if (t.t === "a") { if (t.k !== "c") bad = true; return cl ? "</c" + id + ">" : "<c" + id + ">"; }
+      return cl ? "</" + t.k + id + ">" : "<" + t.k + id + ">";
+    });
+    return bad ? null : out;
+  }
+  // كتابات الكتلة الموسومة: كـblockWrites، ويُرفض كذلك بياضٌ في خانةٍ لا عقدة فيها (كان يُسقط فتلتصق كلمتان) ⇒ [[عقدة، قيمة]…] أو null
+  function taggedWrites(ex, tpl) {
+    var texts = fitTemplate(ex.toks, tpl, function (i) { return ex.slots[i].nodes.length > 0; });
+    if (!texts) return null;
+    for (var j = 0; j < texts.length; j++) if (texts[j] !== "" && !ex.slots[j].nodes.length) return null;
+    return blockWrites(ex, tpl);
+  }
+  // النص الموصول لقيمةٍ (أو مفتاح) كما تعرضه الصفحة بعد الكتابة: العلامات تسقط ونصُّ الشيفرة يبقى
+  function taggedJoin(s) { return String(s).replace(new RegExp(TAG_MARK.source, "g"), ""); }
   // مفتاح الصفحة لقطعة المتون: مقالات Intercom ومجموعاتها برقمها (العنوان المقروء يتغيّر والرقم ثابت)،
   // وما سواها مسارها القانوني: بلا شرطةٍ ختامية، و«…/index» الختامية مسارُ أبيها.
   // ★ (مراجعة القيود لوثائق Claude Code، ١٦ ربيع الآخر ١٤٤٨هـ) فهرس llms.txt يذكر ‎/docs/en/whats-new/index‎ والموقع
@@ -1563,6 +2021,8 @@
   g.CMLShared = {
     VAR_RE: VAR_RE,
     resolveDir: resolveDir,
+    ltrDates: ltrDates,
+    readingOrder: readingOrder, dirCode: DIR_CODE, dirScan: DIR_SCAN,   // (هـ5-ل) للمحرّك (dirText) وللاختبارات
     escapeRe: escapeRe,
     unescapeLiteral: unescapeLiteral,
     unescapeTemplate: unescapeTemplate,
@@ -1576,6 +2036,7 @@
     patternIndex: patternIndex,
     PAT_MAPS: PAT_MAPS,
     fillPattern: fillPattern,
+    pluralGet: pluralGet,
     litLookup: litLookup,
     patternRes: patternRes,
     toolRes: toolRes,
@@ -1623,5 +2084,22 @@
     b64ToBuf: b64ToBuf,
     bufToB64: bufToB64,
     fontFaceDesc: fontFaceDesc,
+    tagKeyOf: tagKeyOf,
+    tagMarks: tagMarks,
+    taggedFrags: taggedFrags,
+    taggedCheck: taggedCheck,
+    taggedFp: taggedFp,
+    taggedIndex: taggedIndex,
+    taggedTriggers: taggedTriggers,
+    taggedMid: taggedMid,
+    taggedTrigger: taggedTrigger,
+    tagMidHit: tagMidHit,
+    taggedCompile: taggedCompile,
+    tagFrag: tagFrag,
+    taggedFind: taggedFind,
+    taggedTpl: taggedTpl,
+    taggedWrites: taggedWrites,
+    taggedJoin: taggedJoin,
+    TAG_CAT: TAG_CAT,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

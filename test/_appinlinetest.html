@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>app inline test</title>
+<!--
+  ★ (هـ5-ي3، ٢ رجب ١٤٤٨هـ — خلل المالك في claude.ai مع 3.0.0 المنشور) أوراق <style> في رأس صفحة التطبيق تدخل الورقة الحيّة (meta.liveInline = "head > style").
+  في لقطتي المالك والعربية عاملة: زرّا التبديل (المحادثة وClaude Code) في رأس الشريط الجانبي بقيا على حافته اليمنى فوق الشعار وزرّ الطيّ، وغاب نصّ النائب
+  من مربع الكتابة الفارغ. وفي ملف «فحص الاتجاه» عنده (الأساس حيّ) 20 قاعدة غير مغطّاة، منها بمحدِّداتها وقيمها كما هنا: ‎._4650b1‎ float:right،
+  و‎._4650b1>button‎ right:.5rem، و‎._46508‎ right:calc(.5rem + var(--cds-h-control))، و‎#box[data-text-editor][aria-placeholder]:where([data-doc-placeholder]):before‎
+  float:left وmargin-right:-100%. فهذه الصفحة تبني الخللين بتلك القواعد في <style> في الرأس، بالمحرّك الحقيقي على مدخل التطبيق، و«العامل» هنا يبني الورقة
+  الحيّة بالدالة نفسها التي يبنيها بها عامل الخدمة (CMLRtl.buildLiveSheet)، ثم تقيس بالمستطيلات:
+   ١) زرّا رأس الشريط على حافته اليسرى ولا يتقاطعان مع الشعار ولا زرّ الطيّ؛
+   ٢) نصّ النائب (‎:before‎) داخل مربع الكتابة عند بدايته حيث المؤشّر (مدى البداية في الفقرة الفارغة)، ظاهرٌ بعرضٍ غير صفري؛
+   ٣) ورقة <style> داخل حاوية محادثة (.prose) لا تُقرأ ولا تُرسل ولا تُقلب، ولا ورقةٌ في المتن خارجها؛
+   ٤) الكلفة محدودة: ورقةٌ عابرة في الرأس تُضاف وتُزال مرتين لا تبني إلا مرةً واحدة (ذاكرة الصفحة)، ودفعةٌ من 50 ورقة في ثانية ثم ورقةٌ تُستبدل كل
+      200 مث مدة 10 ث لا تطلب إلا بناءً لكل ثلاث ثوانٍ على الأكثر؛ والأعداد والأزمنة في جدول القياس أسفل الصفحة (‎--dump‎).
+  وعلى الأساس (قبل هـ5-ي3: التطبيق لا يقرأ المضمَّنة) تسقط ١ و٢: الزرّان على اليمين فوق زرّ الطيّ والشعار، والنائب عند الطرف الأيسر بعيدًا عن المؤشّر.
+  العقد: document.title = "appinline N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:start}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<style>:root{--cds-h-control:32px}
+.zq-hdr{position:relative;width:320px;height:40px;background:#f3f3f3;margin:8px 0}
+.zq-lead{position:absolute;inset-inline-start:8px;top:4px;display:flex;align-items:center;gap:4px}
+.zq-collapse{width:32px;height:32px;flex:none;padding:0;border:0;margin:0;background:#bbb}
+#static-sidebar-wordmark{width:90px;height:20px;flex:none;background:#888}
+._4650b1{float:right;position:relative;width:calc(1rem + 2 * var(--cds-h-control));height:var(--cds-h-control);margin-top:4px}
+._4650b1>button{position:absolute;top:0;right:.5rem;width:var(--cds-h-control);height:var(--cds-h-control);padding:0;border:0;margin:0;background:#36c}
+._46508{position:absolute;top:0;right:calc(.5rem + var(--cds-h-control));width:var(--cds-h-control);height:var(--cds-h-control);background:#c63}
+.zq-composer{width:420px;border:1px solid #888;padding:8px;margin:8px 0}
+#box{min-height:24px;outline:0;padding:0 4px;white-space:pre-wrap}
+#box p{margin:0}
+#box[data-text-editor][aria-placeholder]:where([data-doc-placeholder]):before{content:attr(aria-placeholder);float:left;margin-right:-100%;color:#777;pointer-events:none;white-space:nowrap}
+.zq-chatbox{width:200px;height:10px;background:#eee}
+.zq-bodybox{width:200px;height:10px;background:#ddd}</style>
+<style id="zq-mut">.zq-mutbox{width:200px;height:10px;background:#cfc}</style>
+<style id="zq-mut2">.zq-mutbox2{width:200px;height:10px;background:#ccf}</style>
+<script>
+// حشوٌ من 1,200 قاعدةٍ فيزيائية في <style> ثالثة في الرأس (قبل الإقلاع): الورقة الحيّة لا تُبنى من أقلّ من 1,000 قاعدة و60 مقلوبًا (LIVE_MIN_RULES وLIVE_MIN_FLIPPED
+// في cml-rtl.js)، وأوراق claude.ai أكبر من ذلك بكثير — فالقواعد قواعدُ المالك نفسها والحشوُ حجمُ موقعٍ لا غير
+(function () { var a = []; for (var i = 0; i < 1200; i++) a.push(".zq-fill-" + i + "{margin-left:" + (i % 9) + "px}"); var f = document.createElement("style"); f.textContent = a.join("\n"); document.head.appendChild(f); })();
+</script>
+<h1>أوراق الرأس المضمَّنة في الورقة الحيّة للتطبيق</h1>
+<div class="zq-hdr" id="hdr"><div class="_4650b1" id="grp"><button id="b1" type="button"></button><div class="_46508" id="b2"></div></div><div class="zq-lead"><button class="zq-collapse" id="col" type="button"></button><div id="static-sidebar-wordmark"></div></div></div>
+<div class="zq-composer" id="comp"><div id="box" contenteditable="true" data-text-editor aria-placeholder="Write your message" data-doc-placeholder><p id="para"><br></p></div></div>
+<div class="prose" id="chat"><style>.zq-chatbox{margin-left:24px}</style><div class="zq-chatbox" id="chatbox"></div></div>
+<style>.zq-bodybox{margin-left:16px}</style><div class="zq-bodybox" id="bodybox"></div>
+<div class="zq-mutbox" id="mutbox"></div><div class="zq-mutbox2" id="mutbox2"></div>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<pre id="measure" dir="ltr"></pre>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script>
+// «العامل»: يبني الورقة الحيّة من نصوص الطلب بالدالة نفسها التي يبني بها عامل الخدمة (لا روابط في هذه الصفحة: المضمَّنة وحدها)، ويقيس زمن البناء
+var REQS = [], BUILDS = [];
+var MOCK = makeChromeMock({
+  session: false,
+  sendMessage: function (msg, cb) {
+    if (!msg || msg.type !== "rtlcss") { if (cb) cb(null); return; }
+    REQS.push({ msg: msg, at: performance.now() });
+    setTimeout(function () {
+      var t0 = performance.now(), built = null;
+      try {
+        var recs = msg.sheets.map(function (x) { return { text: x.inline || "", base: x.url || null, media: x.media }; });
+        built = CMLRtl.buildLiveSheet(recs, {}, {});
+      } catch (e) { built = null; }
+      BUILDS.push({ ms: performance.now() - t0, bytes: msg.sheets.reduce(function (n, x) { return n + (x.inline ? x.inline.length : 0); }, 0) });
+      if (cb) cb(built ? { css: built.css } : null);
+    }, 0);
+  },
+});
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "app", meta: CMLConst.domain("app").meta, default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: {}, patterns: [], plurals: {} } } };
+</script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+// الورقة الحيّة المطبَّقة (سمةٌ منها أو نصّها)، وفراغٌ إن لم تُطبَّق (الأساس) — فلا يرمي الفحص بل يُخفق
+function liveNow(attr) { var el = document.getElementById("cml-live-rtl"); return !el ? "" : attr ? el.getAttribute(attr) || "" : el.textContent; }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function until(fn, ms) { var t0 = Date.now(); return new Promise(function (r) { (function p() { if (fn() || Date.now() - t0 > (ms || 3000)) return r(); setTimeout(p, 50); })(); }); }
+function R(id) { return document.getElementById(id).getBoundingClientRect(); }
+function overlap(a, b) { return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5; }
+function sentText(re) { return REQS.some(function (q) { return re.test(JSON.stringify(q.msg.sheets)); }); }
+function px(v) { return Math.round(parseFloat(v) || 0); }
+var M = {};
+
+async function main() {
+  await until(function () { return document.documentElement.getAttribute("data-cml-rtl") === "live"; }, 4000);
+  await wait(150);
+  check("الجدول: التطبيق يقرأ أوراق <style> في الرأس وحده (head > style)", "head > style", String(CMLConst.domain("app").meta.liveInline));
+  check("الصفحة RTL والورقة الحيّة مطبَّقة من طلبٍ واحد بأوراق الرأس المضمَّنة", "rtl|live|1|S",
+    document.documentElement.getAttribute("dir") + "|" + document.documentElement.getAttribute("data-cml-rtl") + "|" + REQS.length + "|" +
+    (REQS[0] ? REQS[0].msg.sheets.map(function (x) { return x.url ? "L" : "S"; }).join("") : ""));
+
+  // ١) رأس الشريط الجانبي
+  var h = R("hdr"), b1 = R("b1"), b2 = R("b2"), col = R("col"), wm = R("static-sidebar-wordmark");
+  M.header = { b1: [Math.round(b1.left - h.left), Math.round(b1.right - h.left)], b2: [Math.round(b2.left - h.left), Math.round(b2.right - h.left)],
+    collapse: [Math.round(col.left - h.left), Math.round(col.right - h.left)], wordmark: [Math.round(wm.left - h.left), Math.round(wm.right - h.left)], width: Math.round(h.width) };
+  check("★ (هـ5-ي3) زرّا التبديل في رأس الشريط على حافته اليسرى (‎._4650b1‎ float وright مقلوبان): الأول على ‎.5rem‎ والثاني بعده بعرض الزرّ",
+    "8|40|true", Math.round(b1.left - h.left) + "|" + Math.round(b2.left - h.left) + "|" + (Math.max(b1.right, b2.right) <= h.left + h.width / 2));
+  check("★ (هـ5-ي3) ولا يتقاطع أيٌّ منهما مع الشعار ولا مع زرّ طيّ الشريط (وهما على حافته اليمنى في RTL)", "false|false|false|false|true",
+    [overlap(b1, wm), overlap(b1, col), overlap(b2, wm), overlap(b2, col)].join("|") + "|" + (col.right > h.left + h.width - 12));
+
+  // ٢) نائب مربع الكتابة: ‎:before‎ عائمٌ، فموضعه من جهة عومه وعرضه المستعمل وحافة محتوى الصندوق؛ والمؤشّر مدى البداية في الفقرة الفارغة
+  var box = document.getElementById("box"), cs = getComputedStyle(box), ps = getComputedStyle(box, "::before");
+  var br = box.getBoundingClientRect(), comp = R("comp");
+  var cL = br.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), cR = br.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+  // جهة العوم الفعلية: «inline-start» في الصندوق RTL يمين (الورقة الحيّة تكتب القيم المنطقية)
+  var fl = ps.cssFloat, rtlBox = cs.direction === "rtl";
+  var side = fl === "right" || (fl === "inline-start" && rtlBox) || (fl === "inline-end" && !rtlBox) ? "right" : fl === "none" ? "none" : "left";
+  var w = parseFloat(ps.width) || 0, pl = side === "right" ? cR - w : cL, pr = pl + w;
+  var farNeg = side === "right" ? parseFloat(ps.marginLeft) < -w : parseFloat(ps.marginRight) < -w;
+  var rg = document.createRange(); rg.setStart(document.getElementById("para"), 0); rg.collapse(true);
+  var rr = rg.getBoundingClientRect(), caret = rr.width || rr.left ? rr.left : document.getElementById("para").getBoundingClientRect().right;
+  var pr0 = document.getElementById("para").getBoundingClientRect();
+  if (!rr.left && !rr.right) caret = cs.direction === "rtl" ? pr0.right : pr0.left;
+  var hit = document.elementFromPoint((pl + pr) / 2, br.top + Math.min(br.height, 18) / 2);
+  M.placeholder = { float: ps.cssFloat, side: side, width: Math.round(w), left: Math.round(pl - comp.left), right: Math.round(pr - comp.left), caret: Math.round(caret - comp.left),
+    composer: Math.round(comp.width), dir: cs.direction, marginLeft: ps.marginLeft, marginRight: ps.marginRight };
+  check("★ (هـ5-ي3) نصّ النائب (‎:before‎) ظاهرٌ بعرضٍ غير صفري داخل مربع الكتابة، وما تحت وسطه هو الصندوق نفسه",
+    "true|true|true", (w > 20) + "|" + (pl >= comp.left - 0.5 && pr <= comp.right + 0.5) + "|" + !!(hit && (hit === box || box.contains(hit))));
+  check("★ (هـ5-ي3) ويبدأ عند بداية الصندوق حيث المؤشّر (float وmargin-right:-100% مقلوبان): جهة العوم الفعلية، وموضع المؤشّر داخل مستطيله، والهامش السالب في الجهة الأخرى",
+    "right|true|true", side + "|" + (caret >= pl - 2 && caret <= pr + 2) + "|" + farNeg);
+
+  // ٣) ورقة <style> داخل المحادثة وفي المتن: لا تُقرأ ولا تُرسل ولا تُقلب
+  var chs = getComputedStyle(document.getElementById("chatbox")), bbs = getComputedStyle(document.getElementById("bodybox"));
+  check("★ (هـ5-ي3) ورقةٌ داخل حاوية محادثة (.prose) لا تُرسل إلى العامل ولا تُقلب (هامشها الأيسر كما هو)", "false|24|0",
+    sentText(/zq-chatbox\{margin-left:24px/) + "|" + px(chs.marginLeft) + "|" + px(chs.marginRight));
+  check("وورقةٌ في المتن خارج المحادثة لا تُقرأ كذلك (الرأس وحده)", "false|16|0", sentText(/zq-bodybox\{margin-left/) + "|" + px(bbs.marginLeft) + "|" + px(bbs.marginRight));
+
+  // ٤) الكلفة: ورقةٌ عابرة في الرأس (قفل التمرير) تُضاف وتُزال مرتين ⇒ بناءٌ واحد، والعودة من ذاكرة الصفحة
+  var n0 = REQS.length, fp0 = liveNow("data-fp"), lock = document.createElement("style");
+  lock.textContent = "body[data-scroll-locked]{margin-right:15px !important}.zq-lock{right:15px}";
+  for (var k = 0; k < 2; k++) {
+    document.head.appendChild(lock); await wait(700);
+    document.head.removeChild(lock); await wait(700);
+  }
+  M.toggle = { requests: REQS.length - n0, applied: liveNow("data-fp") };
+  check("★ (هـ5-ي3) ورقةٌ عابرة في الرأس تُضاف وتُزال مرتين: طلبٌ واحد (الإضافة الأولى)، والباقي من ذاكرة الصفحة، والورقة المطبَّقة ورقة ما قبلها",
+    "1|true|false", (REQS.length - n0) + "|" + (!!fp0 && M.toggle.applied === fp0) + "|" + /zq-lock/.test(liveNow()));
+
+  // دفعة: 50 ورقة في ثانية ثم ورقةٌ تُستبدل كل 200 مث مدة 10 ث
+  var n1 = REQS.length, b0 = BUILDS.length, t1 = performance.now(), made = [];
+  for (var i = 0; i < 50; i++) {
+    var st = document.createElement("style"); st.textContent = ".zq-burst-" + i + "{margin-left:" + i + "px}";
+    document.head.appendChild(st); made.push(st); await wait(20);
+  }
+  var burstEnd = performance.now();
+  await wait(400);
+  var n2 = REQS.length;
+  var rep = null;
+  for (var j = 0; j < 50; j++) {
+    var nx = document.createElement("style"); nx.textContent = ".zq-stream-" + j + "{padding-left:" + j + "px}";
+    if (rep) document.head.replaceChild(nx, rep); else document.head.appendChild(nx);
+    rep = nx; await wait(200);
+  }
+  await wait(600);
+  var n3 = REQS.length, bs = BUILDS.slice(b0);
+  M.burst = { first: { styles: 50, ms: Math.round(burstEnd - t1), requests: n2 - n1 }, stream: { replacements: 50, everyMs: 200, requests: n3 - n2 },
+    builds: bs.length, buildMsMax: Math.round(Math.max.apply(null, bs.map(function (x) { return x.ms; }).concat([0])) * 10) / 10,
+    buildMsSum: Math.round(bs.reduce(function (a, x) { return a + x.ms; }, 0) * 10) / 10, inlineBytesMax: Math.max.apply(null, bs.map(function (x) { return x.bytes; }).concat([0])),
+    sheetsPerRequestMax: Math.max.apply(null, REQS.slice(n1).map(function (q) { return q.msg.sheets.length; }).concat([0])) };
+  check("★ (هـ5-ي3) دفعةُ 50 ورقة في ثانية لا تطلب إلا بناءً أو اثنين، والاستبدال كل 200 مث مدة 10 ث بناءً لكل ثلاث ثوانٍ على الأكثر، وكلُّ طلبٍ في سقف الأوراق",
+    "true|true|true", (n2 - n1 >= 1 && n2 - n1 <= 2) + "|" + (n3 - n2 >= 1 && n3 - n2 <= 5) + "|" + (M.burst.sheetsPerRequestMax <= CMLConst.RTL_LIVE_SHEETS_MAX));
+  // ٥) (مراجعة هـ5-ي3) ورقةٌ في الرأس يتبدّل نصُّها في مكانها: textContent يستبدل عقدة النص، و‎.data‎ يغيّر العقدة نفسها — لا ورقةٌ تُضاف ولا تُزال،
+  // فكان مراقب الرأس لا يستيقظ وتبقى الورقة الحيّة على النص القديم (على شجرة المنفّذ: لا طلب، والقاعدة الجديدة غير مقلوبة)
+  function mb(id) { var c = getComputedStyle(document.getElementById(id)); return px(c.marginLeft) + "|" + px(c.marginRight); }
+  var n5 = REQS.length;
+  document.getElementById("zq-mut").textContent = ".zq-mutbox{width:200px;height:10px;background:#cfc;margin-left:30px}";
+  await until(function () { return mb("mutbox") === "0|30"; }, 5000);
+  M.mutText = { requests: REQS.length - n5, margins: mb("mutbox") };
+  check("★ (مراجعة هـ5-ي3) ورقةٌ في الرأس يُستبدل نصُّها في مكانها (textContent): يُعاد البناء والقاعدة الجديدة مقلوبة", "true|0|30",
+    (REQS.length > n5) + "|" + mb("mutbox"));
+  var n6 = REQS.length;
+  document.getElementById("zq-mut2").firstChild.data = ".zq-mutbox2{width:200px;height:10px;background:#ccf;margin-left:20px}";
+  await until(function () { return mb("mutbox2") === "0|20"; }, 5000);
+  M.mutData = { requests: REQS.length - n6, margins: mb("mutbox2") };
+  check("★ (مراجعة هـ5-ي3) ويتبدّل نصُّ عقدتها نفسها (characterData): يُعاد البناء كذلك والقاعدة مقلوبة", "true|0|20",
+    (REQS.length > n6) + "|" + mb("mutbox2"));
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+  document.getElementById("measure").textContent = "MEASURE " + JSON.stringify(M);
+}
+main().then(finish, function (e) { check("استثناء غير متوقع", "(لا شيء)", String(e && e.message || e)); finish(); });
+function finish() {
+  document.title = "appinline " + pass + "/" + total;
+  var h = document.createElement("p");
+  h.className = pass === total ? "ok" : "bad";
+  h.textContent = "APPINLINE: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(h);
+}
+</script>

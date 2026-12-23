@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<script>
+  // أصل الملفات قبل نقل العنوان إلى مسار الوثيقة: الروابط النسبية أدناه تُحسم به لا بالمسار الجديد
+  document.write('<base href="' + location.href.replace(/[?#].*$/, "").replace(/[^\/]*$/, "") + '">');
+</script>
+<title>readart frame</title>
+<!--
+  إطار اختبارٍ لصفحة _readarttest.html (4.0.0، م3) — ليس صفحة اختبارٍ بنفسه. ضوابط القراءة في متن مقالةٍ من نطاقٍ واحد (s=<النطاق>) بجدول النطاقات
+  الحقيقي (meta النطاق: حاوية المتن bodyMain أو bodySel، وskipSel، والمسارات) والمحرّك الحقيقي، على بنيةٍ مصنوعة من القياس الحيّ (M3-1 §١: الجذر وما
+  حوله وما فيه مما لا يُمسّ، وحجم الخط وارتفاع السطر في الجذر والفقرة). والنص هنا مثالٌ كتبناه نحن، لا من صفحات المواقع.
+  يشغّل تسلسله وحده ويضع نتائجه في window.RES ([الاسم، المتوقَّع، الناتج]) وwindow.DONE.
+-->
+<script>var jsErr = 0; window.onerror = function () { jsErr++; };</script>
+<style id="siteCss"></style>
+<div id="page"></div>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script>
+var SITE = (/[?&]s=([a-z]+)/.exec(location.search) || [])[1] || "support";
+// البنية المشتركة داخل الجذر: ما يُضبط (فقرة، بند متداخل، عنوان، تنبيه، فقرة في الطيّ، الأخيرة) وما لا يُمسّ (شيفرة، جدول، تنقّل، زرّ، تبويب،
+// بطاقةٌ رابط، جذر قصّ، عنوان الطيّ)
+var INNER = '<h2 id="H">عنوانٌ في المقالة</h2>' +
+  '<p id="P">فقرةٌ أولى في متن المقالة للقياس.</p><p id="P2">فقرةٌ ثانية بعد الأولى.</p>' +
+  '<ul><li id="LI"><p id="LIP">بندٌ في قائمة.</p><ul><li id="LI2">بندٌ متداخل.</li></ul></li><li>بندٌ ثانٍ.</li></ul>' +
+  '<div class="callout"><p id="AS">تنبيهٌ في المتن.</p></div>' +
+  '<pre id="PRE"><code>let sample = 1;</code></pre>' +
+  '<table><tbody><tr><td><p id="TD">خليةٌ في جدول.</p></td><td>خليةٌ ثانية.</td></tr></tbody></table>' +
+  '<nav><ul><li id="NAV">بندٌ في تنقّلٍ داخل المتن.</li></ul></nav>' +
+  '<div role="tablist"><div role="tab"><p id="TAB">تبويب.</p></div></div>' +
+  '<a href="#card" class="card"><p id="CARD">بطاقةٌ رابط.</p></a>' +
+  '<div class="line-clamp-2"><p id="CLAMP">نصٌّ في جذر قصٍّ.</p></div>' +
+  '<details open><summary><p id="SUM">عنوان الطيّ.</p></summary><p id="DET">فقرةٌ في الطيّ.</p></details>' +
+  '<p id="LAST">فقرةٌ أخيرة.</p>';
+var OUT = '<p id="OUT">نصٌّ خارج المتن.</p>';
+// مركز المساعدة يلفّ كل فقرةٍ في غلافها (‎div.intercom-interblocks-paragraph‎؛ القياس الحيّ: 42 من 78 كتلةً وحدها في غلافها)
+var WRAP = function (h) { return h.replace(/(<p id="P2?">[^<]*<\/p>)/g, '<div class="intercom-interblocks-paragraph no-margin">$1</div>'); };
+// صنفا Tailwind v4 كما في أوراق الوثائق والأكاديمية: الحجم وارتفاع السطر من متغيّر الموقع نفسه
+var TW = ":root{--text-sm--line-height:calc(1.25 / .875)}.text-sm{font-size:14px;line-height:var(--tw-leading,var(--text-sm--line-height))}";
+// (م3-3) وClaude Code بصيغة Tailwind التي لا تعرّف المتغيّر: ‎.text-sm{line-height:var(--tw-leading,1.25rem)}‎ كما في لقطة sitecss-code وورقته الحيّة
+var TW_CODE = ".text-sm{font-size:14px;line-height:var(--tw-leading,1.25rem)}";
+var SITES = {
+  support: { path: "/en/articles/1-zq-read", css: ".article_body{font-size:15px;line-height:1.55}",
+    html: '<div class="table-of-contents">' + OUT + '</div><div class="article_body" id="R"><article>' + WRAP(INNER) + '</article></div>' },
+  privacy: { path: "/en/articles/2-zq-read", css: ".article_body{font-size:16px;line-height:1.53}",
+    html: '<div class="article_body" id="R"><article>' + WRAP(INNER) + '</article></div><div class="table-of-contents"><p>فهرس.</p></div>' + OUT },
+  // (م3-2، القياس الحيّ) عناصر الشبكة ‎*_reading-column‎ عمود النص (588 من جذرٍ 1351 عند 1366)، وفقراتها وقوائمها ‎.post-text‎ ‏1.53 في جذرٍ 1.7،
+  // والتعليق ‎*_caption-1‎ ‏13px/154٪
+  legal: { path: "/legal/privacy", css: "[class*='_Content']{font-size:16px;line-height:1.7}[class*='_Content'] .grid{display:grid;grid-template-columns:repeat(12,1fr)}" +
+      "[class*='_Content'] .grid > *{grid-column:2 / span 10}.post-text{line-height:1.53}.zq_caption-1{font-size:13px;line-height:154%}",
+    lh2: '<figure><figcaption><p class="zq_caption-1" id="LH2">تعليقٌ على شكل.</p></figcaption></figure>',
+    html: '<article class="zq_Article"><header>' + OUT + '</header><div class="zq_Content" id="R"><div class="grid">' + INNER + '</div></div>' +
+      '<div class="zq_Bar"><p>شريط الأقسام.</p></div></article>' },
+  // (م3-2، القياس الحيّ) الكتل ترث ارتفاع الجذر (0 كتلةً تخالف أباها في overview وmessages)، وصنف Tailwind ‎text-sm‎ بمتغيّره
+  docs: { path: "/docs/en/zq-read", css: ".docs-prose{font-size:15px;line-height:1.4}" + TW +
+      ".stldocs-root{font-size:14px;line-height:20px}", lh2: '<p class="text-sm" id="LH2">ملاحظةٌ بخطٍّ أصغر.</p>',
+    html: '<div class="docs-prose" id="R">' + INNER + '</div><nav><ul><li><a href="#H">' + OUT + '</a></li></ul></nav>' +
+      '<div class="stldocs-root" id="STL"><p id="STLP">وصف الطريقة.</p><div class="stldocs-property"><p id="SKIP">خاصّيةٌ في العقد.</p></div></div>' },
+  // (م3-2، القياس الحيّ) ‎span[data-as=p]‎ والبنود ترث 28 من 16، و‎p.prose‎ ‏1.65 (‏26.4) في أبٍ 28، و‎text-sm‎ بقيمته ‎1.25rem‎ (م3-3: لا متغيّر)
+  code: { path: "/docs/en/zq-read", css: "#content{font-size:16px;line-height:1.75}#content p.prose{line-height:1.65}#content span[data-as=p]{display:block;margin:20px 0}" + TW_CODE,
+    lh2: '<p class="text-sm" id="LH2">ملاحظةٌ بخطٍّ أصغر.</p>', pcls: "prose",
+    html: '<div id="header">' + OUT + '</div><div id="content" class="mdx-content"><span data-as="p" id="SP">فقرةٌ بعنصر span كما في Claude Code.</span>' + INNER + '</div><div id="table-of-contents"><p>فهرس.</p></div>' +
+      '<div id="chat-content"><p id="SKIP">محتوى المستخدم.</p></div>' },
+  // (م3-2، القياس الحيّ) الجذر عمودٌ مرن في عمودٍ مرن، والفقرات ‎text-base leading-relaxed‎ (‎--tw-leading:1.625‎) وفقرات البطاقات ‎text-sm‎ ‏14/20
+  academy: { path: "/courses/zq-course/zq-read", css: "main{display:flex;flex-direction:column}article.mdx-article{display:flex;flex-direction:column;gap:16px;font-size:14px;line-height:1.7}" +
+      ".mdx-article p.leading-relaxed{font-size:16px;--tw-leading:1.625;line-height:1.625}" + TW, lh2: '<p class="text-sm" id="LH2">بطاقةٌ بخطٍّ أصغر.</p>',
+    pcls: "text-base leading-relaxed",
+    html: '<main><article class="mdx-article" id="R">' + INNER + '</article><nav><ul><li><a href="#H">فهرس.</a></li></ul></nav>' +
+      '<aside>' + OUT + '</aside><div data-ask-view><p id="SKIP">سؤال القارئ.</p></div></main>' },
+};
+var X = SITES[SITE];
+document.getElementById("siteCss").textContent = X.css;
+document.getElementById("page").innerHTML = X.html;
+// زرٌّ فيه كتلة نص (لا يسمح المحلّل بفقرةٍ في زرّ من النص، فتُبنى بالشجرة)، و(م3-2) أصناف الموقع المقيسة: كتلةٌ بارتفاعٍ غير ارتفاع أبيها (LH2)،
+// وصنف فقرات المتن (pcls)، وعناصر الشبكة في القانونية
+function decorate() {
+  var b = document.createElement("button"), p = document.createElement("p"); p.id = "BTNP"; p.textContent = "زرّ."; b.appendChild(p);
+  document.getElementById("LAST").before(b);
+  if (X.lh2) document.getElementById("P2").insertAdjacentHTML("afterend", X.lh2);
+  if (X.pcls) ["P", "P2", "LAST"].forEach(function (id) { document.getElementById(id).className = X.pcls; });
+  if (SITE === "legal") [].slice.call(document.querySelectorAll(".grid > *")).forEach(function (e) {
+    e.classList.add("zq_reading-column"); if (/^(P|UL)$/.test(e.tagName)) e.classList.add("post-text"); });
+  // (مراجعة م3-2، القياس الحيّ) والقائمة المتداخلة في بندٍ ‎ul.post-text‎ بارتفاعها 1.53 أيضًا، فبندها يأخذ قيمة الموقع من غلافه لا من البند
+  if (SITE === "legal") [].slice.call(document.querySelectorAll(".grid li ul")).forEach(function (e) { e.classList.add("zq_reading-column", "post-text"); });
+}
+decorate();
+var DM = CMLConst.domain(SITE).meta;
+var META = Object.assign({}, DM, { hydrate: "none", live: false, scan: "none" });
+var MOCK = makeChromeMock({ session: false, sendMessage: function (msg, cb) { if (cb) setTimeout(function () { cb(null); }, 10); } });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true, cml_schema: 1 });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: SITE, meta: META, default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: {}, patterns: [], plurals: {} } } };
+history.replaceState({}, "", X.path + location.search);
+</script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var RES = [], DONE = false, H = document.documentElement;
+function check(name, expect, got) { RES.push([name, String(expect), String(got)]); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function $(id) { return document.getElementById(id); }
+function set(o) { MOCK.chrome.storage.local.set(o); return wait(30); }
+function del(keys) { var ch = {}; keys.forEach(function (k) { ch[k] = { oldValue: 1 }; delete MOCK.localStore[k]; }); MOCK.fireChanged(ch, "local"); return wait(30); }
+var KEYS = ["cml_read_size", "cml_read_lh", "cml_read_para", "cml_read_align", "cml_read_word", "cml_read_width", "cml_read_scope"];
+function adv(id) { var r = document.createRange(); r.selectNodeContents($(id)); return r.getBoundingClientRect().width; }
+function r2(x) { return Math.round(x * 100) / 100; }
+function vec(id) {
+  var e = $(id); if (!e) return null;
+  var c = getComputedStyle(e);
+  return { adv: r2(adv(id)), lh: c.lineHeight, pad: c.paddingBlockEnd, align: c.textAlign, word: c.wordSpacing, zoom: c.zoom, dir: c.direction };
+}
+function diffKeys(a, b) { if (!a || !b) return "?"; return Object.keys(a).filter(function (k) { return String(a[k]) !== String(b[k]); }).join(",") || "—"; }
+var IDS = ["SP", "P", "P2", "LH2", "LI", "LIP", "LI2", "H", "AS", "PRE", "TD", "NAV", "TAB", "CARD", "CLAMP", "SUM", "DET", "BTNP", "LAST", "OUT", "SKIP", "STLP"];
+var UNTOUCHED = ["PRE", "TD", "NAV", "TAB", "CARD", "CLAMP", "SUM", "BTNP", "OUT", "SKIP"];
+function all() { var o = {}; IDS.forEach(function (id) { if ($(id)) o[id] = vec(id); }); return o; }
+function same(V, ids) { return (ids || Object.keys(V)).filter(function (id) { return $(id) && diffKeys(V[id], vec(id)) !== "—"; }).join(",") || "—"; }
+// خصائص القراءة وحدها (الحجم وارتفاع السطر والحشوة وتباعد الكلمات): ما يغيّره قلب الاتجاه نفسه (عرض السطر المرسوم والاتجاه) ليس من الورقة
+function sameRead(V) {
+  return Object.keys(V).filter(function (id) { return $(id) && diffKeys(V[id], vec(id)).split(",").filter(function (k) { return ["zoom", "lh", "pad", "word"].indexOf(k) >= 0; }).length; }).join(",") || "—";
+}
+function untouched(V) { return same(V, UNTOUCHED); }
+function htmlAttrs() { return Array.from(H.attributes).map(function (a) { return a.name + "=" + a.value; }).sort().join(" "); }
+function headSig() { return Array.from(document.head.children).map(function (e) { return e.localName + "#" + (e.id || ""); }).join(","); }
+function sheetOn() { return !!$("cml-read") + "/" + (H.getAttribute("data-cml-read") || "-"); }
+function dirCount() { return document.querySelectorAll("#page [dir]").length; }
+function texts() { var out = [], tw = document.createTreeWalker($("page"), NodeFilter.SHOW_TEXT), t; while ((t = tw.nextNode())) out.push(t.data); return out.join("|"); }
+
+(async function () {
+  await wait(400);
+  // ١) الافتراضي
+  var A0 = htmlAttrs(), HS0 = headSig(), V0 = all(), D0 = dirCount(), T0 = texts();
+  check("★ الافتراضي «كما في الموقع»: لا ورقة قراءة ولا سمة", "false/-", sheetOn());
+  check("والتعريب يعمل في المقالة (data-cml=on، dir=rtl، المسار عامل)", "on/rtl", H.getAttribute("data-cml") + "/" + H.getAttribute("dir"));
+  // ٢) «تعمل في» المحادثة وحدها مع كل الضوابط: لا شيء في المقالة
+  await set({ cml_read_scope: "chat", cml_read_size: 120, cml_read_lh: 130, cml_read_para: "wide", cml_read_align: "justify", cml_read_word: "slight", cml_read_width: 640 });
+  check("★ «تعمل في» المحادثة وحدها مع كل الضوابط: لا ورقة ولا سمة، وسمات <html> ورأس الصفحة والأنماط المحسوبة كما في الافتراضي", "false/-|true|true|—",
+    sheetOn() + "|" + (htmlAttrs() === A0) + "|" + (headSig() === HS0) + "|" + same(V0));
+  await del(KEYS);
+  // ٣) (م3-2) حدّ العرض في عمود نصّ المقالة (الجذر، أو عناصر الشبكة في القانونية) موسَّطًا فيه بالهامشين المحسوبين، وما حوله في موضعه
+  var COL = SITE === "legal" ? "P" : SITE === "code" ? "content" : "R";
+  var OUTSEL = "#OUT, nav, aside, header, .table-of-contents, #table-of-contents, #header, .zq_Bar";
+  function outs() { return [].slice.call(document.querySelectorAll(OUTSEL)).filter(function (e) { return !$(SITE === "code" ? "content" : "R").contains(e); })
+    .map(function (e) { var r = e.getBoundingClientRect(); return r2(r.left) + "," + r2(r.width); }).join(" "); }
+  function box(id) { var r = $(id).getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width }; }
+  function centred(A, B, w) { return Math.abs(B.w - Math.min(A.w, w)) <= 0.6 && Math.abs((B.l - A.l) - (A.r - B.r)) <= 1; }
+  var CA = box(COL), O0 = outs(), SW0 = H.scrollWidth;
+  await set({ cml_read_width: 640 });
+  check("★ (م3-2) حدّ العرض 640: السمة بضابطه، وعمود النص بعرض 640 موسَّطًا في حاويته (هامشان محسوبان)", "true/width|true|" + (CA.w > 640),
+    sheetOn() + "|" + centred(CA, box(COL), 640) + "|" + (box(COL).w < CA.w - 1));
+  check("★ (م3-2) والفهرس والشريط والرأس وما خارج المتن في مواضعها أفقيًّا، ولا تمريرٌ أفقيّ أُضيف، ولا يتغيّر غير العرض في فقرة المتن", "true|true|—",
+    (outs() === O0) + "|" + (H.scrollWidth <= SW0) + "|" + diffKeys(V0.P, vec("P")));
+  // ورقة الاتجاه الحيّة تصفّر الهامشين الأفقيين بثلاثة معرّفاتٍ في ‎:not()‎ (‎cml-live-rtl‎ في الوثائق والأكاديمية؛ قِيس حيًّا)، فرأس المقالات أخصّ منها
+  var LIVE = document.createElement("style"); LIVE.textContent = 'html:not(#zq0#zq1#zq2) :where(*){margin-inline:0px}'; document.body.appendChild(LIVE);
+  await wait(30);
+  check("★ (م3-2) ويغلب التوسيطُ ورقةَ الاتجاه الحيّة (‎:not(#a#b#c) :where(*){margin-inline:0}‎)", "true", centred(CA, box(COL), 640));
+  LIVE.parentNode.removeChild(LIVE);
+  await set({ cml_read_width: 1000 });
+  check("★ (م3-2) و1000 لا يضيّق عمودًا أضيق منه ولا يحرّكه", "true/width|true", sheetOn() + "|" + (Math.abs(box(COL).w - CA.w) <= 0.6 && Math.abs(box(COL).l - CA.l) <= 0.6));
+  // نافذةٌ ضيقة (390): العمود أضيق من أدنى الحدّ (560) فلا يتغيّر، ولا تمريرٌ أفقيّ أُضيف
+  await del(KEYS);
+  $("page").style.width = "390px"; await wait(30);
+  var CN = box(COL), SN = $("page").scrollWidth, ON = outs();
+  await set({ cml_read_width: 560 });
+  check("★ (م3-2) في نافذةٍ ضيقة (390): 560 لا يغيّر عمود النص ولا ما حوله، ولا تمريرٌ أفقيّ أُضيف", "true|true|true",
+    (Math.abs(box(COL).w - CN.w) <= 0.6 && Math.abs(box(COL).l - CN.l) <= 0.6) + "|" + (outs() === ON) + "|" + ($("page").scrollWidth <= SN));
+  $("page").style.width = "";
+  await del(KEYS);
+  // ٤) الحجم
+  await set({ cml_read_size: 120 });
+  check("★ الحجم 120٪: فقرة المتن 1.2 من حجمها، ولا يتغيّر فيها غير الحجم", "true|adv,zoom",
+    (Math.abs(adv("P") / V0.P.adv - 1.2) <= 0.012) + "|" + diffKeys(V0.P, vec("P")));
+  check("★ والبند المتداخل 1.2 لا 1.44، والعنوان والتنبيه والفقرة في الطيّ معه", "true|true|true|true",
+    (Math.abs(adv("LIP") / V0.LIP.adv - 1.2) <= 0.012) + "|" + (Math.abs(adv("H") / V0.H.adv - 1.2) <= 0.012) + "|" +
+    (Math.abs(adv("AS") / V0.AS.adv - 1.2) <= 0.012) + "|" + (Math.abs(adv("DET") / V0.DET.adv - 1.2) <= 0.012));
+  check("★ ولا يمسّ الشيفرة ولا الجدول ولا التنقّل ولا التبويب ولا البطاقة ولا جذر القصّ ولا عنوان الطيّ ولا الزرّ ولا ما خارج المتن ولا ما يستثنيه النطاق", "—", untouched(V0));
+  check("★ (مراجعة م3-1) وفقرة ‎span[data-as=p]‎ في Claude Code وحدها 1.2 من حجمها كفقرة المتن، ولا تُعدّ كتلةً في غيره", SITE === "code" ? "true|adv,zoom" : "—",
+    SITE === "code" ? (Math.abs(adv("SP") / V0.SP.adv - 1.2) <= 0.012) + "|" + diffKeys(V0.SP, vec("SP")) :
+      (/span\[data-as/.test(($("cml-read") || {}).textContent || "") ? "data-as" : "—"));
+  check("ورقةٌ واحدة وسمةٌ بضابطها وحده", "1/size", document.querySelectorAll("style#cml-read").length + "/" + H.getAttribute("data-cml-read"));
+  await del(KEYS);
+  // ٥) (م3-2) ارتفاع السطر في المواقع الستة: أساسه ارتفاع كل كتلةٍ كما يكتبه الموقع (ترثه من أبيها، أو ‎--tw-leading‎، أو أساس النطاق lhBase)
+  var LHIDS = ["P", "SP", "LH2", "LI", "LI2"].filter(function (id) { return !!$(id); });
+  function lhRatio(k) { return LHIDS.map(function (id) { return id + ":" + r2(parseFloat(vec(id).lh) / parseFloat(V0[id].lh) / k); }).join(" "); }
+  var LHONE = LHIDS.map(function (id) { return id + ":1"; }).join(" ");
+  await set({ cml_read_lh: 130 });
+  check("★ (م3-2) ارتفاع السطر 130٪ يضرب ارتفاع كل كتلةٍ كما يكتبه الموقع (فقرة المتن، والكتلة بارتفاعٍ غير ارتفاع أبيها، والبند، والبند المتداخل)", "true/lh|" + LHONE,
+    sheetOn() + "|" + lhRatio(1.3));
+  check("★ ولا يتغيّر في فقرة المتن غير ارتفاع السطر، والبند المتداخل يرث ارتفاع أبعد كتلته، والعنوان على ارتفاعه، وما لا يُمسّ كما هو", "lh|true|—|—",
+    diffKeys(V0.P, vec("P")) + "|" + (Math.abs(parseFloat(vec("LIP").lh) - parseFloat(V0.LIP.lh) * 1.3) <= 0.05) + "|" + diffKeys(V0.H, vec("H")) + "|" + untouched(V0));
+  await set({ cml_read_lh: 105 });
+  check("★ (م3-2) و105٪ يضربه 1.05 ولا ينزل عن الموقع في كتلةٍ منها", LHONE + "|0", lhRatio(1.05) + "|" +
+    LHIDS.filter(function (id) { return parseFloat(vec(id).lh) < parseFloat(V0[id].lh) - 0.01; }).length);
+  await set({ cml_read_lh: 100, cml_read_para: "wide" });
+  check("★ (م3-2) و100٪ (مع ضابطٍ آخر مفعَّل) قيمة الموقع بعينها في كل كتلة", "para|" + LHONE, H.getAttribute("data-cml-read") + "|" + lhRatio(1));
+  await del(KEYS);
+  // ٦) تباعد الفقرات
+  await set({ cml_read_para: "wide" });
+  var fsP = parseFloat(getComputedStyle($("P")).fontSize);
+  check("★ تباعد الفقرات «أوسع»: حشوةٌ 0.4em بعد فقرة المتن، والأخيرة بلا زيادة، ولا يتغيّر غير الحشوة", r2(fsP * 0.4) + "px|0px|pad",
+    vec("P").pad + "|" + vec("LAST").pad + "|" + diffKeys(V0.P, vec("P")));
+  check("★ وما لا يُمسّ كما هو", "—", untouched(V0));
+  var gH = function (x) { return "html[data-cml-read~=\"" + x + "\"] "; };
+  check("★ (م3-2) وأساس النطاق وعمود النص للمقالات وحدها: ورقة المحادثة والمعاينة بلا lhBase ولا col كما كانت، وأساسها ‎var(--tw-leading, 1lh)‎", "true|2|true",
+    (CMLConst.readSheet(gH, ".r", ":not(pre *)", "") === CMLConst.readSheet(gH, ".r", ":not(pre *)", "", undefined, undefined, undefined, undefined, null, "")) + "|" +
+    CMLConst.readSheet(gH, ".r", ":not(pre *)", "").split("\n").filter(function (x) { return /~="lh"/.test(x); }).length + "|" +
+    (CMLConst.readSheet(gH, ".r", ":not(pre *)", "").indexOf("line-height:calc(var(--cml-read-lh) * var(--tw-leading, 1lh))") > 0));
+  check("★ (مراجعة م3-1) ومدّ التباعد إلى الكتلة وحدها في غلافها للمقالات وحدها: ورقة المحادثة والمعاينة بلا wrap كما كانت قبل م3", "false|true|true",
+    /only-child/.test(CMLConst.readSheet(gH, ".r", ":not(pre *)", "")) + "|" + /only-child/.test(CMLConst.readSheet(gH, ".r", "", "", null, undefined, true)) + "|" +
+    /only-child/.test((document.getElementById("cml-read") || {}).textContent || ""));
+  await del(KEYS);
+  // ٧) المحاذاة
+  await set({ cml_read_align: "justify" });
+  check("★ ضبط الطرفين على فقرة المتن وحدها، واتجاهها كما كان، والعنوان كما هو", "justify|align|—",
+    vec("P").align + "|" + diffKeys(V0.P, vec("P")) + "|" + diffKeys(V0.H, vec("H")));
+  check("★ وما لا يُمسّ كما هو (المحاذاة)", "—", untouched(V0));
+  await del(KEYS);
+  // ٨) تباعد الكلمات
+  await set({ cml_read_word: "slight" });
+  var w1 = parseFloat(vec("P").word);
+  check("★ تباعد الكلمات «أوسع قليلًا» 0.05em وحده في فقرة المتن، وما لا يُمسّ كما هو", "true|—",
+    (Math.abs(w1 - fsP * 0.05) <= 0.02) + "|" + untouched(V0));
+  await del(KEYS);
+  // ٩) الكل معًا، ثم إعادة رسم المتن، والتنقّل، ومحو الورقة والسمة
+  var ALL = { cml_read_size: 120, cml_read_lh: 130, cml_read_para: "wide", cml_read_align: "justify", cml_read_word: "slight" };
+  await set(ALL);
+  var TOK = "size lh para align word";
+  check("★ الكل معًا: السمة بضوابطها", TOK, H.getAttribute("data-cml-read"));
+  var VA = all();
+  // الموقع يعيد رسم المتن (الترطيب): عقدٌ جديدة كلها
+  var host = $("page"); host.innerHTML = X.html;
+  decorate();
+  await wait(60);
+  check("★ إعادة رسم المتن بعقدٍ جديدة: الورقة والسمة باقيتان، والضوابط على العقد الجديدة كما كانت", "true/" + TOK + "|—", sheetOn() + "|" + same(VA));
+  // تنقّلٌ في الصفحة الواحدة إلى مقالةٍ أخرى، ومتنها يتأخر
+  history.pushState({}, "", X.path.replace(/zq-read$/, "zq-read-2").replace("/legal/privacy", "/legal/aup"));
+  try { window.dispatchEvent(new PopStateEvent("popstate")); } catch (e) {}
+  host.innerHTML = "";
+  await wait(120);
+  host.innerHTML = X.html;
+  decorate();
+  await wait(120);
+  check("★ تنقّلٌ في الصفحة الواحدة ومتنٌ متأخر: الورقة والسمة باقيتان والضوابط على المتن الجديد", "true/" + TOK + "|—", sheetOn() + "|" + same(VA));
+  var st = $("cml-read"); st.parentNode.removeChild(st);
+  await wait(60);
+  check("★ الموقع يرفع ورقة القراءة من رأسه: تعود", "true/" + TOK + "|—", sheetOn() + "|" + same(VA));
+  H.removeAttribute("data-cml-read");
+  await wait(60);
+  check("★ الموقع يمحو سمة القراءة: يعيدها مراقب <html>", TOK, H.getAttribute("data-cml-read"));
+  // ١٠) لا نصّ يُقرأ: جاسوسٌ على قراءة النص داخل المتن أثناء تغيير الضوابط وحدها
+  var reads = 0, root = $("page");
+  var dd = Object.getOwnPropertyDescriptor(CharacterData.prototype, "data"), td = Object.getOwnPropertyDescriptor(Node.prototype, "textContent"),
+      it = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "innerText");
+  function spy(desc) { return { configurable: true, enumerable: desc.enumerable, set: desc.set,
+    get: function () { if (root.contains(this)) reads++; return desc.get.call(this); } }; }
+  Object.defineProperty(CharacterData.prototype, "data", spy(dd));
+  Object.defineProperty(Node.prototype, "textContent", spy(td));
+  Object.defineProperty(HTMLElement.prototype, "innerText", spy(it));
+  await set({ cml_read_size: 130, cml_read_para: "wider" });
+  await del(["cml_read_word"]);
+  Object.defineProperty(CharacterData.prototype, "data", dd);
+  Object.defineProperty(Node.prototype, "textContent", td);
+  Object.defineProperty(HTMLElement.prototype, "innerText", it);
+  check("★ تغيير الضوابط لا يقرأ نصًّا من المتن (جاسوس data وtextContent وinnerText)، ولا سمة dir أُضيفت، والنص كما هو", "0|" + D0 + "|true",
+    reads + "|" + dirCount() + "|" + (texts() === T0));
+  await set(ALL);
+  // ١١) «عكس الاتجاه» مطفأ يرفعها كالمحادثة، والتشغيل يعيدها
+  await set({ cml_rtl: false });
+  check("★ إطفاء «عكس الاتجاه» يرفع الورقة والسمة، وخصائص القراءة كما في الافتراضي (الحجم وارتفاع السطر والحشوة وتباعد الكلمات)", "false/-|—", sheetOn() + "|" + sameRead(V0));
+  await set({ cml_rtl: true });
+  check("وتشغيله يعيدهما", "true/" + TOK, sheetOn());
+  // ١٢) المفتاح الرئيس
+  await set({ cml_enabled: false });
+  check("★ إطفاء الإضافة يرفع الورقة والسمة", "false/-", sheetOn());
+  await set({ cml_enabled: true });
+  // ١٣) «إعادة القراءة كلها»
+  await del(KEYS);
+  check("★ «إعادة القراءة كلها»: لا ورقة ولا سمة، وسمات <html> ورأس الصفحة والأنماط المحسوبة كما في الافتراضي حرفًا بحرف", "false/-|true|true|—",
+    sheetOn() + "|" + (htmlAttrs() === A0) + "|" + (headSig() === HS0) + "|" + same(V0));
+  check("لا أخطاء جافاسكربت في الإطار", 0, jsErr);
+  DONE = true;
+})();
+</script>

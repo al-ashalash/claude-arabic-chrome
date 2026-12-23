@@ -13,7 +13,7 @@
   والنافذة: البوابة على مفتاح التبويب، والتحديث الحيّ، وفتح الإعدادات على موقع التبويب.
   والخط العربي (DESIGN-fonts §٥.٤): البطاقة بخياراتها ومعايناتها وحالها، ونسخة العامل الحقيقي، وسطور التبويبات، و«حول»، وسطر النافذة.
   ★ (ر8-د، ١ جمادى الأولى ١٤٤٨هـ) وملاحظات النسخة التجريبية 2: النافذة بلا سطر «اللغة» (N1)، والترحيب بلفظ المالك وحالِ كل موقعٍ من الجدول
-  (N2)، و«المواقع» بعد «التشغيل» بأعمدته الثلاثة ومحرّك الاتجاه ومصدره في قسم الاتجاه والمسارات معزولة (N3)، وتسميات الفحص ومضيفوه
+  (N2)، و«المواقع» في «عام» بأعمدته الثلاثة ومحرّك الاتجاه ومصدره في قسم الاتجاه والمسارات معزولة (N3)، وتسميات الفحص ومضيفوه
   معزولون (N4)، وحجم الترجمة من الأعداد المشحونة (N5).
   العقد: document.title = "options N/N".
 -->
@@ -103,8 +103,12 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vert
     check("★ مجموعة الأقسام واحدة في الاختيارات كلها", "true",
       Object.keys(sets).every(function (k) { return sets[k] === sets.all; }));
     check("★ لا قسم مخفيٌّ في أي اختيار", "true", allShown);
-    // ★ (DESIGN-fonts §٣.٢) بطاقة «الخط العربي» بعد «التشغيل»؛ ★ (ر8-د، N3) و«المواقع» بعد «التشغيل» مباشرةً وقبل «الخط العربي» (طلب المالك)
-    check("★ الأقسام بترتيبها", "run,sites,font,scan,rtl,dict,blocks,sync,reset,about", sets.all);
+    // ★ (M17b) الأقسام بترتيب التبويبات الستة: «عام» (الاختصار ومظهر الإعدادات ثم المواقع)، و«الخط والقراءة»، و«الاتجاه» (مفاتيحه
+    // ثم قسمه)، و«الترجمة» (القاموس وتصحيحات الفقرات وفحص الترجمة)، و«المزامنة والنسخ»، و«حول»
+    // ★ (م5-3) و«القراءة» أول «الخط والقراءة» قبل «الخط العربي» (DESIGN-SPEC §٢ البند ٣)
+    // ★ (م6) والمعاينة الحيّة بعدهما في عمودها (DESIGN-SPEC §٢ البند ٣ و§٤)
+    // ★ (م7) و«اختصار لوحة المفاتيح» أول «عام» قبل «مظهر الإعدادات»
+    check("★ الأقسام بترتيبها", "keys,theme,sites,read,font,preview,run,rtl,dict,blocks,scan,sync,cfg,reset,about", sets.all);   // (م8) «نسخ الإعدادات» بعد «المزامنة»
     await pick(E, "support");
     check("★ مركز المساعدة: الفحص معطّلٌ بسببٍ مكتوب خارج حقله", "true/true/false/true",
       E.$("scanFs").disabled + "/" + (visible(E.$("scanWhy")) && E.$("scanWhy").textContent.length > 20) + "/" +
@@ -126,7 +130,8 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vert
     check("التطبيق: تصحيحات الفقرات معطّلةٌ بسببها (لا مخفية)", "true/true/true",
       visible(E.$("blkSection")) + "/" + E.$("blkFs").disabled + "/" + visible(E.$("blkWhy")));
     await pick(E, "docs");
-    check("الوثائق: الفحص متاح (ماسح llms) وفحص الاتجاه معطّلٌ بسببه", "false/true/true",
+    // ★ (هـ5-ط، القرار 212) وفحص الاتجاه متاحٌ في الوثائق كذلك (لها ورقة اتجاهٍ وبصمات تغطيتها)
+    check("الوثائق: الفحص متاح (ماسح llms) وفحص الاتجاه متاحٌ كذلك", "false/false/false",
       E.$("scanFs").disabled + "/" + E.$("rtlDocFs").disabled + "/" + visible(E.$("rtlDocWhy")));
     check("(ع٣) رسالة الفحص باسم مضيف الموقع المختار", "true", E.$("scanWarn").textContent.indexOf("platform.claude.com") >= 0);
     // (ع١) الشروح الخافتة كلها بحجمٍ واحد أينما وقعت
@@ -284,12 +289,19 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vert
     frEl.style.width = "600px";
     await sleep(200);
     var ov600 = deW.scrollWidth <= deW.clientWidth + 1, ws600 = nameCell() ? E.w.getComputedStyle(nameCell()).whiteSpace : "?";
-    frEl.style.width = "1000px";
+    // ★ (م5-1) العرضُ عرضُ البطاقة لا الشاشة: من 960 عمودان فتضيق بطاقة القاموس عن جدوله، فالبطاقة الواسعة على 900 (عمودٌ واحد)،
+    // وعلى 1000 (عمودان) يصير كل صفٍّ بطاقةً بتسمياتها ولا فيضان
+    frEl.style.width = "900px";
     await sleep(200);
     var ws1000 = nameCell() ? E.w.getComputedStyle(nameCell()).whiteSpace : "?";
     var sep1000 = E.w.getComputedStyle(E.$("statsTable").querySelector("thead th:nth-child(6)")).borderInlineStartStyle;
-    check("★ (ر8-د2، المراجعة) جدول القاموس في «الكل»: لا فيضان أفقي على 600 بكسل، واسم الموقع سطرٌ واحد والخطّ الفاصل على 1000", "true/normal/nowrap/solid",
+    check("★ (ر8-د2، المراجعة) جدول القاموس في «الكل»: لا فيضان أفقي على 600 بكسل، واسم الموقع سطرٌ واحد والخطّ الفاصل على 900", "true/normal/nowrap/solid",
       ov600 + "/" + ws600 + "/" + ws1000 + "/" + sep1000);
+    frEl.style.width = "1000px";
+    await sleep(200);
+    check("★ (م5-1) وعلى 1000 بكسل بعمودين: جدول القاموس صفوفٌ بطاقات بتسمياتها في عموده، ولا فيضان أفقي", "true/none/block",
+      (deW.scrollWidth <= deW.clientWidth + 1) + "/" + E.w.getComputedStyle(E.$("statsTable").querySelector("thead")).display + "/" +
+      E.w.getComputedStyle(E.$("statsTable").querySelector("tbody tr") || E.$("statsTable")).display);
     frEl.style.width = "";
     await sleep(120);
     // قرار المالك (٢٠ ربيع الآخر ١٤٤٨هـ): «أذونات» جمعًا في كل موضع — ومنه لوحة فايرفوكس في الإعدادات (ونسختها المولَّدة)
@@ -430,7 +442,7 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vert
     check("★ (ر8-د) الترحيب: «ما لا يُعرَّب» يسرد ما يبقى من كل موقعٍ جزئي من الجدول، ومنه سياسة الاستخدام، وذيلُه ما غيّرته المواقع",
       "true/true/true",
       DOMS.every(function (d) { return !d.status || d.status.full || !d.status.en || keepR.indexOf(d.status.en) >= 0; }) + "/" +
-      (keepR.indexOf("سياسة الاستخدام في الوثائق القانونية") >= 0) + "/" + (keepR.indexOf("وما غيّرته المواقع أو أضافته بعد إعداده.") >= 0));
+      (keepR.indexOf("أقسامٌ من سياسة الاستخدام في الوثائق القانونية") >= 0) + "/" + (keepR.indexOf("وما غيّرته المواقع أو أضافته بعد إعداده.") >= 0));
     // N2: لا «صار» في نصّ الإعدادات (ومنه المولَّد ولوحة المراجعة المخفية و«حول»)، و«أصبح الافتراضي المبسّط» في رسالة المحرّك
     var SAR = /(^|[^ء-ي])صار(?=[^ء-ي]|$)/;
     R.$("rtlEngineV1").click();
@@ -440,12 +452,13 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vert
     await until(function () { return !("cml_rtl_engine" in R.store); }, 2000);
     check("★ (ر8-د) لا «صار» في نصّ الإعدادات، ورسالة المحرّك «أصبح الافتراضي المبسّط»", "false/true",
       SAR.test(R.w.document.body.textContent) + "/" + (v1msg.indexOf("أصبح الافتراضي المبسّط") === 0));
-    // N3: جدول «المواقع» بعد «التشغيل» بأعمدته الثلاثة، ومحرّك الاتجاه ومصدره جدولٌ لكل موقع في قسم الاتجاه بعد المحرّك الافتراضي
+    // N3: جدول «المواقع» في «عام» بأعمدته الثلاثة، ومحرّك الاتجاه ومصدره جدولٌ لكل موقع في قسم الاتجاه بعد المحرّك الافتراضي
     function heads(id) { return [].map.call(R.w.document.querySelectorAll("#" + id + " thead th"), function (th) { return th.textContent; }).join("|"); }
     function before(a, b) { return !!(a && b && (a.compareDocumentPosition(b) & 4)); }
-    check("★ (ر8-د) جدول «المواقع»: الموقع | التعريب | الحال وحدها، بعد «التشغيل» وقبل «الخط العربي»، ولا محدِّد فيه", "الموقع|التعريب|الحال/0/true/true",
+    check("★ (ر8-د) جدول «المواقع»: الموقع | التعريب | الحال وحدها، قبل «الخط العربي» وآخر صفّ مواقعه قبله، ولا محدِّد فيه، و«مفاتيح الاتجاه» أول أقسام «الاتجاه»", "الموقع|التعريب|الحال/0/true/true/true",
       heads("sitesTable") + "/" + R.$("sitesTable").querySelectorAll("select").length + "/" +
-      before(R.$("runSection"), R.$("sitesSection")) + "/" + before(R.$("siteOn_" + IDS[IDS.length - 1]), R.$("fontSection")));
+      before(R.$("sitesSection"), R.$("fontSection")) + "/" + before(R.$("siteOn_" + IDS[IDS.length - 1]), R.$("fontSection")) + "/" +
+      (R.$("panel-direction").querySelector("[data-sec]") === R.$("runSection")));
     var engIn = IDS.every(function (d) {
       return R.$("rtlSitesTable").contains(R.$("siteEng_" + d)) && R.$("rtlSitesTable").contains(R.$("siteDir_" + d)) &&
         R.$("rtlRow_" + d).contains(R.$("siteEng_" + d));
@@ -582,6 +595,71 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vert
     var keepA = ((R.$("aboutKeep") || {}).textContent || "").replace(/\s+/g, " ").trim();   // بلا الفقرة (الحال القديمة) يُخفق الفحص ولا يرمي
     check("★ (ر8-د2) «حول»: «ما لا تعرّبه» نصُّ بطاقة الترحيب نفسه من حال المواقع في الجدول، ومنه سياسة الاستخدام", "true/true",
       (keepW === keepA && keepA.length > 100) + "/" + (keepA.indexOf("سياسة الاستخدام في الوثائق القانونية") >= 0));
+
+    // ══ ★ (م10-أ، ٣ رجب ١٤٤٨هـ) «حول» كما تُشحن هذه النسخة (PLAN-4.0.0 الصف 11): المواقع، والرخص، وF-03، وملف الإعدادات، وMuse، وبلا Claude Studio ══
+    await until(function () { return R.$("privSites").getAttribute("data-what") === "1"; }, 8000);
+    var MFA = await fetch(EXT + "manifest.json").then(function (r) { return r.json(); }, function () { return {}; });
+    var SHA = CMLConst.shipped(), CSA = MFA.content_scripts || [], pgA = {};
+    for (var sa = 0; sa < SHA.length; sa++) pgA[SHA[sa].id] = await shipPages(SHA[sa].id);
+    var dictOkA = await Promise.all(SHA.map(function (d) { return fetch(EXT + d.dict).then(function (r) { return r.ok; }, function () { return false; }); }));
+    // المتوقَّع مبنيٌّ من الجدول والحزمة لا من الصفحة: كل موقعٍ مشحون باسمه وعنوانه، و«الواجهة» وحدها أو «الواجهة والمقالات» إن كان في فهرس متونه المشحون صفحة
+    var expSitesA = SHA.map(function (d, i) {
+      return (i ? (i === SHA.length - 1 ? "؛ و" : "؛ ") : "") + "«" + d.name + "» (" + CMLConst.siteLabel(d.id) + "): " + (pgA[d.id] > 0 ? "الواجهة والمقالات" : "الواجهة");
+    }).join("");
+    var mfM = CSA.map(function (c) { return (c.matches || [])[0]; }).sort().join(" "), shM = SHA.map(function (d) { return d.matches[0]; }).sort().join(" ");
+    var dictInMf = SHA.every(function (d) { return CSA.some(function (c) { return (c.matches || [])[0] === d.matches[0] && (c.js || []).indexOf(d.dict) >= 0; }); });
+    var upNamedA = CMLConst.DOMAINS.filter(function (d) { return CMLConst.upcoming(d.id); }).some(function (d) {
+      return R.$("privSites").textContent.indexOf("«" + d.name + "»") >= 0 || R.$("privSites").textContent.indexOf("(" + CMLConst.siteLabel(d.id) + ")") >= 0;   // بقوسيه: «claude.com» جزءٌ من «support.claude.com»
+    });
+    check("★ (م10-أ) «حول» — «أين تعمل»: المواقع المشحونة كلها ووحدها بأسمائها وعناوينها وما يُعرَّب فيها (الواجهة، والمقالات حيث في فهرس المتون المشحون صفحة)، وهي مطابقات المانيفست بقواميسها الموجودة، ولا موقعٌ قادم",
+      expSitesA + "/true/true/true/false",
+      R.$("privSites").textContent + "/" + (mfM === shM && CSA.length === SHA.length) + "/" + dictInMf + "/" + dictOkA.every(Boolean) + "/" + upNamedA);
+    // «الإصدار والرخصة» وقسم الخطوط على ملفات الحزمة وقفل الخطوط (web/code/fonts.lock.json، وفي النشر tools/fonts.lock.json): كل خطٍّ مضمَّن باسمه ورابط
+    // ترخيصه في fonts/ (نصُّه SIL OPEN FONT LICENSE Version 1.1 وفيه سطر حقوقه)، وفي القفل ترخيصُه من مجلد ofl/ وسطرُ حقوقه وأصلُه Google Fonts كما تقول الفقرة
+    var lockA = null;
+    var lockUrls = ["../fonts.lock.json", "../tools/fonts.lock.json"];
+    for (var lu = 0; lu < lockUrls.length && !lockA; lu++) {
+      lockA = await fetch(new URL(lockUrls[lu], location.href).href).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
+    }
+    var holdA = [].slice.call(RD.querySelectorAll("#fontHolders [data-font]")).map(function (h) { return { id: h.getAttribute("data-font"), cr: (h.querySelector(".cr") || {}).textContent || "" }; });
+    var oflA = await Promise.all(holdA.map(function (h) { return fetch(EXT + "fonts/" + h.id + ".OFL.txt").then(function (r) { return r.ok ? r.text() : ""; }, function () { return ""; }); }));
+    var lockFonts = (lockA && lockA.fonts) || [];
+    var credPA = R.$("fontCredits").textContent, licPA = R.$("licenseLine").textContent;
+    check("★ (م10-أ) «حول» — الرخص: كل خطٍّ مضمَّن (اسمه في الفهرس ورابطه إلى ترخيصه) برخصة OFL 1.1 كما في ملفه في fonts/ وفي القفل، وأصحاب حقوقه سطرُ القفل، وأصله Google Fonts، والإضافة برخصة MIT",
+      holdA.map(function (h) { return h.id; }).slice().sort().join("|") + "/true/true/true/true/true",
+      lockFonts.map(function (f) { return f.id; }).slice().sort().join("|") + "/" +
+      (holdA.length > 0 && holdA.every(function (h, i) { return oflA[i].indexOf("SIL OPEN FONT LICENSE Version 1.1") >= 0 && !!h.cr && oflA[i].indexOf(h.cr) >= 0; })) + "/" +
+      (holdA.length > 0 && holdA.every(function (h) { var f = lockFonts.filter(function (x) { return x.id === h.id; })[0]; return !!f && /\/ofl\/[a-z0-9]+\/OFL\.txt$/.test(f.licenceUrl || "") && (f.copyright || "").indexOf(h.cr) === 0; })) + "/" +
+      (/^Google Fonts\b/.test(((lockA || {}).source || {}).fonts || "") && credPA.indexOf("من مكتبة Google Fonts") >= 0) + "/" +
+      (credPA.indexOf("مرخّصةٌ برخصة SIL للخطوط المفتوحة (OFL 1.1) لا برخصة الإضافة") >= 0) + "/" + (licPA.indexOf("تعليماتها البرمجية وترجمتها العربية برخصة MIT") >= 0));
+    // F-03 (R24D، تقرير التهديد): المطابقات تعطي الإضافة في كروم ما للصفحة المفتوحة من وصولٍ إلى مضيفات المواقع المدرجة كلِّها (قائمة السماح لـCORS في كروم
+    // بالمضيف لا بالمسار؛ مراجعة م10-أ)، ولا تستعمله إلا للملفات العامة بلا بيانات اعتماد
+    // (كل fetch إلى الشبكة في الإضافة بـcredentials:"omit"، وتلزم به بوابة الجلب fetch-gate.mjs)؛ وملف الإعدادات (م8): خيارات الإضافة وحدها، على الجهاز
+    var F03A = "ولأنها تعمل داخل هذه المواقع يتيح لها كروم أن تطلب من مضيفاتها كلِّها، لا من الصفحات المترجمة وحدها، ما تطلبه الصفحة المفتوحة نفسها، ومنه ما يتطلّب تسجيل دخولك؛ ولا تستعمل الإضافة ذلك إلا لقراءة الملفات العامة المذكورة في «ما تقرؤه من الشبكة»، وتُخرج كلَّ طلبٍ منها بلا ملفات تعريف الارتباط ولا أي بيانات اعتماد.";
+    var CFGA = "«حفظ الإعدادات في ملف» في تبويب «المزامنة والنسخ» يكتب على جهازك ملفًّا فيه خيارات الإضافة وحدها، بلا تصحيحاتك ولا شيءٍ من نصوص محادثاتك أو بيانات حسابك، و«استعادة الإعدادات من ملف…» تقرؤه من جهازك؛ ولا يُرسَل الملف إلى أي جهة.";
+    var mlA = R.$("matchesLine"), cfA = R.$("cfgFileLine");
+    var netDt = [].filter.call(RD.querySelectorAll("#aboutSection dt"), function (x) { return x.textContent === "ما تقرؤه من الشبكة"; }).length;
+    check("★ (م10-أ) «حول» — الخصوصية: جملة وصول المطابقات (F-03) في «الأذونات» وجملة «ملف الإعدادات» بعد «المزامنة الاختيارية» بنصّيهما، والزرّان والقسم المحال إليه بأسمائها في الصفحة",
+      "true/true/true/true/true/1",
+      (!!mlA && mlA.textContent === F03A && inPart(mlA, hEl("privacy"), hEl("keep")) && mlA.parentNode.previousElementSibling.textContent === "الأذونات") + "/" +
+      (!!cfA && cfA.textContent === CFGA && inPart(cfA, hEl("privacy"), hEl("keep")) && cfA.previousElementSibling.textContent === "ملف الإعدادات" &&
+        cfA.previousElementSibling.previousElementSibling.previousElementSibling.textContent === "المزامنة الاختيارية") + "/" +
+      (R.$("cfgExport").textContent === "حفظ الإعدادات في ملف") + "/" + (R.$("cfgImport").textContent === "استعادة الإعدادات من ملف…") + "/" +
+      (R.$("tab-sync").textContent === "المزامنة والنسخ") + "/" + netDt);
+    // Muse (القرار 216): سطرٌ واحد في «كيف أُنجز التعريب» بعد فقرة Claude Code؛ وClaude Studio لا يُذكر (القرار 158 (4): لم يُنسخ منه كود)، ولا في نصوص الصفحتين
+    var MUSEA = "وأسهم فيه Muse (muse.ai، وكيلُ ذكاءٍ اصطناعي) منفّذًا ومترجمًا، وراجع Claude كلَّ ما قدّمه قبل دمجه.";
+    var muA = R.$("museLine"), muPrev = muA && muA.previousElementSibling;
+    // Claude Duet (القرار 262، ح-د): سطرٌ واحد بعد سطر Muse، بما قدّمه وحده
+    var DUETA = "وأسهم فيه Claude Duet (وكيلٌ يعمل بنموذج Claude ويشغّله صاحب المشروع) مراجعًا ومترجمًا ومنفّذًا، وفُحص كلُّ ما قدّمه قبل دمجه.";
+    var duA = R.$("duetLine");
+    var popT = new DOMParser().parseFromString(POPUP_HTML, "text/html").body.textContent;
+    check("★ (م10-أ) «حول» — الشكر: سطر Muse بنصّه في «كيف أُنجز التعريب» بعد فقرة Claude Code، وسطر رصف باقٍ، وClaude Studio غير مذكور في الصفحة ولا النافذة ولا نصوص options.html",
+      "true/true/true/false/false/false",
+      (!!muA && muA.textContent === MUSEA && inPart(muA, hEl("sources"), hEl("fonts"))) + "/" + (!!muPrev && muPrev.textContent.indexOf("Claude Code") >= 0) + "/" +
+      !!R.$("rasfLine") + "/" + (RD.body.textContent.indexOf("Claude Studio") >= 0) + "/" + (popT.indexOf("Claude Studio") >= 0) + "/" +
+      (new DOMParser().parseFromString(OPTS_HTML, "text/html").body.textContent.indexOf("Claude Studio") >= 0));
+    check("★ (ح-د) «حول» — الشكر: سطر Claude Duet بنصّه بعد سطر Muse مباشرةً", "true/true",
+      (!!duA && duA.textContent === DUETA && duA.className === "privacy") + "/" + (!!duA && duA.previousElementSibling === muA));
     // N8: لا «صار» ولا «تصير» (ولا أخواتهما بواوٍ أو فاء) في نصّ الصفحة المرسوم (ومنه اللوحات المخفية)، ولا في نصوص options.html وpopup.html،
     // ولا في سلاسل options.js وpopup.js وcml-const.js (ما تبنيه الصفحتان من رسائل) — والتعليقات لا تُعدّ
     function jsLiterals(s) {
@@ -770,7 +848,8 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vert
       HELD_DRIFT + "/true/false/true/" + HELD_DRIFT, [hD.note, hD.v, hD.foot, hD.box, hD.blk].join("/"));
     // ★ (ر28-ج2، ٢٥ جمادى الأولى ١٤٤٨هـ — القرار 140) لا نموذج «إضافة أو تصحيح ترجمة» في النافذة (حقلاه وزرّه وسطر حاله): مكانه الإعدادات. وقبل
     // رابطها سطرٌ واحد بما فيها، في صفّ الرابط نفسه. ونصُّ واجهةٍ يجلبه «جلب الفقرة المحدّدة» يُحال إلى الإعدادات بنصّه الإنجليزي معزولًا
-    var OPT_HINT = "في الإعدادات: تشغيل التعريب، وتعريب كل موقع، والخط العربي، وفحص الترجمة، واتجاه الصفحة، وتصحيح قاموس التعريب واستيراده وتصديره، وتصحيحات فقرات المقالات، والمزامنة بين أجهزتك، وإعادة الضبط، ونبذة عن الإضافة والخصوصية.";
+    // ★ (م5-4، DESIGN-SPEC §٥ البندان ٨ و٩) نصّ #optHint حرفًا: التبويبات الستة بأسمائها وترتيبها وما في كلٍّ منها
+    var OPT_HINT = "في الإعدادات ستة أقسام: «عام» للاختصار والمظهر والمواقع، و«الخط والقراءة» ومعاينتها، و«الاتجاه» ومفاتيحه وفحصه، و«الترجمة» وقاموسها وتصحيحاتها وفحصها، و«المزامنة والنسخ» وإعادة الضبط، و«حول» الإضافة والخصوصية.";
     var QU = await makeFrame("popup.html", {}, { tabs: {
       query: function (q, cb) { setTimeout(function () { cb([{ id: 13 }]); }, 0); },
       sendMessage: function (id, msg, o, cb) { setTimeout(function () {
@@ -790,6 +869,13 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vert
        visible(quHint) + "/" + (!!quHint && quHint.nextElementSibling === quLink) + "/" + (quHint ? quHint.textContent : "-"),
        visible(QU.$("blkBox")) + "/" + (QU.$("blkEdit").classList.contains("hidden")),
        QU.$("blkStatus").textContent, Math.ceil(QU.w.document.documentElement.getBoundingClientRect().height) <= 600].join(" | "));
+    // ★ (م5-4، DESIGN-SPEC §٥ البند ٩؛ RULES §12) فحص الترتيب: الأسماء بين «» في #optHint بترتيبها هي أسماء التبويبات (role="tab") في صفحة
+    // الإعدادات بترتيبها، فإن زيد تبويبٌ أو غُيّر اسمه أو ترتيبه أخفق هذا حتى يُحدَّث السطر
+    var TABS_DOC = new DOMParser().parseFromString(OPTS_HTML, "text/html");
+    var tabNames = [].map.call(TABS_DOC.querySelectorAll('[role="tab"]'), function (t) { return t.textContent.trim(); });
+    var hintNames = ((quHint ? quHint.textContent : "").match(/«[^»]+»/g) || []).map(function (q) { return q.slice(1, -1); });
+    check("★ (م5-4) الأسماء بين «» في #optHint بترتيبها هي أسماء التبويبات (role=\"tab\") في صفحة الإعدادات بترتيبها، وهي ستة",
+      "6/" + tabNames.join("،"), hintNames.length + "/" + hintNames.join("،"));
     var hT = await popHeld("docs", { judged: true, held: false, why: "drift", blocks: 250, uncovered: 9 });
     var hI = await popHeld("code", { judged: true, held: true, why: "none", blocks: 120, uncovered: 110 }, false);
     check("(ر6-د) النافذة: لا سطر حجبٍ لصفحةٍ لم تُحجب، ولا والإضافة خاملة في الموقع", "false/true/false/true",
@@ -984,6 +1070,12 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vert
       (licT.indexOf("تعليماتها البرمجية وترجمتها العربية برخصة MIT") >= 0) + "/" + (licT.indexOf("برخصة SIL للخطوط المفتوحة") >= 0) + "/" +
       (licT.indexOf("نصوص المواقع الإنجليزية التي تطابقها الإضافة فحقوقها لشركة Anthropic") >= 0) + "/" +
       (licT.indexOf("والإضافة نفسها مفتوحة المصدر برخصة MIT") >= 0));
+    // ★ (هـ5-ل، القراران 212 و213) سطر حقوق رصف (Rasf) بعد سطر الرخصة: الاسمان والرخصة وسطر الحقوق والمستودع، وموضعه بعد سطر الرخصة مباشرة
+    var rasfEl = FT.$("rasfLine"), rasfT = rasfEl ? rasfEl.textContent : "";
+    check("«حول»: سطر رصف (Rasf) بعد سطر الرخصة — قواعد اتجاه النص المختلط مقتبسةٌ منه، برخصة MIT، وحقوقه © 2026 للمساهمين، ومستودعه", "true/true/true/true/true",
+      (rasfT.indexOf("وقواعد اتجاه النص المختلط مقتبسةٌ من برنامج «رصف» (Rasf)") >= 0) + "/" + (rasfT.indexOf("برخصة MIT") >= 0) + "/" +
+      (rasfT.indexOf("© 2026 للمساهمين في Rasf") >= 0) + "/" + (rasfT.indexOf("github.com/qunaieer/rasf") >= 0) + "/" +
+      !!(rasfEl && FT.$("licenseLine").nextElementSibling === rasfEl));
     // ★ (ر8-أ) أصحاب حقوق الخطوط في «حول» مكتوبون في الصفحة نفسها: هم خطوط الفهرس كلها بمعرّفاتها، وكل سطر حقوقٍ في سطر خطّه من CREDITS.txt حرفًا
     var credTxt = await fetch(EXT + "fonts/CREDITS.txt").then(function (r) { return r.ok ? r.text() : ""; }, function () { return ""; });
     var holders = [].slice.call(FT.w.document.querySelectorAll("#fontHolders [data-font]"));

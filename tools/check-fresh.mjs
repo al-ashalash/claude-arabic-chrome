@@ -63,8 +63,11 @@ try {
 
   // لقطة الاتجاه لكل هدف (التطبيق، ومنصة Intercom، والوثائق، ووثائق Claude Code، والوثائق القانونية، والأكاديمية، وclaude.com متى وُجدت لقطتها)
   // ★ (مراجعة ر16-أ، ٦ جمادى الأولى ١٤٤٨هـ) وclaude.com: كان هدفه غائبًا هنا فمرّ rtl-com.css معدَّلًا باليد «طازجًا»
-  for (const [target, outs] of [["app", ["rtl-overrides.css", "rtl-coverage.js"]], ["intercom", ["rtl-intercom.css"]], ["docs", ["rtl-docs.css"]], ["code", ["rtl-code.css"]],
-                                ["legal", ["rtl-legal.css"]], ["academy", ["rtl-academy.css"]], ["com", ["rtl-com.css"]]]) {
+  // ★ (هـ5-ط) وبصمات تغطية كل هدف (rtl-coverage-<الهدف>.js) مع لقطته
+  for (const [target, outs] of [["app", ["rtl-overrides.css", "rtl-coverage.js"]], ["intercom", ["rtl-intercom.css", "rtl-coverage-intercom.js"]],
+                                ["docs", ["rtl-docs.css", "rtl-coverage-docs.js"]], ["code", ["rtl-code.css", "rtl-coverage-code.js"]],
+                                ["legal", ["rtl-legal.css", "rtl-coverage-legal.js"]], ["academy", ["rtl-academy.css", "rtl-coverage-academy.js"]],
+                                ["com", ["rtl-com.css", "rtl-coverage-com.js"]]]) {
     const g = run("gen-rtl.mjs", ["--target=" + target, "--out-dir=" + tmp]);
     if (g.ok) outs.forEach(same);
     else if (/لا لقطة CSS للموقع/.test(g.out)) {

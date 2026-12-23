@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>holdmarktest</title>
+<!--
+  ★ (هـ4-ب2، ٢٥ جمادى الآخرة ١٤٤٨هـ) الصفحة الممسوكة والوسم المؤجَّل (queueMarks): المحرّك الحقيقي بقشرة التخزين، ونطاقٌ ذو ترطيبٍ مؤجَّل
+  (meta.hydrate = "defer")، وسقف الإمساك بعد DOMContentLoaded 2 ث وإشارة الترطيب أبعد منه (السقف يفكّ الإمساك والبوابة تنتظر، كما في الصفحات الثقيلة).
+   ١) والصفحة ممسوكةٌ مخفيّة يجري الوسم في المهمة التي طلبته كما في الأساس (المرور الأول ومسحة 1200 مث يَسِمان الموضع المحسوب الحاضر من التحميل)
+      ولا يطلب المحرّك إطارًا والصفحة ممسوكة: موعد فكّ الإمساك بمؤقّتيه يتبع ترتيب المهام، وتأجيل الوسم إلى إطارٍ أو حبسه إلى الفكّ غيّره
+      (changelog بوثائق Claude Code: مخفيّةٌ حتى أول عربيتها، 9.5–9.7 ث، وأسوأ الأساس 5.0 ث؛ المراجعة المستقلة لهـ4-ب2).
+   ٢) الإطار الذي يفكّ الإمساك (بالسقف) يحمل العلامة قبل رسمه، وبعد الفكّ يعود الوسم إلى إطار الرسم التالي (F6): عقدةٌ متأخرة توسم.
+   ٣) تظهر الصفحة عند السقف بنصّها الأصلي (البوابة تنتظر كما في الأساس)، ثم تُعرَّب بإشارة الترطيب، والعلامة باقية.
+  تُخفقها شجرةٌ تؤجّل الوسم والصفحة ممسوكة إلى إطارٍ (هـ4-ب) أو تحبس وسم المستند كله إلى الفكّ (تنفيذ هـ4-ب2) (الفحص ١).
+  العقد: document.title = "holdmark N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#stage{position:relative;height:60px;border:1px solid #999}
+.mv{position:absolute;top:0;left:0;width:40px;height:20px;transition:transform .15s;background:#cde}</style>
+<link rel="stylesheet" href="../extension/base.css">
+<div id="stage">
+  <div id="s1" class="mv translate-x-0">a</div>
+  <div id="s0" class="translate-x-0" style="width:40px">b</div>
+</div>
+<p id="t">Contact Support</p>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script>
+var MOCK = makeChromeMock({ session: false });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "academy",
+  meta: { scan: "none", live: false, chat: false, iconMirror: true, hydrate: "defer" },
+  default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: { "Contact Support": "التواصل مع الدعم" }, patterns: [], plurals: {} } } };
+// طلبات الإطار من المحرّك والصفحة ممسوكة (الفحص ١): الصفحة نفسها تستعمل rafOrig
+var rafOrig = window.requestAnimationFrame.bind(window), rafHeld = 0;
+window.requestAnimationFrame = function (f) { if (document.documentElement.hasAttribute("data-cml-hold")) rafHeld++; return rafOrig(f); };
+// الإطار الأول بعد رفع data-cml-hold: مراقبٌ يُسجَّل قبل المحرّك، فاستدعاء إطاره يُسجَّل بعد مهمة الرفع (بعد ما سجّله المحرّك فيها)
+var REL = { off: null, inFrame: null };
+new MutationObserver(function () {
+  if (REL.off !== null || document.documentElement.hasAttribute("data-cml-hold")) return;
+  REL.off = performance.now();
+  rafOrig(function () { var e = document.getElementById("s1"); REL.inFrame = e ? (e.getAttribute("data-cml-noflip") || "-") : "absent"; });
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-cml-hold"] });
+</script>
+<script src="../extension/cml-const.js"></script>
+<script>CMLConst.HOLD_MAX_MS = 2000; CMLConst.HOLD_ABS_MS = 60000; CMLConst.HYDRATE_MAX_MS = 60000;</script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function frame() { return new Promise(function (r) { rafOrig(function () { r(); }); }); }
+function mk(id) { var e = document.getElementById(id); return e ? (e.getAttribute("data-cml-noflip") || "-") : "absent"; }
+function noBidi(s) { return String(s).replace(new RegExp("[" + String.fromCharCode(0x2066) + "-" + String.fromCharCode(0x2069) + "]", "g"), ""); }
+function until(f, ms) { var t0 = performance.now(); return new Promise(function (r) { (function tick() { if (f() || performance.now() - t0 > ms) r(); else setTimeout(tick, 20); })(); }); }
+var H = document.documentElement;
+(async function () {
+  // بعد المرور الأول ومسحة 1200 مث (تُطلب من start بعد قراءة الإعدادات) وإطارين بعدها، وقبل السقف (DOMContentLoaded + 2 ث)
+  await wait(Math.max(0, 1600 - performance.now())); await frame(); await frame();
+  check("في أول الأمر: ممسوكةٌ مخفيّة والنصّ ينتظر البوابة", "1/hidden/Contact Support",
+        H.getAttribute("data-cml-hold") + "/" + getComputedStyle(H).visibility + "/" + noBidi(document.getElementById("t").textContent));
+  check("★ ١) والصفحة ممسوكة: الوسم في مهمته كالأساس (المرور الأول ومسحة 1200 مث) ولا إطار يُطلب", "computed/0", mk("s1") + "/" + rafHeld);
+  // السقف يفكّ الإمساك والبوابة تنتظر
+  await until(function () { return REL.inFrame !== null; }, 3000);
+  check("★ ٢) إطار فكّ الإمساك (بالسقف) يحمل العلامة قبل رسمه", "computed", REL.inFrame);
+  check("٣) فُكّ الإمساك بالسقف والنصّ على أصله والبوابة تنتظر", "null/visible/Contact Support",
+        H.getAttribute("data-cml-hold") + "/" + getComputedStyle(H).visibility + "/" + noBidi(document.getElementById("t").textContent));
+  // إشارة الترطيب: تفتح البوابة فيُعرَّب النصّ
+  document.body.appendChild(document.createElement("next-route-announcer"));
+  await until(function () { return noBidi(document.getElementById("t").textContent) !== "Contact Support"; }, 2000);
+  check("٣) ثم يُعرَّب بإشارة الترطيب", "التواصل مع الدعم", noBidi(document.getElementById("t").textContent));
+  await frame(); await frame();
+  // وبعد الفكّ: عقدةٌ متحرّكة متأخرة توسم في إطار دفعتها (F6)
+  var s2 = document.createElement("div"); s2.id = "s2"; s2.className = "mv translate-x-0"; s2.textContent = "c";
+  document.getElementById("stage").appendChild(s2);
+  await until(function () { return mk("s2") === "computed"; }, 2000);
+  check("٢، ٣) بعد الفكّ: العقدة المتأخرة توسم، والعلامة باقية، والساكن لا يوسم", "computed/computed/-", mk("s2") + "/" + mk("s1") + "/" + mk("s0"));
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+  document.title = "holdmark " + pass + "/" + total;
+})();
+</script>

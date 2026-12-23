@@ -22,6 +22,9 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
 <div class="prose" id="cF"><p>Here is the sixth answer.</p></div>
 <div id="host"><div class="prose" id="cR" dir="ltr"><p>Here is a re-rendered answer.</p></div></div>
 <div id="host2"><div class="prose" id="cS" dir="rtl"><p>Here is a detached answer.</p></div></div>
+<!-- ★ (هـ5-ل، ٢ رجب ١٤٤٨هـ — إصلاح أ من دراسة رصف) فقراتٌ مختلطة مؤلَّفة في رسالة: الاتجاه الفعلي بقاعدة رصف، والسجلّ يُرجعها عند الإطفاء -->
+<div class="prose" id="cX"><p id="xCode"><code>/compact</code> يلخّص المحادثة الحالية.</p><p id="xName">Google Drive متصل بحسابك الآن.</p>
+<p id="xEnAr">شكرا means thank you, and it is used every day.</p><p id="xArCmd">نفّذ npm install --save</p></div>
 <table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
 <link rel="stylesheet" href="../extension/base.css">
 <script src="../extension/cml-const.js"></script>
@@ -53,6 +56,10 @@ function master(on) { MOCK.localStore.cml_enabled = on; MOCK.fireChanged({ cml_e
 (async function () {
   await wait(500);
   var ALL = ["cA", "cB", "cC", "cD", "cE", "cF", "cR", "cS"];
+  // ★ (هـ5-ل) الفقرتان الأوليان تفشلان على الأساس (كانتا تُعرضان من اليسار)، والثالثة حدّ الخيار (د)، والرابعة أمرٌ بعد فعلٍ عربي
+  var effX = ["xCode", "xName", "xEnAr", "xArCmd"].map(function (id) { return $(id).matches(":dir(rtl)") ? "rtl" : "ltr"; }).join("|");
+  check("★ (هـ5-ل) قاعدة رصف في رسالة: أولها شيفرةٌ سطرية ثم عربية، وأولها اسمٌ لاتيني: من اليمين؛ وإنجليزيةٌ أولها كلمةٌ عربية: من اليسار (الخيار د)؛ وأمرٌ بعد فعلٍ عربي: من اليمين",
+    "rtl|rtl|ltr|rtl", effX);
   check("الإقلاع: اتجاهنا على كل رسالة (أصولها ltr وrtl والغياب)", "auto|auto|auto|auto|auto|auto|auto|auto|8", ds(ALL) + "|" + ALL.filter(function (id) { return $(id).hasAttribute("data-cml-dir"); }).length);
   // ١) الموقع يكتب بعدنا: rtl على أصلٍ ltr، وltr على عنصرٍ بلا أصل، ويحذف السمة من آخر
   $("cA").setAttribute("dir", "rtl");
@@ -76,6 +83,7 @@ function master(on) { MOCK.localStore.cml_enabled = on; MOCK.fireChanged({ cml_e
   check("★ (ر24-ج2، CX-008) في مهمةٍ واحدة: يكتب الموقع rtl ثم نكتب نحن فوقه — قيمته أصلٌ جديد يعود بالإطفاء", "auto|rtl", eOurs + "|" + d($("cE")));
   check("★ (ر24-ج2، CX-008) وما كتبناه وحدنا يعود إلى أصله بحضوره وغيابه (ltr، وبلا سمة)، والعنصر المعاد رسمه إلى قيمة الموقع فيه، ولا وسمَ باقٍ",
         "ltr|-|ltr|0", ds(["cB", "cC"]) + "|" + d(cR2) + "|" + document.querySelectorAll("[data-cml-dir]").length);
+  check("(هـ5-ل) وبالإطفاء تعود فقرات رصف المؤلَّفة بلا سمة dir", "-|-|-|-", ds(["xCode", "xName", "xEnAr", "xArCmd"]));
   // ٣ب) في مهمةٍ واحدة: نكتب (التشغيل) ثم يكتب الموقع ثم نُطفئ
   chat(true);
   var bOurs = d($("cB"));

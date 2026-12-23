@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- ★ (م5-1) سمة الصفحة قبل الرسم: ملفٌّ من الحزمة يكتب data-theme على <html> من نسخة cml_theme في localStorage -->
+  <script src="cml-theme.js"></script>
   <!-- ★ (ر9-ج) اسم الإضافة المختصر بالقرار 100 (short_name في المانيفست)؛ وكان قبله اسم القرار 10، وقبلهما اسم 1.0.0 -->
   <title>إعدادات تعريب كلود</title>
   <style>
@@ -22,23 +24,84 @@
          والمفتاحُ المطفأ فمكوّنا واجهةٍ يلزمهما 3:1 (WCAG 1.4.11) — كانا 1.3:1 فلا يُريان */
       --ctl:#85827c; --warn:#8a5a2b;
     }
+    /* ★ (م5-1، القرار 155) سمة صفحتنا: «النظام» افتراضيُّها (بلا data-theme: يتبع المتصفح كما في 3.0.0)، و«فاتح» و«داكن»
+       يكتبهما cml-theme.js على <html> قبل الرسم. والألوان هي رموز 3.0.0 نفسها بلا رمزٍ جديد (DESIGN-SPEC §٦-٢)،
+       فالداكن مكتوبٌ مرتين: لـ«النظام» في متصفحٍ داكن ما لم يُختر «فاتح»، ولـ«داكن» صراحةً */
+    :root { color-scheme:light; }
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --bg:#1f1e1d; --card:#272625; --fg:#f3f2ef; --mut:#a3a29e; --line:#3a3937;
         /* في الداكن ينعكس المنطق: اللون الفاتح هو المقروء (تباينه 7.79) */
         --brand:#d97757; --accent:#e9a084; --accent-fg:#2a1610; --ok:#e9a084;
         --danger:#f2b8b5; --danger-bg:#3a2422;
         --tag-bg:#3a2419; --tag-fg:#f0b79b;
         --ctl:#7d7b77; --warn:#e2b07e; /* التنبيهُ الصلب #8a5a2b كان 2.6:1 على الداكن */
+        color-scheme:dark;
       }
     }
+    :root[data-theme="dark"] {
+      --bg:#1f1e1d; --card:#272625; --fg:#f3f2ef; --mut:#a3a29e; --line:#3a3937;
+      --brand:#d97757; --accent:#e9a084; --accent-fg:#2a1610; --ok:#e9a084;
+      --danger:#f2b8b5; --danger-bg:#3a2422;
+      --tag-bg:#3a2419; --tag-fg:#f0b79b;
+      --ctl:#7d7b77; --warn:#e2b07e;
+      color-scheme:dark;
+    }
+    /* ★ (م5-2، DESIGN-SPEC §٦-٣) خطّ صفحتنا Cairo المضمَّن في الحزمة (fonts/cairo.woff2، الملفّ نفسه الذي تُرسم به عيّنته)، لا خطّ شبكة،
+       وبعده خطّ 3.0.0 احتياطًا. ولـ Cairo ارتفاع سطرٍ افتراضيٌّ كبير، فارتفاع السطر صريح: 1.6. ولا يمسّ هذا المواقع ولا خطّها المختار */
+    @font-face { font-family:"Cairo"; src:url("fonts/cairo.woff2") format("woff2"); font-weight:200 1000; font-style:normal; font-display:swap; }
     * { box-sizing: border-box; }
     body { margin:0; padding:24px 16px 60px; background:var(--bg); color:var(--fg);
-      font-family:"Segoe UI",Tahoma,sans-serif; font-size:14px; line-height:1.6; }
-    .wrap { max-width:720px; margin:0 auto; }
-    header h1 { font-size:20px; margin:0 0 2px; }
-    header .sub { color:var(--mut); font-size:13px; margin:0 0 4px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-top:16px; }
+      font-family:"Cairo","Segoe UI",Tahoma,sans-serif; font-size:14px; line-height:1.6; }
+    /* ★ (م5-1، DESIGN-SPEC §٢ البند ٥) يتّسع المحتوى إلى 1120 بكسل، ومن 960 عمودان في كل تبويب؛ ودونه عمودٌ واحد */
+    .wrap { max-width:1120px; margin:0 auto; position:relative; }
+    .hdr { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding-bottom:12px; }
+    .brand { display:flex; align-items:center; gap:12px; min-width:0; flex:1 1 300px; }
+    .brand img { width:44px; height:44px; border-radius:10px; flex:none; }
+    .hdr h1 { font-size:19px; margin:0; line-height:1.35; }
+    .hdr .sub { color:var(--mut); font-size:13px; margin:0; }
+    .master { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 14px; }
+    .master label { cursor:pointer; }
+    .lbl { display:block; font-weight:700; }
+    .hint { display:block; color:var(--mut); font-size:12.5px; line-height:1.55; }
+    .alerts > #masterState { margin:0 0 4px; }
+    .alerts > .gate { margin:4px 0 8px; }
+    /* ★ (م5-2، النموذج 01) شريط «الموقع» المضغوط: التسمية والقائمة القصيرة والجملة بجانبها، وعلى الشاشة الضيقة تنزل الجملة تحتها */
+    #domainBar { display:flex; align-items:center; gap:6px 12px; flex-wrap:wrap; padding:9px 14px; margin-top:8px; }
+    #domainBar > label { font-weight:700; }
+    #domainBar #domainNote { flex:1 1 260px; min-width:0; margin:0; }
+    /* شريط التبويبات وحده يثبت عند التمرير، ويُمرَّر أفقيًّا وحده على الشاشة الضيقة فلا تمرير أفقي للصفحة */
+    /* (مراجعة م5-1) خطّ الشريط ظلٌّ داخلي لا حدٌّ، والتبويب بلا هامشٍ سالب: كان خطّ المختار يفيض عن الشريط بكسلًا تحت حدّه، وoverflow-x:auto
+       يجعل العمودي auto، فيظهر في الشريط شريطُ تمريرٍ عمودي حيث أشرطة التمرير غير طافية (ويندوز). والعمودي مقصوصٌ صراحةً */
+    .tabs { display:flex; gap:4px; box-shadow:inset 0 -1px 0 var(--line); margin:12px 0 2px; position:sticky; top:0; z-index:2;
+            background:var(--bg); overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; }
+    .tabs [role="tab"] { flex:none; padding:9px 15px 10px; border:none; border-bottom:3px solid transparent; border-radius:0; margin-bottom:0;
+            background:transparent; color:var(--mut); font-weight:700; font-size:14.5px; white-space:nowrap; }
+    .tabs [role="tab"]:hover { color:var(--fg); border-bottom-color:var(--line); }
+    .tabs [role="tab"][aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); }
+    .tabs [role="tab"]:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    /* ★ (م5-2) علامة التنبيه على اسم التبويب (data-alert): نقطةٌ بلون --accent (5.41 و7.79 على الخلفية) لا تدخل اسمه */
+    .tabs [role="tab"][data-alert]::after { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent);
+            margin-inline-start:6px; vertical-align:middle; }
+    /* اللوحة غير المختارة تبقى مرسومةً بلا أثرٍ ظاهر (visibility): لا تُرى ولا تُركَّز ولا يقرؤها قارئ الشاشة، ويبقى حال عناصرها كما هو */
+    /* ولا تُقصّ أفقيًّا: ما يفيض منها عرضًا يُرى في عرض الصفحة كما لو كانت مختارة، فلا يخفى فيضٌ عن فحص */
+    .tabpanel[hidden] { display:block; visibility:hidden; position:absolute; top:0; inset-inline:0; height:0; overflow-x:visible; overflow-y:clip; }
+    .cols, .incols { display:block; }
+    .cols > .col > .card:first-child { margin-top:16px; }
+    @media (min-width:960px) {
+      .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 18px; align-items:start; }
+      .incols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 22px; align-items:start; }
+      .incols > .col > .sub.first, .incols > .col > h3.first { border-top:none; padding-top:0; margin-top:4px; }
+    }
+    /* الأزرار المقطّعة (مظهر الإعدادات): أزرار اختيارٍ أصيلة في radiogroup، فتنقل بينها الأسهم */
+    .seg { display:inline-flex; border:1px solid var(--ctl); border-radius:10px; padding:2px; background:var(--bg); gap:2px; }
+    .seg label { position:relative; display:inline-flex; cursor:pointer; }
+    .seg input { position:absolute; inset:0; opacity:0; margin:0; padding:0; border:none; cursor:pointer; }
+    .seg span { padding:2px 12px; border-radius:8px; font-size:13px; font-weight:700; line-height:24px; }
+    .seg input:checked + span { background:var(--accent); color:var(--accent-fg); }
+    .seg input:focus-visible + span { outline:2px solid var(--accent); outline-offset:2px; }
+    /* (م5-1) البطاقة حاويةٌ تُقاس بها قواعد العرض الضيق أدناه: في العمودين تضيق البطاقة والشاشة عريضة */
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-top:16px; container-type:inline-size; }
     .card h2 { font-size:15px; margin:0; }
     /* (ع١) الشرح الخافت أينما وقع في البطاقة — كانت «.card > .desc» لا تبلغ ما تحت غلاف،
        فظهرت عشرة شروحٍ بخطّ المتن ولونه */
@@ -70,7 +133,8 @@
     .switch input:checked + .slider { background:var(--brand); }  /* تعبئة بلا نصّ ⇒ لون الأيقونة نفسه */
     .switch input:checked + .slider::before { transform:translateX(-18px); }
     .switch input:disabled + .slider { opacity:.5; }
-    .switch input:focus-visible + .slider { outline:2px solid var(--brand); outline-offset:2px; }
+    .switch input:focus-visible + .slider { outline:2px solid var(--accent); outline-offset:2px; } /* (م5-1) --accent: تباين --brand على الخلفية الفاتحة 2.97 */
+    .switch input:checked + .slider { box-shadow:inset 0 0 0 1px var(--accent); } /* (م5-1) حدٌّ داخلي يبلغ به المفعّل 3:1 على الخلفية الفاتحة */
     .status { color:var(--ok); font-size:12.5px; min-height:18px; margin-top:8px; }
     .status.err { color:var(--danger); } /* الخطأ والنجاح كانا لونًا واحدًا فلا يُميَّزان */
     .warn { color:var(--warn) !important; }
@@ -89,7 +153,7 @@
     .grp.dom { font-size:13px; color:var(--accent); border-top:2px solid var(--brand); }
     .grp:first-child { border-top:none; margin-top:0; }
     .tag { font-size:10.5px; font-weight:600; padding:1px 6px; border-radius:20px; white-space:nowrap;
-           background:var(--line); color:var(--mut); margin-inline-start:6px; vertical-align:middle; }
+           background:var(--line); color:var(--fg); margin-inline-start:6px; vertical-align:middle; } /* (م5-1) --fg: كان --mut على --line ‏4.09 في الفاتح */
     .tag.mine { background:var(--tag-bg); color:var(--tag-fg); }
     .tag.miss { background:var(--danger-bg); color:var(--danger); }
     /* دائرتا نسبة التغطية */
@@ -106,6 +170,28 @@
     .danger { border-color:var(--danger); }
     .danger h2 { color:var(--danger); }
     .btn-danger { color:var(--danger); border-color:var(--danger); background:var(--danger-bg); }
+    /* ★ (م5-2، DESIGN-SPEC §٦-١) التأكيد داخل الصفحة: لوحةٌ تحت الزر بزاوية 10 وحشوة 10×12، ونصّ الحوار 13 بأسطره كما هي (pre-wrap)،
+       وإطار --danger وخلفية --danger-bg؛ والنصّ --fg عليها (17 تقريبًا في الوضعين) */
+    .cfm { border:1px solid var(--danger); background:var(--danger-bg); border-radius:10px; padding:10px 12px; margin:10px 0 4px; }
+    .cfm .cfm-msg { margin:0 0 8px; color:var(--fg); font-size:13px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .cfm .btnrow { margin-top:0; }
+    /* (م8) أدوات «الإعدادات المسبقة» في صفّها: القائمة وزرّاها، وحقل الاسم وزرّاه؛ تلتفّ على الشاشة الضيقة */
+    .presetctl { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .presetctl select { min-width:170px; max-width:100%; }
+    .presetctl input[type="text"] { min-width:170px; max-width:100%; }
+    /* ★ (م5-2، DESIGN-SPEC §١ البند ٦ و§٦-١) «المزيد»: الشرح الطويل خلف <details>، والجملة الأولى ظاهرة. سطرٌ 12.5 عريض بلون --accent
+       وسهمٌ إلى أسفل يصير إلى أعلى مع «أقلّ» عند الفتح؛ وما فتحه المستخدم يبقى مفتوحًا عنده (cml_ui_more في localStorage) */
+    details.more { margin:0 0 10px; }
+    details.more > summary { display:inline-flex; align-items:center; gap:6px; cursor:pointer; color:var(--accent); font-size:12.5px; font-weight:700;
+            list-style:none; border-radius:4px; }
+    details.more > summary::-webkit-details-marker { display:none; }
+    details.more > summary::before { content:""; width:6px; height:6px; border-right:2px solid var(--accent); border-bottom:2px solid var(--accent);
+            transform:rotate(45deg); margin-top:-4px; }
+    details.more[open] > summary::before { transform:rotate(-135deg); margin-top:4px; }
+    details.more > summary .m-less, details.more[open] > summary .m-more { display:none; }
+    details.more[open] > summary .m-less { display:inline; }
+    details.more > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    details.more > .more-body { margin-top:6px; }
     .about .privacy { color:var(--mut); font-size:12.5px; line-height:1.7; }
     /* ★ (ر8-أ) قائمة المعاجم والمصادر في «حول»: مطويّةٌ افتراضيًّا فلا تطيل الصفحة، وبنودها تلتفّ فلا فيضان أفقيًّا على عرض الهاتف */
     .about details.srcs { margin:0 0 1em; }
@@ -172,7 +258,8 @@
     #statsTable caption { caption-side:top; text-align:start; color:var(--mut); font-size:11.5px; padding:0 0 4px; }
     /* ★ (ر8-د2، المراجعة) من 768 بكسل (حين تبلغ البطاقة عرضها الأقصى 720) لا من 561: باسمٍ لا يلتفّ يبلغ أدنى عرضٍ للجدول 567 بكسل،
        فكان يفيض عن بطاقته بين 561 و630 ويجرّ الصفحة أفقيًّا (قِيس: 600/546 على عرض 561، و600/585 على 600؛ وفي HEAD لا فيض) */
-    @media (min-width:768px) {
+    /* ★ (م5-1) بعرض البطاقة لا الشاشة: 686 بكسل محتوى البطاقة على شاشة 768 بعرضها الأقصى القديم 720، وفي العمودين تضيق عنه */
+    @container (min-width:686px) {
       #statsTable td:first-child { white-space:nowrap; }
       #statsTable th:nth-child(6), #statsTable td:nth-child(6) { border-inline-start:1px solid var(--line); padding-inline-start:10px; }
     }
@@ -181,6 +268,9 @@
     .st-bad { color:var(--danger); font-weight:600; }
     @media (max-width:560px) {
       body { padding:16px 12px 48px; }
+    }
+    /* ★ (م5-1) قواعد الشاشة الضيقة بعرض البطاقة: 502 بكسل محتواها على شاشة 560 (كانت @media (max-width:560px))، فتسري في العمودين أيضًا */
+    @container (max-width:502px) {
       .row { flex-wrap:wrap; }
       .row > input, .row > select, .row > textarea { flex:1 1 160px; min-width:0; }
       .term { grid-template-columns:1fr; }
@@ -196,56 +286,100 @@
       .about dl.facts { grid-template-columns:1fr; gap:0; }
       .about dl.facts dd { margin:0 0 8px; }
     }
-    #domainSel { flex:1 1 220px; min-width:0; max-width:100%; }
+    #domainSel { flex:0 1 auto; width:auto; min-width:min(220px, 100%); max-width:100%; }
+    /* ★ (م5-3، DESIGN-SPEC §٤ و§٦-١، النموذج 02) «القراءة»: «تعمل في» مربعا اختيار، والمنزلق بقيمته في شارةٍ (--tag-bg و--tag-fg، 5.78
+       و8.26) وبجانبها «كما في الموقع» يعيده، ومساره 6 بكسل --line بحدّ --ctl والمقطوع منه --brand من اليمين (بداية المنزلق)، ومقبضه 18 بكسل
+       --card بحلقة --accent؛ وعلامة «كما في الموقع» حين لا تكون في بدايته خطٌّ 2 بكسل --ctl. ومداه وخطوته وافتراضيُّه من CMLConst.SETTINGS */
+    .seg { flex-wrap:wrap; max-width:100%; }
+    .chks { display:flex; flex-wrap:wrap; gap:6px 14px; }
+    .chk { display:inline-flex; align-items:center; gap:7px; font-size:13.5px; font-weight:600; cursor:pointer; }
+    .chk input { width:18px; height:18px; margin:0; padding:0; accent-color:var(--accent); flex:none; }
+    .rng { padding:10px 0 11px; border-top:1px solid var(--line); }
+    .rng-head { display:flex; justify-content:space-between; align-items:center; gap:6px 10px; flex-wrap:wrap; margin-bottom:6px; }
+    .rng-head label { font-weight:700; }
+    .rng-val { display:inline-flex; align-items:center; gap:8px; }
+    .rng-val .val { background:var(--tag-bg); color:var(--tag-fg); border-radius:7px; padding:0 9px; font-size:12.5px; font-weight:700; white-space:nowrap; }
+    .linkbtn { border:none; background:none; padding:0; border-radius:4px; color:var(--accent); font-size:12.5px; font-weight:700;
+               text-decoration:underline; text-underline-offset:3px; }
+    .linkbtn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .trk { position:relative; margin:0 2px; }
+    .trk input[type="range"] { -webkit-appearance:none; appearance:none; position:relative; z-index:1; display:block; width:100%; height:18px;
+               margin:0; padding:0; border:none; border-radius:9px; background:transparent; cursor:pointer; --fill:9px; }
+    .trk input[type="range"]::-webkit-slider-runnable-track { height:6px; border-radius:999px; box-shadow:inset 0 0 0 1px var(--ctl);
+               background:linear-gradient(to left, var(--brand) 0, var(--brand) var(--fill), var(--line) var(--fill)); }
+    .trk input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; box-sizing:border-box; width:18px; height:18px;
+               margin-top:-6px; border-radius:50%; background:var(--card); border:2px solid var(--accent); }
+    .trk input[type="range"]::-moz-range-track { height:6px; border-radius:999px; background:var(--line); box-shadow:inset 0 0 0 1px var(--ctl); }
+    .trk input[type="range"]::-moz-range-progress { height:6px; border-radius:999px; background:var(--brand); }
+    .trk input[type="range"]::-moz-range-thumb { box-sizing:border-box; width:18px; height:18px; border-radius:50%; background:var(--card); border:2px solid var(--accent); }
+    .trk input[type="range"]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .trk .mk { position:absolute; top:2px; bottom:2px; width:2px; margin-inline-start:-1px; border-radius:1px; background:var(--ctl); pointer-events:none; }
+    .ticks { position:relative; display:flex; justify-content:space-between; color:var(--mut); font-size:11px; margin:4px 2px 0; }
+    .ticks .mk { position:absolute; top:0; transform:translateX(50%); white-space:nowrap; }
+    #readStatus .linkbtn { margin-inline-start:8px; }
+    /* ★ (م6، DESIGN-SPEC §٢ البند ٥ و§٤، النموذج 02) «الخط والقراءة» عمودان من 960 بكسل: «القراءة» و«الخط العربي» في الأول، والمعاينة الحيّة
+       في الثاني تثبت في عمودها عند التمرير (العمود يمتدّ بطول الصفّ ليكون للثبات مدى)، وتحت شريط التبويبات الثابت؛ ودونه تحتهما.
+       وعيّنتها بألوان صفحتنا وحدها (--bg و--card و--line و--fg و--mut)، لا لون موقعٍ ولا شعار. وقيمها «كما في الموقع» أساسٌ ثابت لها هنا:
+       16 بكسل بسطر 1.7، والعنوان 1.2em؛ وفوقه ما تكتبه قاعدة القراءة الواحدة (CMLConst.readSheet) كما تكتبه على المحادثة */
+    @media (min-width:960px) {
+      .cols.r55 { grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); }
+      .cols.r55 > .col.pv { align-self:stretch; }
+      #previewSection { position:sticky; top:56px; }
+    }
+    #previewSection .row { padding-top:2px; border-top:none; flex-wrap:wrap; }
+    /* ★ (م7، DESIGN-SPEC §٤، النموذج 01) الاختصار: مفتاحه في <kbd> بإطار --ctl وخلفية --bg، وبجانبه «تعيينه في المتصفح». والمفاتيح المعيَّنة
+       في حاويةٍ dir="ltr" معزولة (data-cml-keys="row"، القرار 173) فتُقرأ من اليسار بترتيب المتصفح، و«غير معيَّن» بلا عكس */
+    #keySection .row { flex-wrap:wrap; }
+    .keyctl { display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .keys { display:inline-flex; align-items:center; gap:4px; unicode-bidi:isolate; }
+    #keySection kbd { border:1px solid var(--ctl); border-bottom-width:2px; border-radius:7px; padding:1px 10px; font-family:inherit;
+               color:var(--fg); font-size:12.5px; line-height:1.6; background:var(--bg); white-space:nowrap; }
+    .keys[dir="ltr"] kbd { padding:1px 8px; }
+    .preview { border:1px solid var(--line); border-radius:12px; padding:14px 18px; background:var(--bg); color:var(--fg); overflow-wrap:anywhere; }
+    .preview .pv-ui { font-size:13px; line-height:1.6; color:var(--mut); margin:0 0 8px; }
+    .preview .pv-read { font-size:16px; line-height:1.7; }
+    .preview .pv-read h3 { font-size:1.2em; line-height:1.5; margin:0 0 4px; font-weight:700; }
+    .preview .pv-read p { margin:0 0 .75em; }
+    .preview .pv-read ul { margin:0 0 .75em; padding-inline-start:22px; }
+    .preview .pv-read pre { direction:ltr; text-align:left; margin:0; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card);
+            font-family:ui-monospace, Consolas, monospace; font-size:13px; line-height:1.6; white-space:pre; overflow-x:auto; overflow-wrap:normal; }
+    .preview .pv-read pre code { border:none; padding:0; background:none; font:inherit; }
+    /* «المقالة»: العيّنة نفسها في هيئة مقالة: عنوانها أكبر وتحته خطٌّ يفصله عن المتن */
+    .preview[data-kind="art"] .pv-read h3 { font-size:1.45em; padding-bottom:6px; margin-bottom:10px; border-bottom:1px solid var(--line); }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header>
-      <h1 id="appName">تعريب كلود (Claude) لنسخة الويب (غير رسمي)</h1>
-      <p class="sub">إعدادات عرض صفحات Claude بالعربية</p>
+    <!-- ★ (م5-1، القرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §٢) الرأس: الأيقونة والاسم الكامل وسطر الوصف، وفي طرفه
+         المفتاح الرئيس بوّابة كل شيء فيُرى من كل تبويب؛ وتحته منطقة التنبيهات، ثم شريط «الموقع»، ثم التبويبات الستة -->
+    <header class="hdr">
+      <div class="brand"><img src="icons/icon128.png" alt="" width="44" height="44">
+        <div>
+          <h1 id="appName">تعريب كلود (Claude) لنسخة الويب (غير رسمي)</h1>
+          <p class="sub">إعدادات عرض صفحات Claude بالعربية</p>
+        </div>
+      </div>
+      <div class="master">
+        <label for="enabled"><span class="lbl">تفعيل التعريب</span><span class="hint">في المواقع كلها</span></label>
+        <span class="switch"><input type="checkbox" id="enabled" role="switch" aria-describedby="masterState"><span class="slider"></span></span>
+      </div>
     </header>
 
-    <!-- الموقع المختار: «المواقع كلها» أولًا وافتراضيًّا، ثم كل موقعٍ بعينه (من جدول النطاقات) -->
-    <section class="card" id="domainBar" style="padding:12px 16px">
-      <div class="row" style="border:none;padding:0;flex-wrap:wrap">
-        <label for="domainSel">الموقع</label>
-        <select id="domainSel" aria-describedby="domainNote"></select>
+    <!-- منطقة التنبيهات: تظهر في أي تبويبٍ فُتح -->
+    <div class="alerts">
+      <p class="desc" id="masterState" role="status" aria-live="polite"></p>
+      <div class="gate hidden" id="gateBar">
+        <span id="gateText">التعريب متوقّف في المواقع كلها، واختيارُ كل موقعٍ في جدول «المواقع» محفوظ، ويعود كما كان متى أعدت التشغيل.</span>
       </div>
-      <p class="desc" id="domainNote" style="margin:6px 0 0"></p>
-    </section>
-
-    <!-- بطاقة الترحيب: مرةً واحدة بعد أول إقلاعٍ لـ2.0.0 (عدد المواقع من الجدول) -->
-    <section class="card hidden" id="welcomeBox" style="border-color:var(--brand)">
-      <h2 id="welcomeTitle">🎉 الآن يعمل التعريب في مواقع Claude</h2>
-      <p class="desc" id="welcomeLines" style="margin-top:6px"></p>
-      <!-- ★ (ر8-ب) «ما لا يُعرَّب» كما يُشحن 2.0.0، موافقًا قسم «ما لا تعرّبه» في README (مراجعة ر8-أ، F10): نصّ المحادثات ومُخرَجاتها
-           مستثنًى في المحرّك؛ والتعليمات البرمجية (pre وcode وkbd وsamp) لا تُمسّ؛ ومرجع الواجهة البرمجية يُعرَّب منه ما تعرّبه الشركة
-           وتبقى شجرة الخصائص والنماذج على أصلها (STL_KEEP في cml-const.js)؛ والأكاديمية لا يُعرَّب منها إلا واجهتها وعناوين الدورات
-           والدروس (ACADEMY_SKIP، القرار 69)؛ ومقالات وثائق Claude Code لم تُشحن (فهرس bodies/code فارغ، الحال §7 البند 21)؛ وما
-           غيّرته المواقع أو أضافته بعد الحصاد يبقى إنجليزيًّا حتى تحديثٍ للإضافة (آخر بنود «ما لا تعرّبه» في README).
-           ويفحص _optionstest الجملة الثانية على المشحون: إن شُحنت مقالات Claude Code أو مقالات الأكاديمية أخفق حتى تُحدَّث.
-           و«التعليمات البرمجية» لا «الشيفرة» (دليل الأسلوب §13) -->
-      <!-- ★ (ر8-د — N2) الجملة الثانية يكتبها renderWelcome من حال المواقع في جدول النطاقات (status.en)، فتوافق علامات «جزئي» في القائمة
-           أعلاها؛ والنصّ هنا احتياطٌ مطابقٌ لها اليوم (ومعه سياسة الاستخدام: الوثائق القانونية أربعٌ من خمس) -->
-      <p class="desc" id="welcomeKeep">
-        ما لا يُعرَّب: نصّ محادثاتك ومُخرَجاتها، والملفات المرفقة والمنزَّلة، والتعليمات البرمجية والأوامر، والصور والفيديو،
-        والصفحات خارج هذه المواقع، والخصائص والنماذج في مرجع الواجهة البرمجية.
-        <span id="welcomeKeepEn">وتبقى بالإنجليزية في هذا الإصدار سياسة الاستخدام في الوثائق القانونية، ومحتوى أكاديمية Claude عدا واجهتها
-        وعناوين الدورات والدروس، ومقالات وثائق Claude Code، وما غيّرته المواقع أو أضافته بعد إعداده.</span>
-      </p>
-      <!-- الخط العربي (DESIGN-fonts §٣.٤): اسم الافتراضي من الفهرس (C.FONT_DEFAULT) يملؤه renderWelcome -->
-      <p class="desc" id="welcomeFont"></p>
-      <div class="btnrow"><button class="primary" id="welcomeDismiss">حسنًا</button><button id="welcomeFontBtn">اختيار الخط</button></div>
-    </section>
-
-    <!-- ══ التشغيل: المفتاح الرئيس بوّابةٌ للمواقع كلها، والاتجاه العام ══ -->
-    <section class="card" id="runSection" data-sec="run">
+      <div class="gate hidden" id="allOffBar">
+        <span id="allOffText">لا موقع مفعّل: المفتاح الرئيس مفعّل، لكن المواقع كلها متوقّفة في جدول «المواقع».</span>
+        <button id="enableAllSites" aria-describedby="allOffText">تفعيل المواقع كلها</button>
+      </div>
       <!-- فخّ أذونات المضيف منذ فايرفوكس 127: أذوناتُ المواقع لا تُمنح عند التثبيت،
            فتُثبَّت الإضافة وتصمت على مواقع Claude صمتًا تامًّا والمستخدم لا يدري لماذا.
            اللوحة مخفية دائمًا، وoptions.js لا يُظهرها إلا في فايرفوكس ومتى كان
            الإذن غير ممنوح — كروم يمنح الأذونات تلقائيًّا فلا يراها أبدًا. -->
-      <div class="card hidden" id="ffPermBox" role="alert" style="border-color:var(--danger);margin:0 0 12px;padding:12px 14px">
+      <div class="card hidden" id="ffPermBox" role="alert" style="border-color:var(--danger);margin:8px 0 0;padding:12px 14px">
         <h2 style="font-size:14px;margin:0 0 6px;color:var(--danger)">⚠ خطوة أخيرة ليعمل التعريب في فايرفوكس</h2>
         <p class="desc" style="margin:0 0 8px">
           يعطّل فايرفوكس أذوناتِ المواقع افتراضيًّا عند تثبيت أي إضافة، ولذا <b>لن تعمل هذه
@@ -256,103 +390,297 @@
         </div>
       </div>
       <div class="status hidden" id="ffPermStatus" role="status" aria-live="polite" style="margin:0 0 8px"></div>
-      <div class="sechead"><h2>التشغيل</h2><span class="scope gen">عام — لكل المواقع</span></div>
-      <div class="row">
-        <label for="enabled">تفعيل التعريب (المواقع كلها)</label>
-        <span class="switch"><input type="checkbox" id="enabled" aria-describedby="masterState"><span class="slider"></span></span>
-      </div>
-      <p class="desc" id="masterState" role="status" aria-live="polite" style="margin:-4px 0 6px"></p>
-      <div class="gate hidden" id="gateBar">
-        <span id="gateText">التعريب متوقّف في المواقع كلها، واختيارُ كل موقعٍ في جدول «المواقع» محفوظ، ويعود كما كان متى أعدت التشغيل.</span>
-      </div>
-      <div class="gate hidden" id="allOffBar">
-        <span id="allOffText">لا موقع مفعّل: المفتاح الرئيس مفعّل، لكن المواقع كلها متوقّفة في جدول «المواقع».</span>
-        <button id="enableAllSites" aria-describedby="allOffText">تفعيل المواقع كلها</button>
-      </div>
-      <div class="row">
-        <label for="rtl">عكس اتجاه الصفحة (RTL)</label>
-        <span class="switch"><input type="checkbox" id="rtl"><span class="slider"></span></span>
-      </div>
-      <div class="row" id="chatRow">
-        <label for="chatrtl" id="chatLabel">ضبط اتجاه نص المحادثة</label>
-        <span class="switch"><input type="checkbox" id="chatrtl" aria-describedby="chatWhy"><span class="slider"></span></span>
-      </div>
-      <p class="why-off hidden" id="chatWhy"></p>
+    <!-- بطاقة الترحيب: مرةً واحدة بعد أول إقلاعٍ لـ2.0.0 (عدد المواقع من الجدول) -->
+    <section class="card hidden" id="welcomeBox" style="border-color:var(--brand);margin-top:8px">
+      <h2 id="welcomeTitle">🎉 الآن يعمل التعريب في مواقع Claude</h2>
+      <p class="desc" id="welcomeLines" style="margin-top:6px"></p>
+      <!-- ★ (ر8-ب) «ما لا يُعرَّب» كما يُشحن 2.0.0، موافقًا قسم «ما لا تعرّبه» في README (مراجعة ر8-أ، F10): نصّ المحادثات ومُخرَجاتها
+           مستثنًى في المحرّك؛ والتعليمات البرمجية (pre وcode وkbd وsamp) لا تُمسّ؛ ومرجع الواجهة البرمجية يُعرَّب منه ما تعرّبه الشركة
+           وتبقى شجرة الخصائص والنماذج على أصلها (STL_KEEP في cml-const.js)؛ والأكاديمية لا يُعرَّب منها إلا واجهتها وعناوين الدورات
+           والدروس (ACADEMY_SKIP، القرار 69)؛ ومقالات وثائق Claude Code لم تُشحن (فهرس bodies/code فارغ، الحال §7 البند 21)؛ وما
+           غيّرته المواقع أو أضافته بعد الحصاد يبقى إنجليزيًّا حتى تحديثٍ للإضافة (آخر بنود «ما لا تعرّبه» في README).
+           ويفحص _optionstest الجملة الثانية على المشحون: إن شُحنت مقالات Claude Code أو مقالات الأكاديمية أخفق حتى تُحدَّث.
+           و«التعليمات البرمجية» لا «الشيفرة» (دليل الأسلوب §13) -->
+      <!-- ★ (ر8-د — N2) الجملة الثانية يكتبها renderWelcome من حال المواقع في جدول النطاقات (status.en)، فتوافق علامات «جزئي» في القائمة
+           أعلاها؛ والنصّ هنا احتياطٌ مطابقٌ لها اليوم (ومعه أقسامٌ من سياسة الاستخدام: وهي كل ما بقي من الوثائق القانونية الخمس) -->
+      <p class="desc" id="welcomeKeep">
+        ما لا يُعرَّب: نصّ محادثاتك ومُخرَجاتها، والملفات المرفقة والمنزَّلة، والتعليمات البرمجية والأوامر، والصور والفيديو،
+        والصفحات خارج هذه المواقع، والخصائص والنماذج في مرجع الواجهة البرمجية.
+        <span id="welcomeKeepEn">وتبقى بالإنجليزية في هذا الإصدار أقسامٌ من سياسة الاستخدام في الوثائق القانونية، ومحتوى أكاديمية Claude عدا واجهتها
+        وعناوين الدورات والدروس، ومقالات وثائق Claude Code، وما غيّرته المواقع أو أضافته بعد إعداده.</span>
+      </p>
+      <!-- الخط العربي (DESIGN-fonts §٣.٤): اسم الافتراضي من الفهرس (C.FONT_DEFAULT) يملؤه renderWelcome -->
+      <p class="desc" id="welcomeFont"></p>
+      <div class="btnrow"><button class="primary" id="welcomeDismiss">حسنًا</button><button id="welcomeFontBtn">اختيار الخط</button></div>
+    </section>
+    </div>
+
+    <!-- الموقع المختار: «المواقع كلها» أولًا وافتراضيًّا، ثم كل موقعٍ بعينه (من جدول النطاقات) -->
+    <!-- ★ (م5-2، النموذج 01) مضغوطًا: التسمية والقائمة، والجملة بجانبها، بالمعرّفات نفسها -->
+    <section class="card" id="domainBar">
+      <label for="domainSel">الموقع</label>
+      <select id="domainSel" aria-describedby="domainNote"></select>
+      <p class="desc" id="domainNote"></p>
     </section>
 
+    <!-- التبويبات الستة بترتيب التصميم (§٢ البند ٣): السهم الأيسر للتالي والأيمن للسابق، وHome وEnd للطرفين؛ والمختار يُحفظ لكل مستخدم -->
+    <div class="tabs" role="tablist" aria-label="أقسام الإعدادات" id="tabBar">
+      <button type="button" role="tab" id="tab-general" aria-controls="panel-general" aria-selected="true" tabindex="0">عام</button>
+      <button type="button" role="tab" id="tab-reading" aria-controls="panel-reading" aria-selected="false" tabindex="-1">الخط والقراءة</button>
+      <button type="button" role="tab" id="tab-direction" aria-controls="panel-direction" aria-selected="false" tabindex="-1">الاتجاه</button>
+      <button type="button" role="tab" id="tab-dictionary" aria-controls="panel-dictionary" aria-selected="false" tabindex="-1">الترجمة</button>
+      <button type="button" role="tab" id="tab-sync" aria-controls="panel-sync" aria-selected="false" tabindex="-1">المزامنة والنسخ</button>
+      <button type="button" role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1">حول</button>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-general" aria-labelledby="tab-general" data-tab="general">
+    <div class="cols">
+    <div class="col">
+    <!-- ══ اختصار لوحة المفاتيح (4.0.0، م7؛ القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤، النموذج 01؛ وجواب السؤال 105 (أ)) ══
+         أمرٌ واحد في المانيفست بلا مفتاحٍ مسبق (لا suggested_key) يقلب المفتاح الرئيس كما تقلبه النافذة (sw.js toggleMaster). ومفتاحه الجاري
+         من chrome.commands.getAll في <kbd> بترتيبه من اليسار كما يسمّيه المتصفح (القرار 173: حاويته dir="ltr" وdata-cml-keys="row" كما يعلّم
+         المحرّك المفاتيح)، أو «غير معيَّن»، ويُقرأ من جديد كلما عادت الصفحة إلى الواجهة؛ و«تعيينه في المتصفح» يفتح صفحة اختصارات الإضافات
+         بـ chrome.tabs.create. وكلاهما بلا إذن -->
+    <section class="card" id="keySection" data-sec="keys">
+      <div class="sechead"><h2 id="keyHead">اختصار لوحة المفاتيح</h2><span class="scope gen">عام</span></div>
+      <div class="row">
+        <span><span class="lbl" id="keyLabel">تشغيل التعريب وإيقافه</span><span class="hint" id="keyHint">لتقارن الصفحة بأصلها بضغطة.</span></span>
+        <span class="keyctl"><span class="keys" id="keyShow" data-key="none"><kbd>غير معيَّن</kbd></span>
+          <button type="button" id="keyChange" aria-describedby="keyLabel">تعيينه في المتصفح</button></span>
+      </div>
+      <details class="more" data-more="keys"><summary><span class="m-more">المزيد</span><span class="m-less">أقلّ</span></summary>
+        <div class="more-body">
+          <p class="desc">يفعل الاختصار ما يفعله «تفعيل التعريب» في رأس هذه الصفحة: يوقف التعريب في المواقع كلها أو يعيده،
+            وتتبعه التبويبات المفتوحة. ولا تعيّن الإضافة له مفتاحًا من عندها لئلا يصطدم باختصارات المواقع أو النظام، فعيّنه أنت بزرّ
+            «تعيينه في المتصفح»، ويظهر هنا حين تعود إلى هذه الصفحة.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ══ مظهر الإعدادات (م5-1، القرار 155): سمةٌ لصفحتنا وحدها بألواننا، ولا تمسّ المواقع. تُحفظ في cml_theme مع الإعدادات،
+         ومعها نسخةٌ في localStorage يقرؤها cml-theme.js أولَ <head> فتُرسم الصفحة بسمتها من أول لحظة ══ -->
+    <section class="card" id="themeSection" data-sec="theme">
+      <div class="sechead"><h2 id="themeHead">مظهر الإعدادات</h2><span class="scope">لصفحة الإعدادات</span></div>
+      <div class="row">
+        <span class="lbl" id="uiThemeLabel">المظهر</span>
+        <div class="seg" id="uiTheme" role="radiogroup" aria-labelledby="uiThemeLabel" aria-describedby="uiThemeNote">
+          <label><input type="radio" name="uiTheme" value="system"><span>النظام</span></label>
+          <label><input type="radio" name="uiTheme" value="light"><span>فاتح</span></label>
+          <label><input type="radio" name="uiTheme" value="dark"><span>داكن</span></label>
+        </div>
+      </div>
+      <p class="desc" id="uiThemeNote" style="margin:0">يسري على صفحة الإعدادات هذه، ولا يغيّر مظهر مواقع Claude.</p>
+    </section>
+    </div>
+    <div class="col">
     <!-- ══ المواقع: صفٌّ لكل موقع — تشغيله وحاله الفعلية ══
-         ★ (ر8-د، ١ جمادى الأولى ١٤٤٨هـ — N3) بعد «التشغيل» مباشرةً (طلب المالك): الجدول كان يخلط أمرين، فمحرّك الاتجاه ومصدره انتقلا
+         ★ (ر8-د، ١ جمادى الأولى ١٤٤٨هـ — N3) في «عام» (وضعه المالك بعد «التشغيل» مباشرةً، ثم نقل M17 «التشغيل» إلى «الاتجاه» باسم «مفاتيح الاتجاه»): الجدول كان يخلط أمرين، فمحرّك الاتجاه ومصدره انتقلا
          جدولًا لكل موقع إلى قسم الاتجاه، وهنا التعريب وحاله وحدهما. ومساراتُ كل موقعٍ معزولةٌ اتجاهيًّا (options.js buildSites) -->
     <section class="card" id="sitesSection" data-sec="sites">
       <div class="sechead"><h2 id="sitesHead">المواقع</h2><span class="scope">كل موقعٍ على حدة</span></div>
-      <p class="desc">
-        لكل موقعٍ مفتاحُ تعريبه. و«الحال» هي ما يجري فعلًا: المفتاح الرئيس أعلاه يوقف المواقع كلها
-        دون أن يمسّ اختيار كلٍّ منها.
-      </p>
+      <!-- ★ (م5-2، DESIGN-SPEC §٣-١) شرحها الثاني خلف «المزيد» بعد الجدول، كما في النموذج 01 -->
+      <p class="desc">لكل موقعٍ مفتاحُ تعريبه.</p>
       <!-- ★ (ر8-د2) اسمُ الجدول لقارئ الشاشة عنوانُ القسم (مراجعة ر8-د1، F7)، كجدول «لكل موقع» في قسم الاتجاه -->
       <table class="grid" id="sitesTable" aria-labelledby="sitesHead">
         <thead><tr><th scope="col">الموقع</th><th scope="col">التعريب</th><th scope="col">الحال</th></tr></thead>
         <tbody id="sitesBody"></tbody>
       </table>
+      <details class="more" data-more="sites"><summary><span class="m-more">المزيد</span><span class="m-less">أقلّ</span></summary>
+        <div class="more-body">
+          <p class="desc">و«الحال» هي ما يجري فعلًا: المفتاح الرئيس أعلاه يوقف المواقع كلها
+            دون أن يمسّ اختيار كلٍّ منها.</p>
+        </div>
+      </details>
       <div class="status" id="sitesStatus" role="status" aria-live="polite"></div>
+    </section>
+    </div>
+    </div>
+    </div>
+
+    <div class="tabpanel" role="tabpanel" id="panel-reading" aria-labelledby="tab-reading" data-tab="reading" hidden>
+    <!-- ★ (م6) عمودان كما رُسم: «القراءة» و«الخط العربي»، والمعاينة الحيّة بجانبهما -->
+    <div class="cols r55">
+    <div class="col">
+    <!-- ══ القراءة (م5-3، القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤، والسؤال 107 (أ)): قيمٌ واحدة نسبةً إلى الموقع، و«تعمل في» تحدّد
+         أين تسري. كل ضابطٍ يقرأ مفتاحه ويكتبه بمخططه في CMLConst.SETTINGS (مداه وخطوته وحصره وافتراضيُّه) في chrome.storage.local وحده
+         (لا مزامنة)، والافتراضي «كما في الموقع» يحذف المفتاح فلا يكتب شيئًا، ويبلغ التغيّرُ المحادثة المفتوحة حيًّا من مستمع المحرّك (م2).
+         تنسيقٌ وحده: لا يقرأ نصّ المحادثة ولا يحفظه ولا يغيّره. وحدّ عرض القراءة (م2-ب) بعد «تباعد الكلمات». وما ليس هنا بعد: خط القراءة (م4). والإعدادات
+         المسبقة (م8) أول القسم. والمعاينة الحيّة (م6) في العمود الثاني ══ -->
+    <section class="card" id="readSection" data-sec="read">
+      <div class="sechead"><h2>القراءة</h2><span class="scope gen">عام — لكل المواقع</span></div>
+      <!-- ★ (م8، القرار 158 والقرار 176: DESIGN-SPEC §٤ «الإعدادات المسبقة (موسّع)»، النموذج 02-reading) قيم القراءة وخطّها باسمٍ يختاره المستخدم،
+           إلى عشرة، في cml_presets بـ chrome.storage.local وحده (لا مزامنة)، وتدخل ملف الإعدادات. القائمة فارغةٌ افتراضًا ولا قيم مقترحة منّا.
+           اختيار اسمٍ يطبّقه بتأكيدٍ داخل الصفحة يسرد ما يتغيّر، و«حذف» يحذفه من القائمة نفسها -->
+      <div class="row">
+        <span><span class="lbl" id="presetLabel">الإعدادات المسبقة</span><span class="hint" id="presetHint">تُحفظ على هذا الجهاز وحده.</span></span>
+        <span class="presetctl">
+          <select id="presetSel" aria-labelledby="presetLabel" aria-describedby="presetHint"></select>
+          <button type="button" id="presetDel" aria-describedby="presetLabel">حذف</button>
+          <button type="button" id="presetSave">حفظ الحالية باسم…</button>
+        </span>
+      </div>
+      <div class="row hidden" id="presetNameRow">
+        <label for="presetName">الاسم</label>
+        <span class="presetctl">
+          <input type="text" id="presetName" maxlength="40" autocomplete="off">
+          <button type="button" class="primary" id="presetNameGo">حفظ</button>
+          <button type="button" class="ghost" id="presetNameCancel">إلغاء</button>
+        </span>
+      </div>
+      <div class="row">
+        <span class="lbl" id="readScopeLabel">تعمل في</span>
+        <div class="chks" role="group" aria-labelledby="readScopeLabel">
+          <label class="chk"><input type="checkbox" id="readScopeChat"><span>المحادثة في claude.ai</span></label>
+          <label class="chk"><input type="checkbox" id="readScopeArt"><span>متون المقالات</span></label>
+        </div>
+      </div>
+      <div class="rng" data-read="size">
+        <div class="rng-head">
+          <span><label for="readSize">حجم الخط</label><span class="hint" id="readSizeHint">نسبةً إلى حجم الموقع.</span></span>
+          <span class="rng-val"><button type="button" class="linkbtn hidden" id="readSizeSite" aria-label="إعادة حجم الخط إلى كما في الموقع">كما في الموقع</button><b class="val" id="readSizeVal" aria-hidden="true"></b></span>
+        </div>
+        <div class="trk"><input type="range" id="readSize" aria-describedby="readSizeHint"></div>
+        <div class="ticks" aria-hidden="true"></div>
+      </div>
+      <div class="rng" data-read="lh">
+        <div class="rng-head">
+          <span><label for="readLh">ارتفاع السطر</label><span class="hint" id="readLhHint">لا ينزل عن ارتفاع السطر في الموقع.</span></span>
+          <span class="rng-val"><button type="button" class="linkbtn hidden" id="readLhSite" aria-label="إعادة ارتفاع السطر إلى كما في الموقع">كما في الموقع</button><b class="val" id="readLhVal" aria-hidden="true"></b></span>
+        </div>
+        <div class="trk"><input type="range" id="readLh" aria-describedby="readLhHint"></div>
+        <div class="ticks" aria-hidden="true"></div>
+      </div>
+      <div class="row">
+        <span class="lbl" id="readParaLabel">تباعد الفقرات</span>
+        <div class="seg" id="readPara" role="radiogroup" aria-labelledby="readParaLabel"></div>
+      </div>
+      <div class="row">
+        <span class="lbl" id="readAlignLabel">المحاذاة</span>
+        <div class="seg" id="readAlign" role="radiogroup" aria-labelledby="readAlignLabel"></div>
+      </div>
+      <div class="row">
+        <span class="lbl" id="readWordLabel">تباعد الكلمات</span>
+        <div class="seg" id="readWord" role="radiogroup" aria-labelledby="readWordLabel"></div>
+      </div>
+      <!-- ★ (م2-ب، القرار 158 والقرار 176: DESIGN-SPEC §٤ «حدّ عرض القراءة (موسّع)»، والنموذج 02) منزلقٌ بدايته «كما في الموقع» (بلا حدّ، المفتاح
+           غائب)، ثم 1000 إلى 560 بكسل بخطوة 40، وقيمته «720 بكسل». يكتب cml_read_width بالطريق نفسه (CMLPageUI.read.write). ويسري في المحادثة
+           وفي عمود نصّ المقالات بعد قياس أعمدتها (م3-2؛ المواصفة: «وفي المقالات بعد قياس أعمدتها»)، كما يقول سطره -->
+      <div class="rng" data-read="width">
+        <div class="rng-head">
+          <span><label for="readWidth">حدّ عرض القراءة</label><span class="hint" id="readWidthHint">يضيّق عمود النص على الشاشات العريضة، في المحادثة والمقالات.</span></span>
+          <span class="rng-val"><button type="button" class="linkbtn hidden" id="readWidthSite" aria-label="إعادة حدّ عرض القراءة إلى كما في الموقع">كما في الموقع</button><b class="val" id="readWidthVal" aria-hidden="true"></b></span>
+        </div>
+        <div class="trk"><input type="range" id="readWidth" aria-describedby="readWidthHint"></div>
+        <div class="ticks" aria-hidden="true"></div>
+      </div>
+      <div class="row">
+        <span class="hint" id="readResetHint">كل ضابطٍ يبدأ «كما في الموقع»، فلا يتغيّر شيءٌ حتى تحرّكه.</span>
+        <button type="button" id="readReset" aria-describedby="readResetHint">إعادة القراءة كلها</button>
+      </div>
+      <div class="status" id="readStatus" role="status" aria-live="polite"><span class="st-txt"></span><button type="button" class="linkbtn hidden" id="readUndo">تراجع</button></div>
     </section>
 
     <!-- ══ الخط العربي: خطٌّ واحدٌ للحروف العربية في المواقع كلها — عام (DESIGN-fonts §٣.٢، ق٣ أ) ══ -->
     <section class="card" id="fontSection" data-sec="font">
       <div class="sechead"><h2>الخط العربي</h2><span class="scope gen">عام — لكل المواقع</span></div>
-      <p class="desc">تُرسم الحروف العربية في مواقع Claude بالخط الذي تختاره هنا: الواجهةُ المعرَّبة والمقالات، وما يظهر بالعربية في محادثاتك وفي أجوبة مساعد وثائق Claude Code. وتبقى الحروف الإنجليزية والأرقام الغربية (0–9) والأيقونات بخطوط الموقع نفسه.</p>
+      <!-- ★ (م5-2، DESIGN-SPEC §٣-١) الشرحان بعد جملتهما الأولى، و#fontOrder و#fontSysNote، خلف «المزيد» في البطاقة نفسها -->
+      <p class="desc">تُرسم الحروف العربية في مواقع Claude بالخط الذي تختاره هنا: الواجهةُ المعرَّبة والمقالات، وما يظهر بالعربية في محادثاتك وفي أجوبة مساعد وثائق Claude Code.</p>
       <!-- ★ (ر8-ب) «لا يتطلّب أن تقرأ الإضافة…» لا «ولا تقرأ الإضافة نصّ محادثاتك»: الادّعاء نفسه الذي صحّحته مراجعة ر8-أ في «حول» (F1)
            وفي PRIVACY.md ‏(F2) — مفتاح «ضبط اتجاه نص المحادثة» (مفعّلٌ افتراضيًّا) يقرأ نصّ الفقرة قراءةً عابرة ليحسم اتجاهها (setChatDir
            في engine.js؛ القرار 16)، والخطُّ وحده لا يحتاج إلى قراءته -->
-      <p class="desc">والخطوط من مكتبة Google Fonts المفتوحة، محفوظةٌ داخل الإضافة نفسها: لا يُطلب شيءٌ من Google ولا من غيرها عند عرض الصفحات. ورسمُ محادثاتك بهذا الخط لا يتطلّب أن تقرأ الإضافة نصّها أو تحفظه؛ إنما يرسم متصفحك حروفه العربية بالخط المختار.</p>
-      <p class="why-off hidden" id="fontOffWhy">التعريب متوقّف في المواقع كلها، فلا يظهر الخط حتى تعيد تشغيله من قسم «التشغيل»، واختيارك محفوظ.</p>
+      <p class="desc">والخطوط من مكتبة Google Fonts المفتوحة، محفوظةٌ داخل الإضافة نفسها: لا يُطلب شيءٌ من Google ولا من غيرها عند عرض الصفحات.</p>
+      <details class="more" data-more="font"><summary><span class="m-more">المزيد</span><span class="m-less">أقلّ</span></summary>
+        <div class="more-body">
+          <p class="desc">وتبقى الحروف الإنجليزية والأرقام الغربية (0–9) والأيقونات بخطوط الموقع نفسه.</p>
+          <p class="desc">ورسمُ محادثاتك بهذا الخط لا يتطلّب أن تقرأ الإضافة نصّها أو تحفظه؛ إنما يرسم متصفحك حروفه العربية بالخط المختار.</p>
+          <p class="desc" id="fontOrder">مرتّبةٌ بحسب طلبها في Google Fonts، وأكثرها طلبًا <bdi dir="ltr" id="fontDefaultName">Cairo</bdi>، فهو الافتراضي. وبعض أشهر الخطوط العربية ليس هنا لأنه بأوزانٍ ثابتة، فيضيع به العريض في claude.ai ووثائق المطوّرين.</p>
+          <p class="desc" id="fontSysNote">وإن اخترتَ «النظام» في «خط المحادثة» من إعدادات «المظهر» داخل claude.ai نفسه، بقي ما يرسمه الموقع بخطوط جهازك على حاله.</p>
+        </div>
+      </details>
+      <p class="why-off hidden" id="fontOffWhy">التعريب متوقّف في المواقع كلها، فلا يظهر الخط حتى تعيد تشغيله من المفتاح الرئيس أعلى الصفحة، واختيارك محفوظ.</p>
+      <!-- ★ (م4، DESIGN-SPEC §٤ «خط القراءة»، والنموذج 02-reading) «خط الواجهة» فوق قائمة الخطوط بعيّناتها، و«خط القراءة» تحتها منسدلةً -->
+      <h3 class="sub" id="uiFontHead">خط الواجهة</h3>
       <fieldset class="fs" id="fontFs" aria-describedby="fontOffWhy">
         <legend class="vh">اختر الخط العربي</legend>
         <div id="fontList"></div>
       </fieldset>
-      <p class="desc" id="fontOrder">مرتّبةٌ بحسب طلبها في Google Fonts، وأكثرها طلبًا <bdi dir="ltr" id="fontDefaultName">Cairo</bdi>، فهو الافتراضي. وبعض أشهر الخطوط العربية ليس هنا لأنه بأوزانٍ ثابتة، فيضيع به العريض في claude.ai ووثائق المطوّرين.</p>
-      <p class="desc" id="fontSysNote">وإن اخترتَ «النظام» في «خط المحادثة» من إعدادات «المظهر» داخل claude.ai نفسه، بقي ما يرسمه الموقع بخطوط جهازك على حاله.</p>
+      <!-- ★ (م4، القرار 156 (1)) خط القراءة بالأدوار القائمة: يبلغ ما يرسمه الموقع بعائلة القراءة (أجوبة Claude، والعناوين المذيَّلة، ومتن الوثائق
+           القانونية؛ PLAN-4.0.0 §٢-٤)، وافتراضيُّه «كخط الواجهة» فلا يتغيّر شيءٌ لمن لم يختر. ★ (م3-ب، التصميم (أ)) والمتون في المواقع الخمسة الأخرى
+           (المساعدة والخصوصية ووثائق المطوّرين وClaude Code والأكاديمية) تبلغها عائلتنا cml-read وورقة read.css، فسطرها نصّ المواصفة المعتمدة (DESIGN-SPEC
+           §٤ صفّ «خط القراءة») حرفًا. يكتب cml_read_font بمخطط م1 (الافتراضي يحذف ولا يكتب)، ويدخل الإعدادات المسبقة وملف الإعدادات -->
+      <div class="row" id="readFontRow">
+        <span><span class="lbl" id="readFontLabel">خط القراءة</span><span class="hint" id="readFontHint">يبلغ أجوبة Claude والعناوين المذيَّلة ومتون المقالات المعرَّبة، ولا يبلغ رسائلك ولا الواجهة.</span></span>
+        <select id="readFont" aria-labelledby="readFontLabel" aria-describedby="readFontHint"></select>
+      </div>
       <div class="status" id="fontStatus" role="status" aria-live="polite"></div>
       <ul class="fontreach" id="fontReach" aria-label="حال الخط في المواقع المفتوحة"></ul>
       <div class="btnrow hidden" id="fontRetryRow"><button id="fontRetry">إعادة المحاولة</button></div>
     </section>
-
-    <!-- ══ فحص الترجمة: لكل موقعٍ له ماسح، و«فحص المواقع كلها» بالتتابع ══ -->
-    <section class="card" id="scanSection" data-sec="scan">
-      <div class="sechead"><h2>فحص الترجمة — تحديث المصدر</h2><span class="scope" id="scanScope"></span></div>
-      <p class="desc" id="scanDesc">
-        تتغيّر المواقع وتُضاف إليها نصوص جديدة. يقرأ الفحص ملفات الموقع العامة ويقارنها بالقاموس،
-        فيقيس نسبة التغطية ويجلب <b>غير المترجَم</b> إلى «إدارة قاموس التعريب» أدناه لتترجمه.
-      </p>
-      <p class="why-off hidden" id="scanWhy"></p>
-      <p class="desc hidden" id="scanCover"></p>
-      <fieldset class="fs" id="scanFs" aria-describedby="scanWhy">
-        <legend class="vh">فحص الترجمة</legend>
-        <p class="desc warn" id="scanWarn"></p>
-        <table class="grid hidden" id="scanTable">
-          <thead><tr><th scope="col">الموقع</th><th scope="col">الفحص</th><th scope="col">النتيجة</th><th scope="col"><span class="vh">إجراء</span></th></tr></thead>
-          <tbody id="scanBody"></tbody>
-        </table>
-        <div class="row" style="border:none;padding-top:2px;flex-wrap:wrap">
-          <span class="count" id="scanCount">لم يُجرَ فحص بعد</span>
-          <span style="display:flex;gap:8px">
-            <button class="primary" id="startScan">بدء الفحص</button>
-            <button class="btn-danger hidden" id="cancelScan">إيقاف</button>
-          </span>
+    </div>
+    <div class="col pv">
+    <!-- ══ المعاينة الحيّة (م6، القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤): عيّنةٌ ثابتة كتبناها نحن في الصفحة نفسها، لا شيء فيها من موقعٍ
+         أو محادثة، ولا شعار ولا لون من Claude. تُرسم بقيم القراءة الجارية بالقاعدة نفسها التي تكتبها ورقة المحرّك على المحادثة
+         (CMLConst.READ_RULES وreadSheet وreadVars)، وبخط الواجهة المختار من الخطوط المضمَّنة كما تُرسم عيّنات «الخط العربي»، وتتغيّر حيًّا
+         مع كل ضابطٍ هنا أو في النافذة. ولا تكتب شيئًا ولا تقرأ غير مفاتيح القراءة والخط. وليس فيها بعدُ حدّ العرض (م2-ب) ولا خط القراءة (م4) ══ -->
+    <section class="card" id="previewSection" data-sec="preview">
+      <div class="sechead"><h2 id="previewHead">معاينة حيّة</h2></div>
+      <div class="row">
+        <span class="hint" id="previewHint">تتغيّر مع كل ضابطٍ قبل أن تفتح الموقع.</span>
+        <div class="seg" id="previewKind" role="radiogroup" aria-labelledby="previewHead" aria-describedby="previewHint">
+          <label><input type="radio" name="previewKind" value="chat" checked><span>المحادثة</span></label>
+          <label><input type="radio" name="previewKind" value="art"><span>المقالة</span></label>
         </div>
-        <div class="status" id="scanStatus" role="status" aria-live="polite"></div>
-      </fieldset>
+      </div>
+      <div class="preview" id="previewBox" data-kind="chat" lang="ar">
+        <p class="pv-ui">سطرٌ بخط الواجهة: الأزرار والقوائم تبقى بخطّها.</p>
+        <div class="pv-read">
+          <h3>القراءة المريحة</h3>
+          <p>هذه فقرةٌ كتبناها للمعاينة وحدها، تتغيّر مع كل ضابطٍ تحرّكه: حجمُ الخط، وارتفاعُ السطر، والمسافةُ بين الفقرات، والمحاذاة، وتباعدُ الكلمات.</p>
+          <ul>
+            <li>كلمةٌ إنجليزية مثل <bdi dir="ltr">keyboard</bdi> بين كلماتٍ عربية.</li>
+            <li>أرقامٌ غربية مثل 2026 و3.14 تبقى كما هي.</li>
+          </ul>
+          <p>وهذه فقرةٌ ثانية أطول قليلًا، لترى بها ضبط الطرفين حين يمتدّ النص على أكثر من سطر، والمسافة بين فقرتين. والتعليمة البرمجية تحتها تبقى من اليسار.</p>
+          <pre dir="ltr"><code>const total = items.length * 2;</code></pre>
+        </div>
+      </div>
+      <p class="desc" id="previewNote" style="margin-top:8px">النص هنا مثالٌ كتبناه للمعاينة. وضوابط القراءة تنسيقٌ وحده: لا تتطلّب أن تقرأ الإضافة نصّ محادثاتك أو تحفظه أو تغيّره.</p>
     </section>
+    </div>
+    </div>
+    </div>
 
+    <div class="tabpanel" role="tabpanel" id="panel-direction" aria-labelledby="tab-direction" data-tab="direction" hidden>
     <!-- ══ الاتجاه: المحرّك الافتراضي (عام)، والورقة الحيّة وفحص الاتجاه لكل موقعٍ يملكهما ══ -->
+    <section class="card" id="runSection" data-sec="run">
+      <div class="sechead"><h2>مفاتيح الاتجاه</h2><span class="scope gen">عام — لكل المواقع</span></div>
+      <div class="row">
+        <label for="rtl">عكس اتجاه الصفحة (RTL)</label>
+        <span class="switch"><input type="checkbox" id="rtl" role="switch"><span class="slider"></span></span>
+      </div>
+      <div class="row" id="chatRow">
+        <label for="chatrtl" id="chatLabel">ضبط اتجاه نص المحادثة</label>
+        <span class="switch"><input type="checkbox" id="chatrtl" role="switch" aria-describedby="chatWhy"><span class="slider"></span></span>
+      </div>
+      <p class="why-off hidden" id="chatWhy"></p>
+      <!-- ★ (4.0.0، م2-ج؛ القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤ «اتجاه مربع الكتابة وعناوين المحادثات (موسّع)») مفتاحٌ بعد #chatrtl، متوقّفٌ
+           افتراضًا، يكتب cml_composer_dir بطريق الإعدادات (CMLPageUI.read.write): كل سطرٍ في مربع الكتابة وعناوين المحادثات باتجاه نصّه
+           (unicode-bidi: plaintext)، تنسيقًا وحده في claude.ai، بلا خيارَي فرضٍ «يمين» و«يسار» -->
+      <div class="row" id="composerRow">
+        <span><label for="composerDir" id="composerLabel">اتجاه مربع الكتابة وعناوين المحادثات</label><span class="hint" id="composerHint">كل سطرٍ باتجاه نصّه، تنسيقًا وحده، في claude.ai</span></span>
+        <span class="switch"><input type="checkbox" id="composerDir" role="switch" aria-checked="false" aria-describedby="composerHint"><span class="slider"></span></span>
+      </div>
+    </section>
     <section class="card" id="rtlSection" data-sec="rtl">
       <div class="sechead"><h2>الاتجاه من اليمين إلى اليسار (RTL)</h2><span class="scope" id="rtlScope"></span></div>
-      <p class="why-off hidden" id="rtlOffWhy">«عكس اتجاه الصفحة» متوقّف في قسم «التشغيل» أعلاه، فلا أثر لخيارات الاتجاه حتى تفعّله.</p>
+      <p class="why-off hidden" id="rtlOffWhy">«عكس اتجاه الصفحة» متوقّف في بطاقة «مفاتيح الاتجاه» أعلى هذا التبويب، فلا أثر لخيارات الاتجاه حتى تفعّله.</p>
       <fieldset class="fs" id="rtlFs" aria-describedby="rtlOffWhy">
         <legend class="vh">الاتجاه</legend>
+        <div class="incols">
+        <div class="col">
         <p class="desc">
           المحرّك الافتراضي للمواقع كلها — يسري فورًا على تبويبات المواقع التي تتبعه،
-          ولكل موقعٍ أن يخالفه في جدول «لكل موقع» أدناه:
+          ولكل موقعٍ أن يخالفه في جدول «لكل موقع» بجانبه:
         </p>
         <div id="rtlEngineBox">
           <label class="engopt">
@@ -363,23 +691,10 @@
           <label class="engopt">
             <input type="radio" name="rtlEngine" id="rtlEngineV1" value="v1" aria-describedby="rtlEngineV1Why">
             <span><b>المبسّط — للطوارئ</b>
-              <span class="why" id="rtlEngineV1Why">يصحّح المواضع الأساسية وحدها ويترك بقية الواجهة كما هي. لا تختره إلا إذا ظهر خللٌ ولم يزل بتحديث الإضافة؛ والأولى أن تختاره للموقع المعطوب وحده من جدول «لكل موقع» أدناه.</span></span>
+              <span class="why" id="rtlEngineV1Why">يصحّح المواضع الأساسية وحدها ويترك بقية الواجهة كما هي. لا تختره إلا إذا ظهر خللٌ ولم يزل بتحديث الإضافة؛ والأولى أن تختاره للموقع المعطوب وحده من جدول «لكل موقع» بجانبه.</span></span>
           </label>
         </div>
         <div class="status" id="rtlEngineStatus" role="status" aria-live="polite"></div>
-
-        <!-- ★ (ر8-د — N3) محرّك الاتجاه ومصدره لكل موقع (كانا عمودين في جدول «المواقع»): المعرّفات والمفاتيح كما كانت (siteEng_<موقع>
-             وcml_engine_site.<موقع>، وsiteDir_<موقع>)، وحقل القسم يعطّلها مع «عكس الاتجاه» -->
-        <h3 class="sub" id="rtlSitesHead">لكل موقع</h3>
-        <p class="desc">
-          «محرّك الاتجاه» يتبع الافتراضي أعلاه أو يخالفه في موقعٍ بعينه، و«الاتجاه من» مصدرُ ورقة العكس فيه:
-          ورقةٌ حيّة تُبنى من ملفات الموقع نفسه، أو لقطةٌ مشحونة مع الإضافة تُحدَّث مع كل إصدار.
-        </p>
-        <table class="grid" id="rtlSitesTable" aria-labelledby="rtlSitesHead">
-          <thead><tr><th scope="col">الموقع</th><th scope="col">محرّك الاتجاه</th><th scope="col">الاتجاه من</th></tr></thead>
-          <tbody id="rtlSitesBody"></tbody>
-        </table>
-        <div class="status" id="rtlSitesStatus" role="status" aria-live="polite"></div>
 
         <h3 class="sub">ضبط الاتجاه من ملفات الموقع</h3>
         <p class="why-off hidden" id="rtlLiveWhy"></p>
@@ -388,51 +703,99 @@
           <button id="rtlLiveRebuild" class="ghost" aria-describedby="rtlLiveWhy">إعادة ضبط الاتجاه من الموقع</button>
         </div>
 
-        <div id="rtlDocSection">
-          <h3 class="sub">فحص الاتجاه</h3>
-          <p class="desc">
-            يقرأ ملفات تصميم الموقع ويُظهر ما استجدّ فيها ولم تعكسه الإضافة بعد — نظيرُ
-            «فحص الترجمة»، لكنه للاتجاه لا للترجمة.
-          </p>
-          <p class="why-off hidden" id="rtlDocWhy"></p>
-          <fieldset class="fs" id="rtlDocFs" aria-describedby="rtlDocWhy">
-            <legend class="vh">فحص الاتجاه</legend>
-            <p class="desc warn" id="rtlDocWarn"></p>
-            <div class="row" style="border:none;padding-top:2px;flex-wrap:wrap">
-              <span class="count" id="rtlDocCount">لم يُجرَ فحص بعد</span>
-              <button class="primary" id="startRtlDoc">بدء فحص الاتجاه</button>
-            </div>
-            <div class="status" id="rtlDocStatus" role="status" aria-live="polite"></div>
-            <div class="hidden" id="rtlDocBox">
-              <div class="doclist" id="rtlDocList"></div>
-              <p class="desc" style="margin-top:6px">
-                وجودُ هذه القائمة يعني أن الموقع غيّر شيئًا في تصميمه، وأن تحديثًا قادمًا للإضافة
-                سيشملها. وإلى حينه لا يتأثر إلا ما ذُكر هنا، وبقيةُ الواجهة تعمل كما ينبغي.
-                وإن أحببت الإسهام فأرسل هذه النتيجة إلى صاحب المشروع.
-              </p>
-              <div class="btnrow" style="margin-top:6px">
-                <button id="rtlDocExport">تنزيل النتيجة كاملة (JSON)</button>
-              </div>
-            </div>
-          </fieldset>
+        </div>
+        <div class="col">
+        <!-- ★ (ر8-د — N3) محرّك الاتجاه ومصدره لكل موقع (كانا عمودين في جدول «المواقع»): المعرّفات والمفاتيح كما كانت (siteEng_<موقع>
+             وcml_engine_site.<موقع>، وsiteDir_<موقع>)، وحقل القسم يعطّلها مع «عكس الاتجاه» -->
+        <h3 class="sub first" id="rtlSitesHead">لكل موقع</h3>
+        <p class="desc">
+          «محرّك الاتجاه» يتبع الافتراضي بجانبه أو يخالفه في موقعٍ بعينه، و«الاتجاه من» مصدرُ ورقة العكس فيه:
+          ورقةٌ حيّة تُبنى من ملفات الموقع نفسه، أو لقطةٌ مشحونة مع الإضافة تُحدَّث مع كل إصدار.
+        </p>
+        <table class="grid" id="rtlSitesTable" aria-labelledby="rtlSitesHead">
+          <thead><tr><th scope="col">الموقع</th><th scope="col">محرّك الاتجاه</th><th scope="col">الاتجاه من</th></tr></thead>
+          <tbody id="rtlSitesBody"></tbody>
+        </table>
+        <div class="status" id="rtlSitesStatus" role="status" aria-live="polite"></div>
+
+        </div>
         </div>
       </fieldset>
     </section>
+    <!-- ══ فحص الاتجاه (م5-1، DESIGN-SPEC §٣-١): آخر تبويب «الاتجاه»، نظير «فحص الترجمة». وخرج من #rtlFs: إن أُوقف
+         «عكس اتجاه الصفحة» عُطّل بحقله #rtlDocFs وسببُه في #rtlDocWhy (options.js renderRtlDocNA) ══ -->
+    <section class="card" id="rtlDocSection">
+      <div class="sechead"><h2>فحص الاتجاه</h2><span class="scope" id="rtlDocScope"></span></div>
+      <p class="desc">
+        يقرأ ملفات تصميم الموقع ويُظهر ما استجدّ فيها ولم تعكسه الإضافة بعد — نظيرُ
+        «فحص الترجمة»، لكنه للاتجاه لا للترجمة.
+      </p>
+      <p class="why-off hidden" id="rtlDocWhy"></p>
+      <fieldset class="fs" id="rtlDocFs" aria-describedby="rtlDocWhy">
+        <legend class="vh">فحص الاتجاه</legend>
+        <p class="desc warn" id="rtlDocWarn"></p>
+        <div class="row" style="border:none;padding-top:2px;flex-wrap:wrap">
+          <span class="count" id="rtlDocCount">لم يُجرَ فحص بعد</span>
+          <button class="primary" id="startRtlDoc">بدء فحص الاتجاه</button>
+        </div>
+        <div class="status" id="rtlDocStatus" role="status" aria-live="polite"></div>
+        <div class="hidden" id="rtlDocBox">
+          <div class="doclist" id="rtlDocList"></div>
+          <p class="desc" style="margin-top:6px">
+            وجودُ هذه القائمة يعني أن الموقع غيّر شيئًا في تصميمه، وأن تحديثًا قادمًا للإضافة
+            سيشملها. وإلى حينه لا يتأثر إلا ما ذُكر هنا، وبقيةُ الواجهة تعمل كما ينبغي.
+            وإن أحببت الإسهام فأرسل هذه النتيجة إلى صاحب المشروع.
+          </p>
+        </div>
+        <!-- ★ (هـ5-ك — القرار 251) زرُّ التنزيل خارج #rtlDocBox: يظهر متى كانت لموقعٍ في النطاق نتيجةٌ تامّة (موقعٌ واحد أو المواقع كلها، بثغراتٍ أو بلا ثغرة)،
+             ويُخفى بلا نتيجة (options.js rtlDocExportShow). كان داخل الصندوق، والصندوق يُخفى في نطاق المواقع كلها وفي موقعٍ بلا ثغرة، فتعذّر التنزيل -->
+        <div class="btnrow hidden" style="margin-top:6px">
+          <button id="rtlDocExport">تنزيل النتيجة كاملة (JSON)</button>
+        </div>
+      </fieldset>
+    </section>
+    </div>
 
+    <div class="tabpanel" role="tabpanel" id="panel-dictionary" aria-labelledby="tab-dictionary" data-tab="dictionary" hidden>
+    <div class="cols">
+    <div class="col">
     <!-- ══ قاموس التعريب: المصدر (قاموس الإضافة + ما يجلبه الفحص) وميزة التصحيح فوقه ══ -->
     <section class="card" id="dictSection" data-sec="dict">
       <div class="sechead"><h2>إدارة قاموس التعريب — المصدر وتحديثه</h2><span class="scope" id="dictScope"></span></div>
+      <!-- مراجعة ما بعد التحديث: يظهر فقط متى صار لتصحيحاتك مقابلٌ في القاموس — ★ (م5-2، DESIGN-SPEC §٣-١) في رأس البطاقة، ومعه علامةٌ على اسم التبويب -->
+      <div class="card hidden" id="reconBox" style="border-color:var(--brand);margin:0 0 12px;padding:12px 14px">
+        <h2 style="font-size:14px;margin:0 0 6px">🔄 تصحيحاتك بعد تحديث الإضافة</h2>
+        <p class="desc" style="margin:0 0 8px">
+          <b>تصحيحاتك محفوظة ولم يمسّها التحديث</b> — فهي في تخزين متصفحك لا في ملفات الإضافة.
+          لكن بعضها أصبح له الآن مقابلٌ في قاموس الإضافة، وتصحيحُك يحلّ محلّه دائمًا. وإليك مراجعتها:
+        </p>
+        <div class="desc" id="reconLines" style="line-height:2"></div>
+        <div class="btnrow" style="margin-top:8px">
+          <button id="reconShowDiff">مراجعة المختلفة</button>
+          <button id="reconDropSame">حذف المطابقة</button>
+          <button class="ghost" id="reconDismiss">إغلاق</button>
+        </div>
+        <p class="desc" style="margin-top:8px">
+          لا يُحذف شيء إلا بضغطك. وقبل أي حذف، صدّر نسخةً من «تصدير تصحيحاتك فقط» في بطاقة «استيراد التصحيحات وتصديرها».
+        </p>
+      </div>
+
+      <!-- ★ (م5-2، DESIGN-SPEC §٣-١) الشرح بعد جملته الأولى خلف «المزيد» -->
       <p class="desc">
         هذا مصدرُ التعريب كلُّه في مكان واحد، ويتكوّن من جزأين:
       </p>
+      <details class="more" data-more="dict"><summary><span class="m-more">المزيد</span><span class="m-less">أقلّ</span></summary>
+        <div class="more-body">
       <ul class="desc" style="margin:6px 0 8px;padding-inline-start:20px;line-height:1.9">
         <li><b>قاموس الإضافة</b> — بُني أثناء تطويرها بقراءة ملفات المواقع وصفحاتها وترجمتها، ويأتيك جاهزًا معها.</li>
-        <li><b>ما يجلبه الفحص عندك</b> — «فحص الترجمة» أعلاه يجد النصوص الجديدة <b>غير المترجَمة</b> في المواقع التي لها فحص، فتظهر هنا لتترجمها بالاستيراد أو سطرًا سطرًا.</li>
+        <li><b>ما يجلبه الفحص عندك</b> — «فحص الترجمة» أسفل هذا التبويب يجد النصوص الجديدة <b>غير المترجَمة</b> في المواقع التي لها فحص، فتظهر هنا لتترجمها بالاستيراد أو سطرًا سطرًا.</li>
       </ul>
       <p class="desc" style="margin-bottom:10px">
         وفوق المصدر <b>ميزةُ التصحيح اليدوي</b>: عدّل أي ترجمة فيحلّ تعديلُك محلّها فورًا،
         فتصحيحُك طبقةٌ فوق المصدر لا مصدرٌ ثالث.
       </p>
+        </div>
+      </details>
 
       <!-- نسبتا التغطية (في «الكل»: على المواقع المفحوصة وحدها)، وجدولُ كل موقع في «الكل» -->
       <!-- (§٥-٤) الدائرتان لموقعٍ له فحص وحده؛ ولغيره سطرُ القاموس بلا دوائر فارغة -->
@@ -469,24 +832,6 @@
         <tbody id="statsBody"></tbody>
       </table>
 
-      <!-- مراجعة ما بعد التحديث: يظهر فقط متى صار لتصحيحاتك مقابلٌ في القاموس -->
-      <div class="card hidden" id="reconBox" style="border-color:var(--brand);margin:0 0 12px;padding:12px 14px">
-        <h2 style="font-size:14px;margin:0 0 6px">🔄 تصحيحاتك بعد تحديث الإضافة</h2>
-        <p class="desc" style="margin:0 0 8px">
-          <b>تصحيحاتك محفوظة ولم يمسّها التحديث</b> — فهي في تخزين متصفحك لا في ملفات الإضافة.
-          لكن بعضها أصبح له الآن مقابلٌ في قاموس الإضافة، وتصحيحُك يحلّ محلّه دائمًا. وإليك مراجعتها:
-        </p>
-        <div class="desc" id="reconLines" style="line-height:2"></div>
-        <div class="btnrow" style="margin-top:8px">
-          <button id="reconShowDiff">مراجعة المختلفة</button>
-          <button id="reconDropSame">حذف المطابقة</button>
-          <button class="ghost" id="reconDismiss">إغلاق</button>
-        </div>
-        <p class="desc" style="margin-top:8px">
-          لا يُحذف شيء إلا بضغطك. وقبل أي حذف، صدّر نسخةً من «تصدير تصحيحاتك فقط» أدناه.
-        </p>
-      </div>
-
       <!-- البحث والتصفية بالمصدر -->
       <div class="row" style="border:none;padding:0;gap:8px">
         <input id="termSearch" class="search" style="margin:0;flex:1" placeholder="ابحث بالعربية أو الإنجليزية…" aria-label="بحث في قاموس التعريب">
@@ -516,8 +861,14 @@
       </div>
       <p class="desc hidden" id="newDomainNote" style="margin:0">في «المواقع كلها» اختر الموقع الذي يُضاف إليه التصحيح أولًا — فالتصحيح لموقعٍ بعينه.</p>
 
+    </section>
+    </div>
+    <div class="col">
+    <!-- ══ استيراد التصحيحات وتصديرها (م5-1، DESIGN-SPEC §٣-١): أزرار الاستيراد والتصدير وسؤال موقع الملف، بمعرّفاتها كما كانت ══ -->
+    <section class="card" id="xferSection">
+      <div class="sechead"><h2>استيراد التصحيحات وتصديرها</h2></div>
       <!-- الملف بلا حقل موقع: يُسأل عن موقعه قبل الاستيراد (والافتراض الموقع المختار) -->
-      <div class="card hidden" id="importAsk" role="group" aria-labelledby="importAskT" style="border-color:var(--brand);margin:10px 0 0;padding:12px 14px">
+      <div class="card hidden" id="importAsk" role="group" aria-labelledby="importAskT" style="border-color:var(--brand);margin:0 0 10px;padding:12px 14px">
         <p id="importAskT" style="margin:0 0 8px;font-weight:600">هذا الملف لا يذكر موقعه. إلى أيّ موقعٍ يُستورد؟</p>
         <div class="btnrow" style="margin-top:0">
           <select id="importAskSel" aria-labelledby="importAskT"></select>
@@ -527,7 +878,7 @@
         <div class="status" id="importAskStatus" role="status" aria-live="polite"></div>
       </div>
 
-      <div class="btnrow" id="scanActions">
+      <div class="btnrow" id="scanActions" style="margin-top:0">
         <button class="primary" id="scanExport" aria-describedby="scanExportWhy">تنزيل أمر الترجمة</button>
         <button id="scanImportBtn">استيراد الترجمات</button>
         <input type="file" id="importTransFile" accept="application/json,.json" class="hidden" aria-hidden="true">
@@ -542,7 +893,12 @@
         <button id="exportOv">تصدير تصحيحاتك فقط</button>
         <button class="btn-danger" id="clearAllOv">حذف كل تصحيحاتك</button>
       </div>
-      <p class="desc" style="margin-top:8px">
+      <!-- ★ (م8، DESIGN-SPEC §٤ «ملفّان لا يلتبسان») ملفات هذه البطاقة تصحيحاتٌ ومصدر، وملف الإعدادات في «المزامنة والنسخ» -->
+      <p class="desc" id="xferCfgNote" style="margin-top:8px">هذه ملفات القاموس وتصحيحاتك. أما ملف الإعدادات نفسها ففي «المزامنة والنسخ».</p>
+      <!-- ★ (م5-2، DESIGN-SPEC §٣-١) شرح الأزرار خلف «المزيد»، و«كيف أترجم ما جلبه الفحص؟» كما هو -->
+      <details class="more" data-more="xfer" style="margin-top:8px"><summary><span class="m-more">المزيد</span><span class="m-less">أقلّ</span></summary>
+        <div class="more-body">
+      <p class="desc">
         <b>تصدير المصدر بلا ترجمة</b>: كل النصوص الإنجليزية وحدها (حقل الترجمة فارغ) — لمن أراد
         <b>ترجمة المصدر من جديد</b> بأسلوبه، ثم يستورده هنا.<br>
         <b>تصدير المصدر مترجَمًا</b>: النصوص مع ترجماتها كما هي عندك الآن (قاموس الإضافة وتصحيحاتك)
@@ -551,13 +907,15 @@
         <b>حذف كل تصحيحاتك</b>: تصحيحاتُ الواجهة والقواعد الذكية وتصحيحاتُ الفقرات معًا.
         <br>والملفات كلها تحمل اسم موقعها (أو مواقعها في «المواقع كلها»)، بصيغةٍ واحدة يقبلها «استيراد الترجمات».
       </p>
+        </div>
+      </details>
       <details style="margin-top:10px">
         <summary class="desc" style="cursor:pointer">كيف أترجم ما جلبه الفحص؟</summary>
         <div class="desc" style="margin-top:6px">
           ١) اضغط «تنزيل أمر الترجمة» فيُنزَّل ملف فيه <b>الأمر كاملًا</b> (التعليمات والنصوص غير المترجَمة).<br>
           ٢) افتح محادثة في Claude وألصق محتوى الملف.<br>
           ٣) احفظ ردّ Claude في ملف <code>.json</code> ثم اضغط «استيراد الترجمات».<br>
-          أو — للقليل منها — اختر «غير المترجَم» في التصفية أعلاه واكتب الترجمة في السطر نفسه.<br><br>
+          أو — للقليل منها — اختر «غير المترجَم» في تصفية «إدارة قاموس التعريب» واكتب الترجمة في السطر نفسه.<br><br>
           <b>النصوص المتغيّرة</b> (مثل <code>Delete {count} chats?</code>) تُحوَّل عند الحفظ إلى
           <b>قواعد ذكية</b> تعمل مع كل القيم — فترجمة واحدة تكفي لكل الأعداد والأسماء.
           و«استيراد الترجمات» يقبل أيضًا نسخك الاحتياطية المصدَّرة.
@@ -568,11 +926,16 @@
     <!-- ══ تصحيحات الفقرات (المرحلة ٢): للمواقع ذات المقالات — وفي غيرها معطّلةٌ بسببها ══ -->
     <section class="card" id="blkSection" data-sec="blocks">
       <div class="sechead"><h2>تصحيحات فقرات المقالات</h2><span class="scope" id="blkScope"></span></div>
+      <!-- ★ (م5-2، النموذج 04) الجملة الأولى ظاهرة، وما بعدها خلف «المزيد» -->
       <p class="desc">
         لتصحيح فقرةٍ من مقالةٍ معرَّبة: حدّد نصًّا منها في الصفحة، ثم افتح قائمة الإضافة واضغط «جلب الفقرة المحدّدة».
-        وهنا ما صحّحته لتراجعه أو تحذفه. وإن فعّلت المزامنة انتقلت إلى أجهزتك <b>بأدنى أولوية</b>: تأخذ ما يبقى من السعة
-        بعد تصحيحات الواجهة، وما لا يسع يبقى على هذا الجهاز ويُرفع متى اتّسعت.
       </p>
+      <details class="more" data-more="blocks"><summary><span class="m-more">المزيد</span><span class="m-less">أقلّ</span></summary>
+        <div class="more-body">
+          <p class="desc">وهنا ما صحّحته لتراجعه أو تحذفه. وإن فعّلت المزامنة انتقلت إلى أجهزتك <b>بأدنى أولوية</b>: تأخذ ما يبقى من السعة
+            بعد تصحيحات الواجهة، وما لا يسع يبقى على هذا الجهاز ويُرفع متى اتّسعت.</p>
+        </div>
+      </details>
       <p class="why-off hidden" id="blkWhy"></p>
       <fieldset class="fs" id="blkFs" aria-describedby="blkWhy">
         <legend class="vh">تصحيحات الفقرات</legend>
@@ -584,7 +947,40 @@
         <div class="status" id="blkStatusO" role="status" aria-live="polite"></div>
       </fieldset>
     </section>
+    <section class="card" id="scanSection" data-sec="scan">
+      <div class="sechead"><h2>فحص الترجمة — تحديث المصدر</h2><span class="scope" id="scanScope"></span></div>
+      <p class="desc" id="scanDesc">
+        تتغيّر المواقع وتُضاف إليها نصوص جديدة. يقرأ الفحص ملفات الموقع العامة ويقارنها بالقاموس،
+        فيقيس نسبة التغطية ويجلب <b>غير المترجَم</b> إلى «إدارة قاموس التعريب» في تبويب «الترجمة» لتترجمه.
+      </p>
+      <p class="why-off hidden" id="scanWhy"></p>
+      <p class="desc hidden" id="scanCover"></p>
+      <fieldset class="fs" id="scanFs" aria-describedby="scanWhy">
+        <legend class="vh">فحص الترجمة</legend>
+        <p class="desc warn" id="scanWarn"></p>
+        <table class="grid hidden" id="scanTable">
+          <thead><tr><th scope="col">الموقع</th><th scope="col">الفحص</th><th scope="col">النتيجة</th><th scope="col"><span class="vh">إجراء</span></th></tr></thead>
+          <tbody id="scanBody"></tbody>
+        </table>
+        <div class="row" style="border:none;padding-top:2px;flex-wrap:wrap">
+          <span class="count" id="scanCount">لم يُجرَ فحص بعد</span>
+          <span style="display:flex;gap:8px">
+            <button class="primary" id="startScan">بدء الفحص</button>
+            <button class="btn-danger hidden" id="cancelScan">إيقاف</button>
+          </span>
+        </div>
+        <div class="status" id="scanStatus" role="status" aria-live="polite"></div>
+      </fieldset>
+    </section>
+    </div>
+    </div>
+    </div>
 
+
+
+    <div class="tabpanel" role="tabpanel" id="panel-sync" aria-labelledby="tab-sync" data-tab="sync" hidden>
+    <div class="cols">
+    <div class="col">
     <!-- ══ المزامنة الاختيارية (المرحلة ٦): عامة بموافقةٍ واحدة، ولكل موقعٍ مساحته ══
          تصحيحات المستخدم وقواعده فقط — الإعدادات محلية لكل جهاز بقرار المشروع. المنطق كله في
          cml-sync.js يقوده sw.js؛ هذه الصفحة موافقةٌ صريحة بلوحة شرح صادقة، وعرضُ الحال كما هي،
@@ -593,12 +989,18 @@
       <div class="sechead"><h2>المزامنة بين أجهزتك (اختيارية)</h2><span class="scope gen">عام — لكل المواقع</span></div>
 
       <div id="syncOff">
+        <!-- ★ (م5-2، DESIGN-SPEC §٣-١) الشرح بعد جملتيه الأوليين خلف «المزيد» -->
         <p class="desc">
           متوقّفة افتراضيًّا، ولا شيء يغادر جهازك ما دامت كذلك. إن فعّلتها انتقلت
           <b>تصحيحاتُك وقواعدُك الذكية وتصحيحاتُ الفقرات</b> في المواقع كلها — لا غير — بين أجهزتك عبر مزامنة كروم،
-          فما صحّحته هنا ظهر هناك. أما إعداداتك (التفعيل والاتجاه ونحوهما) فتبقى
-          لكل جهاز على حدة ولا تُرفع.
+          فما صحّحته هنا ظهر هناك.
         </p>
+        <details class="more" data-more="sync"><summary><span class="m-more">المزيد</span><span class="m-less">أقلّ</span></summary>
+          <div class="more-body">
+            <p class="desc">أما إعداداتك (التفعيل والاتجاه ونحوهما) فتبقى
+              لكل جهاز على حدة ولا تُرفع.</p>
+          </div>
+        </details>
         <div class="btnrow" style="margin-top:6px">
           <button class="primary" id="syncEnableBtn">تفعيل المزامنة…</button>
         </div>
@@ -656,16 +1058,39 @@
       <div class="status" id="syncStatus" role="status" aria-live="polite"></div>
     </section>
 
+    <!-- ══ نسخ الإعدادات (م8، القرار 176: DESIGN-SPEC §٤ «نسخ الإعدادات» و«ملفّان لا يلتبسان»، النموذج 06-sync): ملفٌّ بيد المستخدم لا يدخل المزامنة،
+         نوعُه في حقله (_kind: "settings") ومعه إصدار المخطط (CMLConst.SETTINGS_VERSION)، فيه الإعدادات وحدها بقيمها الفعلية: التشغيل، والمواقع
+         ومحرّكاتها، والخطان، والقراءة، والإعدادات المسبقة، والمظهر. ولا يدخله شيءٌ من التصحيحات ولا نتائج الفحص ولا أوراق الاتجاه. والاستعادة
+         تردّ نوعًا آخر ومخططًا أحدث وقيمةً غير صالحة بسطرٍ في #cfgStatus، وتعرض ما سيتغيّر بتأكيدٍ داخل الصفحة قبل أن تكتب شيئًا ══ -->
+    <section class="card" id="cfgSection" data-sec="cfg">
+      <div class="sechead"><h2 id="cfgHead">نسخ الإعدادات</h2><span class="scope">لهذا الجهاز</span></div>
+      <p class="desc">ملفٌّ تحفظه أنت وتفتحه في جهازٍ آخر: التشغيل والمواقع والخط والقراءة والإعدادات المسبقة والمظهر. ولا يدخله شيءٌ من تصحيحاتك، ولا يدخل المزامنة.</p>
+      <div class="btnrow" style="margin-top:0">
+        <button type="button" id="cfgExport">حفظ الإعدادات في ملف</button>
+        <button type="button" id="cfgImport">استعادة الإعدادات من ملف…</button>
+        <input type="file" id="cfgImportFile" accept="application/json,.json" class="hidden" aria-hidden="true" tabindex="-1">
+      </div>
+      <p class="desc" id="cfgNote" style="margin:8px 0 0">قبل الاستعادة تُعرض عليك القيم التي ستتغيّر، فتؤكّد هنا أو تلغي.</p>
+      <div class="status" id="cfgStatus" role="status" aria-live="polite"></div>
+    </section>
+    </div>
+    <div class="col">
     <!-- ══ إعادة الضبط: بنطاقين — موقعٌ واحد، أو كل شيء ══ -->
     <section class="card danger" id="resetSection" data-sec="reset">
       <div class="sechead"><h2>إعادة الضبط</h2><span class="scope" id="resetScope">لموقعٍ واحد أو للكل</span></div>
       <!-- الصدق في حدّ الأثر: إعادة الضبط محليةٌ وحدها، والمرفوع إلى الحساب يبقى ويعود بإعادة
            تفعيل المزامنة. فالنصّ يقول حدَّها، والخيارُ يوسّعها. -->
+      <!-- ★ (م5-2، DESIGN-SPEC §٣-١) الشرح بعد جملتيه الأوليين خلف «المزيد» -->
       <p class="desc">
         يحذف من <b>هذا الجهاز</b> ما تختاره ويعيده إلى حالته الأولى، ولا يمكن التراجع عنه.
         وهو <b>محليٌّ وحده</b>: لا يمسّ ما رُفع إلى مساحة مزامنة حسابك في جوجل — فإن كنت
-        فعّلت المزامنة يومًا عاد المرفوع بمجرّد تفعيلها. ولمحوه معه علّم هذا الخيار:
+        فعّلت المزامنة يومًا عاد المرفوع بمجرّد تفعيلها.
       </p>
+      <details class="more" data-more="reset"><summary><span class="m-more">المزيد</span><span class="m-less">أقلّ</span></summary>
+        <div class="more-body">
+          <p class="desc">ولمحوه معه علّم هذا الخيار:</p>
+        </div>
+      </details>
       <label class="engopt" style="border-top:none;padding-top:2px">
         <input type="checkbox" id="resetWipeSync">
         <span><b>وامسح أيضًا ما رُفع إلى حسابك في جوجل</b>
@@ -688,7 +1113,11 @@
       </div>
       <div class="status" id="dangerStatus" role="status" aria-live="polite" style="color:var(--danger)"></div>
     </section>
+    </div>
+    </div>
+    </div>
 
+    <div class="tabpanel" role="tabpanel" id="panel-about" aria-labelledby="tab-about" data-tab="about" hidden>
     <!-- ══ حول الإضافة والخصوصية — نصٌّ صادق: المواقع والمضيفات تُملأ من جدول النطاقات ══
          ★ (ر8-د2، ٢ جمادى الأولى ١٤٤٨هـ — N7) أقسامٌ قصيرة معنونة بدل الفقرات الطويلة المتتابعة، ولم يُحذف منها خبرٌ ولا مصدرٌ ولا رخصة:
          ما تفعله الإضافة، والخصوصية، وما لا تعرّبه، وتصحيحاتك عند التحديث، والمصادر، والخطوط وتراخيصها، والإصدار والرخصة، والتواصل.
@@ -696,7 +1125,7 @@
     <section class="card about" id="aboutSection" data-sec="about">
       <div class="sechead"><h2>حول الإضافة والخصوصية</h2><span class="scope gen">عام</span></div>
 
-      <h3 class="sub" id="aboutH_does">ما تفعله الإضافة</h3>
+      <div class="incols"><div class="col"><h3 class="sub first" id="aboutH_does">ما تفعله الإضافة</h3>
       <dl class="facts">
         <dt>أين تعمل</dt>
         <dd>في هذه المواقع وحدها، ولا تعمل في غيرها: <span id="privSites">مواقع Claude المدرجة في قائمة «الموقع» أعلاه</span>.</dd>
@@ -722,8 +1151,10 @@
         <dd><b>كلُّه ملفاتٌ عامة تقدّمها المواقع المدرجة نفسها</b>، من مضيفاتها أو من مضيفات Claude وAnthropic التي تحمّل منها صفحاتُها ملفاتها، وهي ملفاتٌ ينزّلها متصفحك أصلًا لعرض الصفحة أو ينشرها الموقع للعموم. ولا يُرسَل فيها شيءٌ من عندك: قراءةُ محرّك الاتجاه لملفات التنسيق تلقائيًّا في المواقع ذات الورقة الحيّة (<span id="privLiveSites">…</span>)، و«فحص الترجمة» و«فحص الاتجاه» بضغطةٍ منك وحدك.</dd>
         <dt>المزامنة الاختيارية</dt>
         <dd>هي <b>الاستثناء الوحيد</b> لمغادرة بياناتك جهازك، وهي متوقّفة ما لم تُفعّلها أنت: إن فعّلتها حمل <b>كرومُ نفسُه</b> تصحيحاتِك وقواعدَك وتصحيحاتِ الفقرات، دون إعداداتك ودون شيءٍ من محتواك أو محادثاتك، إلى حسابك في جوجل بمزامنته المعتادة. <b>وجوجل قد تطّلع عليها ما لم تفعّل عبارة مرور المزامنة في كروم نفسه</b>، وتبقى لك أزرار إيقافها ومسح ما رُفع.</dd>
+        <dt>ملف الإعدادات</dt>
+        <dd id="cfgFileLine">«حفظ الإعدادات في ملف» في تبويب «المزامنة والنسخ» يكتب على جهازك ملفًّا فيه خيارات الإضافة وحدها، بلا تصحيحاتك ولا شيءٍ من نصوص محادثاتك أو بيانات حسابك، و«استعادة الإعدادات من ملف…» تقرؤه من جهازك؛ ولا يُرسَل الملف إلى أي جهة.</dd>
         <dt>الأذونات</dt>
-        <dd>الإذن الوحيد الذي تطلبه الإضافة هو <code>storage</code>، ووظيفته حفظ إعداداتك وتصحيحاتك على جهازك، ونسخةٍ من ملف الخط الذي تختاره ليُرسم مع الصفحة من أول لحظة، وهو نفسه بابُ «المزامنة بين أجهزتك» الاختيارية أعلاه إن فعّلتها. ووصولُها إلى المواقع مقصورٌ على المواقع المدرجة أعلاه، وعبارةُ كروم عند التثبيت «قراءة بياناتك وتغييرها» على هذه المواقع هي صيغتُه المعيارية لكل إضافةٍ تعمل داخل صفحة، ومعناها هنا أن الإضافة تكتب الترجمة داخل الصفحة.</dd>
+        <dd>الإذن الوحيد الذي تطلبه الإضافة هو <code>storage</code>، ووظيفته حفظ إعداداتك وتصحيحاتك على جهازك، ونسخةٍ من ملف الخط الذي تختاره ليُرسم مع الصفحة من أول لحظة، وهو نفسه بابُ «المزامنة بين أجهزتك» الاختيارية في تبويب «المزامنة والنسخ» إن فعّلتها. ووصولُها إلى المواقع مقصورٌ على المواقع المدرجة أعلاه، وعبارةُ كروم عند التثبيت «قراءة بياناتك وتغييرها» على هذه المواقع هي صيغتُه المعيارية لكل إضافةٍ تعمل داخل صفحة، ومعناها هنا أن الإضافة تكتب الترجمة داخل الصفحة. <span id="matchesLine">ولأنها تعمل داخل هذه المواقع يتيح لها كروم أن تطلب من مضيفاتها كلِّها، لا من الصفحات المترجمة وحدها، ما تطلبه الصفحة المفتوحة نفسها، ومنه ما يتطلّب تسجيل دخولك؛ ولا تستعمل الإضافة ذلك إلا لقراءة الملفات العامة المذكورة في «ما تقرؤه من الشبكة»، وتُخرج كلَّ طلبٍ منها بلا ملفات تعريف الارتباط ولا أي بيانات اعتماد.</span></dd>
       </dl>
 
       <!-- ★ (ر8-د2) «ما لا تعرّبه» نصُّ بطاقة الترحيب نفسه (#welcomeKeep بلا صدره): جملته الثانية يكتبها fillKeep في options.js من حال المواقع
@@ -731,18 +1162,20 @@
       <h3 class="sub" id="aboutH_keep">ما لا تعرّبه</h3>
       <p class="privacy" id="aboutKeep">نصّ محادثاتك ومُخرَجاتها، والملفات المرفقة والمنزَّلة، والتعليمات البرمجية والأوامر، والصور والفيديو،
         والصفحات خارج هذه المواقع، والخصائص والنماذج في مرجع الواجهة البرمجية.
-        <span id="aboutKeepEn">وتبقى بالإنجليزية في هذا الإصدار سياسة الاستخدام في الوثائق القانونية، ومحتوى أكاديمية Claude عدا واجهتها
+        <span id="aboutKeepEn">وتبقى بالإنجليزية في هذا الإصدار أقسامٌ من سياسة الاستخدام في الوثائق القانونية، ومحتوى أكاديمية Claude عدا واجهتها
         وعناوين الدورات والدروس، ومقالات وثائق Claude Code، وما غيّرته المواقع أو أضافته بعد إعداده.</span></p>
 
-      <h3 class="sub" id="aboutH_update">ماذا يحدث لترجماتك عند تحديث الإضافة؟</h3>
+      </div><div class="col"><h3 class="sub first" id="aboutH_update">ماذا يحدث لترجماتك عند تحديث الإضافة؟</h3>
       <p class="privacy"><b>🛡 لا شيء، تبقى كما هي.</b> تصحيحاتك وترجماتك محفوظة في تخزين متصفحك لا في ملفات الإضافة، والتحديث يستبدل الملفات ولا يمسّ التخزين. وليس في هذه الإضافة سطرٌ واحد يحذف تصحيحًا إلا بضغطةٍ صريحة منك («حذف كل تصحيحاتك» أو «إعادة الضبط»).</p>
-      <p class="privacy">وتصحيحك <b>يحلّ محلّ القاموس دائمًا</b>: لو ترجمتَ نصًّا ثم جاء التحديث بترجمةٍ له، بقيت ترجمتُك أنت هي الظاهرة. ولئلا يظلّ تصحيحك يحجب تحسينًا لاحقًا وأنت لا تدري، تظهر لك بعد التحديث لوحةُ <b>«تصحيحاتك بعد تحديث الإضافة»</b> في «إدارة قاموس التعريب» أعلاه: تعرض ما أصبح مطابقًا للقاموس (فلا فائدة منه) وما يخالفه (فالقرار قرارك)، ولا تحذف شيئًا إلا بأمرك.</p>
+      <p class="privacy">وتصحيحك <b>يحلّ محلّ القاموس دائمًا</b>: لو ترجمتَ نصًّا ثم جاء التحديث بترجمةٍ له، بقيت ترجمتُك أنت هي الظاهرة. ولئلا يظلّ تصحيحك يحجب تحسينًا لاحقًا وأنت لا تدري، تظهر لك بعد التحديث لوحةُ <b>«تصحيحاتك بعد تحديث الإضافة»</b> في «إدارة قاموس التعريب» في تبويب «الترجمة»: تعرض ما أصبح مطابقًا للقاموس (فلا فائدة منه) وما يخالفه (فالقرار قرارك)، ولا تحذف شيئًا إلا بأمرك.</p>
       <p class="privacy">وللاطمئنان التامّ قبل أي تحديث: «تصدير تصحيحاتك فقط» يحفظ جهدك في ملفٍّ تستعيده متى شئت.</p>
 
       <!-- ★ (ر8-أ) «كيف أُنجز التعريب» لـ2.0.0: القواميس وترجمات المقالات معًا، والمراجعة المنفصلة لكل دفعة، والمعاجم في القائمة بعده -->
       <h3 class="sub" id="aboutH_sources">كيف أُنجز التعريب، ومصادر مصطلحاته</h3>
       <p class="privacy">مصدرُ التعريب جزآن: <b>ما يأتي مع الإضافة</b>، و<b>ما يجلبه الفحص عندك</b> من نصوص المواقع الجديدة فتترجمه أنت.</p>
       <p class="privacy">وما يأتي معها قواميسُ الواجهات وترجماتُ المقالات، بُنيت أثناء تطويرها بقراءة ملفات المواقع وصفحاتها وترجمتها بمساعدة <b>Claude Code</b> (أداة Anthropic للبرمجة بالذكاء الاصطناعي)، على قواعد مصطلحية ثابتة وضعها صاحب المشروع، مع تدقيقٍ آلي ومراجعةٍ لكل نصّ. وتُرجمت المقالات دفعةً دفعة: لكل دفعةٍ مترجمٌ ثم مراجعٌ منفصلٌ عنه.</p>
+      <p class="privacy" id="museLine">وأسهم فيه <b>Muse</b> (<span dir="ltr">muse.ai</span>، وكيلُ ذكاءٍ اصطناعي) منفّذًا ومترجمًا، وراجع Claude كلَّ ما قدّمه قبل دمجه.</p>
+      <p class="privacy" id="duetLine">وأسهم فيه <b>Claude Duet</b> (وكيلٌ يعمل بنموذج Claude ويشغّله صاحب المشروع) مراجعًا ومترجمًا ومنفّذًا، وفُحص كلُّ ما قدّمه قبل دمجه.</p>
       <p class="privacy">ومصطلحاتُها مُسنَدة إلى المعاجم والمصادر المذكورة أدناه حيث وافق المقابلُ سياقَ الواجهة، وفي مقدّمتها <b>معجم الرياض للغة العربية المعاصرة</b> و<b>معجم البيانات والذكاء الاصطناعي</b>.</p>
       <p class="privacy">ومع ذلك تبقى في الترجمة أخطاء ولا بدّ، <b>ولهذا صُنعت ميزة التصحيح</b> في «إدارة قاموس التعريب» و«تصحيحات فقرات المقالات»: ما رأيتَه خطأً فصحّحه لنفسك في أي وقت، أو اقترح تصحيحه للجميع في مستودع المشروع.</p>
       <!-- ★ (ر8-أ) المعاجم والمصادر بجهاتها (طلب المالك، القرار 48): قائمة project/decisions/SOURCES-lexicons.md بترتيبها، وهي ‹_meta.sources›
@@ -818,6 +1251,8 @@
            وREADME؛ والخطوط برخصة OFL؛ والنصوص الإنجليزية التي تطابقها الإضافة (مفاتيح قواميس الواجهات) لـ Anthropic — كان السطر يوهم
            أن MIT تشمل الحزمة كلها بما فيها نصوص المواقع (مراجعة ر8-أ، F12) -->
       <p class="privacy" id="licenseLine">والإضافة مفتوحة المصدر: تعليماتها البرمجية وترجمتها العربية برخصة MIT، والخطوط العربية برخصة SIL للخطوط المفتوحة كما سبق؛ أما نصوص المواقع الإنجليزية التي تطابقها الإضافة فحقوقها لشركة Anthropic.</p>
+      <!-- ★ (هـ5-ل، ٢ رجب ١٤٤٨هـ، القراران 212 و213) حفظُ حقوق رصف (Rasf) فيما أُخذ منه: قواعد ترتيب القراءة وقراءة التواريخ والأوقات (NOTICE) -->
+      <p class="privacy" id="rasfLine">وقواعد اتجاه النص المختلط مقتبسةٌ من برنامج «رصف» (Rasf) لتحرير النصوص العربية، وهو مفتوح المصدر برخصة MIT، وحقوقه © 2026 للمساهمين في Rasf: <span dir="ltr">github.com/qunaieer/rasf</span>.</p>
       <p class="privacy">إضافةٌ مستقلة غير رسمية، ليست من إنتاج شركة Anthropic ولا تابعةً لها.</p>
 
       <h3 class="sub" id="aboutH_contact">المصدر المفتوح والتواصل</h3>
@@ -825,13 +1260,17 @@
         <a href="https://github.com/al-ashalash/claude-arabic-chrome" target="_blank" rel="noopener" dir="ltr">github.com/al-ashalash/claude-arabic-chrome</a><br>
         وصفحتها في <a href="https://chromewebstore.google.com/detail/ilebkilcahbijffokjmlakbocdjkojbe" target="_blank" rel="noopener">متجر Chrome</a> (التحديثات تصلك منه تلقائيًّا).</p>
       <p class="privacy">كلُّ سطرٍ من هذه الإضافة معروضٌ للقراءة والتدقيق، فما قلناه عن الخصوصية تستطيع أن تتحقّق منه بنفسك، لا أن تصدّقه وحسب.</p>
-      <p class="privacy">هل وجدتَ ترجمةً خاطئة أو أردتَ اقتراح تحسين؟ صحّح ذلك لنفسك من «إدارة قاموس التعريب» أعلاه، أو اقترحه للجميع من
+      <p class="privacy">هل وجدتَ ترجمةً خاطئة أو أردتَ اقتراح تحسين؟ صحّح ذلك لنفسك من «إدارة قاموس التعريب» في تبويب «الترجمة»، أو اقترحه للجميع من
         <a href="https://github.com/al-ashalash/claude-arabic-chrome/issues/new/choose" target="_blank" rel="noopener">صفحة البلاغات والاقتراحات</a>، بنموذجٍ جاهز لتصحيح الترجمة أو الإبلاغ عن خلل.</p>
-    </section>
+    </div></div></section>
+    </div>
+
   </div>
 
   <!-- الترتيب دلالي: الثوابت فالمنطق المشترك فالقاموس فالصفحة -->
   <script src="cml-const.js"></script>
+  <!-- ★ (م5-4) السمة وضوابط القراءة المشتركة مع النافذة المنبثقة: مفاتيحٌ واحدة وقاعدةٌ واحدة في الصفحتين -->
+  <script src="cml-pageui.js"></script>
   <script src="cml-shared.js"></script>
   <script src="dictionary.js"></script>
   <script src="options.js"></script>

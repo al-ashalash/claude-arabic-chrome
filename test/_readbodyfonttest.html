@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>readbodyfont test</title>
+<!--
+  ★ (4.0.0، م3-ب؛ القرار 158: السؤال 94 (أ)، PLAN-4.0.0 §٢-٥) خط القراءة في متون المقالات التي يرسمها خطُّ الواجهة: وحدة الخط cml-font.js والمحرّك
+  engine.js الحقيقيان بجدول النطاقات الحقيقي، وورقة read.css كما يحقنها المانيفست، وملفات الخطوط المحزومة الحقيقية تُكتب نسخها base64 كما يكتبها
+  عامل الخدمة. لكل نطاقٍ من CMLConst.READ_FONT_BODY إطارٌ (_readbodyfontframe.html) ببنية متنٍ مصنوعة على جذره الحقيقي (meta.bodyMain):
+   ١) الافتراضي (لا خط قراءة): لا سمة data-cml-rfont ولا علامة data-cml-rbody ولا ورقة cml-rfont ولا وجه cml-read، والعائلة المحسوبة كما هي.
+   ٢) Markazi Text للقراءة وCairo للواجهة: السمة والعلامة وورقة الرصّة، وأوجه cml-read بمقاييس القراءة، و"cml-read" أولًا في الفقرات والبنود والخلايا
+      وبعدها رصّةُ الحاوية حرفًا؛ ولا يتغيّر العنوان ولا الشيفرة ولا التنقّل ولا الزرّ ولا البطاقة الرابط ولا جذر القصّ ولا الحقل القابل للتحرير ولا ما
+      خارج المتن ولا ما يستثنيه النطاق. ★ (م3-ب2، المراجعة المستقلة) ولا ما يرث العائلة من كتلةٍ ممسوسة وليس متنًا: عنوانٌ في بندٍ أو خلية، وحقلٌ يرث
+      عائلته، وقابلٌ للتحرير ومربّع نصٍّ في خلية، وزرٌّ في فقرة (data-cml-rkeep="i" يعيدها إلى رصّة الحاوية).
+   ٣) تنقّلٌ داخل الصفحة يعيد رسم الحاوية: تُعلَّم قبل الرسم. ومحو الموقع السمةَ أو الورقة: تعودان.
+   ٤) «خط النظام» للقراءة: أوجه cml-read بمصادر local() لكل نطاق وزن. و«خط الموقع»: لا شيء من ذلك. وخطٌّ يساوي خط الواجهة، والعودة إلى الافتراضي،
+      والإطفاء: كل شيءٍ كما في الافتراضي حرفًا (السمات والأوراق والعائلات والأوجه).
+   ٥) ★ (م3-ب2) الرصّة تتبع خط الواجهة: حاويةٌ عائلتها متغيّرُ إلحاقٍ (meta.fontPrepend) يُلحق به خطُّ الواجهة "cml-ar"؛ وخط القراءة مختار، ثم يتغيّر
+      خط الواجهة وحده (Cairo ثم «خط الموقع» ثم Cairo ثم Noto Naskh Arabic)، ثم يعلن الموقع وجهًا للعائلة الأولى في المتغيّر فيسقط الإلحاق: في كل
+      مرةٍ --cml-rf هي عائلة الحاوية المحسوبة حرفًا، والفقرة "cml-read" ثم تلك العائلة.
+  ومعها نطاقان لا تبلغهما الآلية (القانونية وclaude.ai: تبلغهما الأدوار). العقد: document.title = "readbodyfont N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe{width:640px;height:400px;border:1px solid #999;display:inline-block;margin:4px}</style>
+<h1>اختبار خط القراءة في متون المقالات</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script>
+var C = CMLConst, SH = CMLShared;
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+  document.title = "readbodyfont " + pass + "/" + total + " …";
+}
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function until(pred, ms) {
+  var t0 = Date.now();
+  return new Promise(function (res) {
+    (function tick() {
+      var v = false; try { v = pred(); } catch (e) {}
+      if (v || Date.now() - t0 > (ms || 5000)) { res(v); return; }
+      setTimeout(tick, 30);
+    })();
+  });
+}
+function frames2(win) { return new Promise(function (r) { win.requestAnimationFrame(function () { win.requestAnimationFrame(function () { r(); }); }); }); }
+var FDATA = {};
+function entryOf(id) { return C.FONTS.filter(function (e) { return e.id === id; })[0]; }
+function loadFonts() {
+  return Promise.all(C.FONTS.map(function (e) {
+    return fetch("../extension/" + e.file).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+      FDATA[e.id] = { id: e.id, v: e.sha, b64: SH.bufToB64(buf) };
+    });
+  }));
+}
+// ── البنية المصنوعة: جذر المتن الحقيقي لكل نطاق وما حوله (من القياس الحيّ، M3-1 وM3-2)، وما لا يُمسّ داخله ──
+var INNER = '<h2 id="H">عنوانٌ في المقالة</h2><p id="P">فقرةٌ في المتن <strong id="ST">بخطٍّ عريض</strong> وكلمة English.</p>' +
+  '<ul><li id="LI">بندٌ في قائمة.<ul><li id="LI2">بندٌ متداخل.</li></ul></li></ul>' +
+  '<table><tbody><tr><td id="TD">خليةٌ في جدول.</td><th id="TH">رأس.</th></tr></tbody></table>' +
+  '<blockquote id="BQ">اقتباسٌ في المتن.</blockquote>' +
+  '<pre id="PRE"><code id="CODE">let a = 1; // تعليق</code></pre><p id="PC">فقرةٌ فيها <code id="IC">inline</code> شيفرة.</p>' +
+  '<nav><ul><li id="NAV">بندٌ في تنقّلٍ داخل المتن.</li></ul></nav>' +
+  '<a href="#card" class="card"><p id="CARD">بطاقةٌ رابط.</p></a>' +
+  '<div class="line-clamp-2"><p id="CLAMP">نصٌّ في جذر قصٍّ.</p></div>' +
+  '<div contenteditable="true"><p id="ED">حقلٌ يكتب فيه المستخدم.</p></div>' +
+  // ★ (المراجعة المستقلة) كتلٌ يرسمها الموقع بعائلةٍ غير عائلة حاويتها: لا تُمسّ (data-cml-rkeep) فتبقى لاتينيَّتها كما هي
+  '<p id="PM" class="zq-mono">فقرةٌ أحادية.</p><ul><li id="LM" class="zq-mono">بندٌ أحادي.</li></ul><div class="zq-mono"><p id="PIM">فقرةٌ في كتلةٍ أحادية.</p></div>' +
+  '<p id="PS" class="zq-ser">فقرةٌ مذيَّلة.</p>' +
+  // ★ (م3-ب2، المراجعة المستقلة) ما يرث العائلة من كتلةٍ تمسّها الورقة وليس متنًا: عنوانٌ في بندٍ وفي خلية، وحقولٌ ترث عائلتها (font-family: inherit
+  // كما في Tailwind) وقابلٌ للتحرير ومربّع نصٍّ في بندٍ وخلية، وزرٌّ في فقرة — لا يتغيّر شيءٌ منها (data-cml-rkeep="i")
+  '<ul><li><h3 id="HLI">عنوانٌ في بند.</h3></li><li>بندٌ فيه <input id="INP" value="x"></li></ul>' +
+  '<table><tbody><tr><td><h4 id="HTD">عنوانٌ في خلية.</h4></td><td><textarea id="TXA">x</textarea><select id="SEL"><option>x</option></select></td>' +
+  '<td><div contenteditable="true" id="CE2">نصٌّ يكتبه المستخدم.</div><div role="textbox" id="RTB">مربّع نص.</div></td></tr></tbody></table>' +
+  '<p id="PB0">فقرةٌ فيها <button id="PB">زرّ</button>.</p>' +
+  '<p id="LAST">فقرةٌ أخيرة.</p>';
+var OUT = '<p id="OUT">نصٌّ خارج المتن.</p><button id="BTN">زرّ الواجهة</button>';
+var SITES = {
+  support: { path: "/en/articles/1-zq-read", html: '<div class="table-of-contents">' + OUT + '</div><div class="article_body" id="R"><article>' + INNER + '</article></div>' },
+  privacy: { path: "/en/articles/2-zq-read", html: '<div class="article_body" id="R"><article>' + INNER + '</article></div>' + OUT },
+  docs: { path: "/docs/en/zq-read", html: '<div class="docs-prose" id="R">' + INNER + '</div>' + OUT },
+  code: { path: "/docs/en/zq-read", html: '<div id="header">' + OUT + '</div><div id="content" class="mdx-content"><span data-as="p" id="SP">فقرةٌ بعنصر span.</span>' + INNER +
+    '<div id="chat-content"><p id="SKIP">محتوى المستخدم.</p></div></div>' },  // ★ (المراجعة المستقلة) ما يستثنيه النطاق داخل الحاوية لا يُمسّ
+  academy: { path: "/courses/zq-course/zq-read", html: '<main><article class="mdx-article" id="R">' + INNER + '</article><aside>' + OUT + '</aside></main>' },
+  legal: { path: "/legal/privacy", html: '<article class="zq_Article"><header>' + OUT + '</header><div class="zq_Content" id="R">' + INNER + '</div></article>' },
+  app: { path: "/new", html: '<main><div class="font-claude-response" id="R">' + INNER + '</div>' + OUT + '</main>' },
+};
+// أوجه «الموقع» المقلَّدة بالمدى اللاتيني (لا عربية فيها، فتسقط العربية إلى وجهنا)، والرصّات بأدوارها
+var LOCAL = { ui: 'local("Arial"),local("DejaVu Sans"),local("Liberation Sans")', read: 'local("Times New Roman"),local("DejaVu Serif"),local("Liberation Serif")',
+  mono: 'local("Courier New"),local("DejaVu Sans Mono"),local("Liberation Mono")' };
+function siteCss(d) {
+  var fams = C.domain(d).meta.fontFamilies || {}, css = "", by = {};
+  Object.keys(fams).forEach(function (f) {
+    by[fams[f]] = by[fams[f]] || f;
+    css += '@font-face{font-family:"' + f + '";src:' + LOCAL[fams[f]] + ';font-weight:300 800;unicode-range:U+0000-00FF}';
+  });
+  var ui = by.ui ? '"' + by.ui + '", system-ui, sans-serif' : "system-ui, sans-serif";
+  return '<style id="siteCss">' + css + 'body{font-family:' + ui + ';font-size:16px}h2{font-family:' + (by.read ? '"' + by.read + '", ' : "") + 'serif}' +
+    'input,textarea,select{font-family:inherit}pre,code,.zq-mono{font-family:' + (by.mono ? '"' + by.mono + '", ' : "") + 'monospace}button{font-family:inherit}' +
+    '.zq-ser{font-family:' + (by.read ? '"' + by.read + '", ' : "") + 'serif}</style>';
+}
+var CFGS = {}, ENV = {}, seq = 0, WITH_READCSS = true;
+window.__rbsetup = function (win) {
+  var n = new URL(win.location.href).searchParams.get("n");
+  var cfg = CFGS[n], env = ENV[n];
+  var mock = makeChromeMock({ session: false });
+  Object.assign(mock.localStore, { cml_enabled: true, cml_rtl: true, cml_schema: 1, cml_font_data: FDATA.cairo }, cfg.seed || {});
+  env.win = win; env.mock = mock;
+  mock.chrome.runtime.sendMessage = function (msg, cb) { if (cb) setTimeout(function () { cb(undefined); }, 0); };
+  mock.chrome.runtime.onMessage = { addListener: function () {} };
+  win.chrome = mock.chrome;
+  win.addEventListener("error", function () { jsErrors++; });
+  var d = cfg.d, X = SITES[d];
+  return {
+    head: siteCss(d) + (cfg.head || "") + (WITH_READCSS && (C.READ_FONT_BODY || []).indexOf(d) >= 0 ? '<link rel="stylesheet" href="../extension/read.css">' : ""),
+    body: '<div id="page">' + X.html + '</div>',
+    afterConst: function (w) {
+      w.history.replaceState({}, "", X.path + "?n=" + n);
+      var meta = Object.assign({}, w.CMLConst.domain(d).meta, { live: false, scan: "none", hydrate: "none" });
+      w.CLAUDE_L10N = { domain: d, meta: meta, default: "ar", langs: [{ code: "ar" }],
+        dicts: { ar: { dir: "rtl", strings: { "Settings": "الإعدادات" }, patterns: [], plurals: {} } } };
+    },
+  };
+};
+function frame(d, seed, head) {
+  var n = "f" + (++seq);
+  CFGS[n] = { d: d, seed: seed, head: head || "" }; ENV[n] = { name: n };
+  var ifr = document.createElement("iframe");
+  ifr.src = "_readbodyfontframe.html?n=" + n;
+  document.getElementById("frames").appendChild(ifr);
+  var env = ENV[n];
+  env.el = ifr;
+  return until(function () { return env.win && env.win.document.readyState === "complete" && env.win.CMLFont && env.win.CMLFont.last; }, 15000)
+    .then(function () { return sleep(400); }).then(function () { return env; });
+}
+function set(env, obj) { env.mock.chrome.storage.local.set(obj); return sleep(250); }
+function ff(env, id) { var e = env.win.document.getElementById(id); return e ? env.win.getComputedStyle(e).fontFamily : "-"; }
+function own(env) { var o = []; env.win.document.fonts.forEach(function (f) { if (SH.normFamily(f.family) === "cml-read") o.push(f); }); return o; }
+// بصمة الصفحة: سمات <html>، ونصوص <style>، والعائلة المحسوبة لكل عنصر، والأوجه بواصفاتها، والعلامات
+function snap(env) {
+  var w = env.win, D = w.document, h = D.documentElement, a = [];
+  for (var i = 0; i < h.attributes.length; i++) a.push(h.attributes[i].name + "=" + h.attributes[i].value);
+  var st = [].map.call(D.querySelectorAll("style"), function (s) { return (s.id || "") + ":" + s.textContent; });
+  var fam = [].map.call(D.querySelectorAll("body *"), function (e) { return (e.id || e.tagName) + ":" + w.getComputedStyle(e).fontFamily; });
+  var fonts = []; D.fonts.forEach(function (f) { fonts.push([f.family, f.weight, f.style, f.unicodeRange, f.sizeAdjust].join("|")); });
+  return JSON.stringify({ a: a.sort(), st: st, fam: fam, fonts: fonts.sort(), marks: D.querySelectorAll("[" + C.READ_BODY_ATTR + "]").length });
+}
+// قائمة المحدِّدات في المستوى الأعلى (الفاصلة خارج الأقواس)
+function topSplit(t) { var out = [], dep = 0, cur = ""; for (var i = 0; i < t.length; i++) { var c = t.charAt(i); if (c === "(") dep++; if (c === ")") dep--; if (c === "," && !dep) { out.push(cur); cur = ""; } else cur += c; } out.push(cur); return out; }
+var BODY_IDS = ["P", "ST", "LI", "LI2", "TD", "TH", "BQ", "PC", "PB0", "LAST"], KEEP_IDS = ["H", "PRE", "CODE", "IC", "NAV", "CARD", "CLAMP", "ED", "OUT", "BTN", "PM", "LM", "PIM", "PS", "HLI", "HTD", "INP", "TXA", "SEL", "CE2", "RTB", "PB"];
+
+(async function () {
+  try {
+    await loadFonts();
+    var MARK = entryOf("markazi-text");
+    check("★ القائمة: النطاقات التي يرسم متنَها خطُّ الواجهة، والعائلة والسمتان", "support,privacy,docs,code,academy/cml-read/data-cml-rfont/data-cml-rbody",
+      C.READ_FONT_BODY.join(",") + "/" + C.READ_FONT_FAMILY + "/" + C.READ_FONT_ATTR + "/" + C.READ_BODY_ATTR);
+    var ALL = C.READ_FONT_BODY;
+    for (var i = 0; i < ALL.length; i++) {
+      var d = ALL[i], E = await frame(d), W = E.win, D = W.document, H = D.documentElement;
+      // ١ الافتراضي
+      var S0 = snap(E), base = {};
+      BODY_IDS.concat(KEEP_IDS, ["SP", "SKIP"]).forEach(function (id) { base[id] = ff(E, id); });
+      check("★ " + d + " ١ الافتراضي: لا سمة ولا علامة ولا ورقة ولا وجه cml-read", "false/0/false/0",
+        H.hasAttribute(C.READ_FONT_ATTR) + "/" + D.querySelectorAll("[" + C.READ_BODY_ATTR + "]").length + "/" + !!D.getElementById("cml-rfont") + "/" + own(E).length);
+      // ٢ Markazi Text للقراءة وCairo للواجهة
+      await set(E, { cml_read_font_data: FDATA["markazi-text"] });
+      await set(E, { cml_read_font: "markazi-text" });
+      await until(function () { return own(E).length > 0 && H.hasAttribute(C.READ_FONT_ATTR); }, 3000);
+      var root = D.getElementById(d === "code" ? "content" : "R");
+      check("★ " + d + " ٢ Markazi: السمة على <html> والحاوية معلَّمة وحدها وورقة الرصّة", "true/1/true/true",
+        H.hasAttribute(C.READ_FONT_ATTR) + "/" + D.querySelectorAll("[" + C.READ_BODY_ATTR + "]").length + "/" + root.hasAttribute(C.READ_BODY_ATTR) + "/" +
+        ((D.getElementById("cml-rfont") || {}).textContent === "html[" + C.READ_FONT_ATTR + "]{--cml-rf:" + W.getComputedStyle(root).fontFamily + "}"));
+      var dsc = SH.fontFaceDesc(MARK, "read"), o = own(E);
+      check("★ " + d + " ٢ أوجه cml-read بمقاييس القراءة لـMarkazi Text والمدى العربي وحده", "true/true",
+        o.every(function (f) { return f.sizeAdjust === dsc.sizeAdjust && f.ascentOverride === dsc.ascentOverride; }) + "/" +
+        o.every(function (f) { return /^U\+600-6FF/.test(f.unicodeRange); }));
+      var bodyOk = BODY_IDS.filter(function (id) { return ff(E, id) === 'cml-read, ' + base[id]; });
+      if (d === "code") bodyOk = bodyOk.concat(ff(E, "SP") === 'cml-read, ' + base.SP ? ["SP"] : []);
+      check("★ " + d + " ٢ كتل المتن: \"cml-read\" أولًا ثم رصّتها كما كانت حرفًا", BODY_IDS.length + (d === "code" ? 1 : 0), bodyOk.length);
+      var kept = KEEP_IDS.concat(d === "code" ? ["SKIP"] : []).filter(function (id) { return ff(E, id) === base[id]; });
+      check("★ " + d + " ٢ لا يتغيّر العنوان والشيفرة والتنقّل والبطاقة وجذر القصّ والحقل وما خارج المتن", KEEP_IDS.length + (d === "code" ? 1 : 0), kept.length);
+      check(d + " ٢ الوجه يُحمَّل ويرسم الحروف العربية", "true", await W.document.fonts.load('16px "cml-read"', "ب").then(function (l) { return l.length > 0 && W.document.fonts.check('16px "cml-read"', "ب"); }));
+      // ٣ تنقّلٌ يعيد رسم الحاوية: تُعلَّم قبل الرسم
+      var fresh = root.cloneNode(true); fresh.removeAttribute(C.READ_BODY_ATTR);
+      root.replaceWith(fresh); W.history.pushState({}, "", SITES[d].path + "-2");
+      await frames2(W);
+      check("★ " + d + " ٣ حاويةٌ رسمها الموقع من جديد تُعلَّم قبل الرسم، وفقرتها بخط القراءة", "true/true",
+        fresh.hasAttribute(C.READ_BODY_ATTR) + "/" + (ff(E, "P") === 'cml-read, ' + base.P));
+      H.removeAttribute(C.READ_FONT_ATTR); await sleep(60);
+      var rs = D.getElementById("cml-rfont"); rs.parentNode.removeChild(rs); await sleep(60);
+      check(d + " ٣ محو الموقع السمةَ والورقة: تعودان", "true/true", H.hasAttribute(C.READ_FONT_ATTR) + "/" + !!D.getElementById("cml-rfont"));
+      // ٤ خط النظام
+      await set(E, { cml_read_font: "system" });
+      await until(function () { return own(E).length >= 12; }, 3000);
+      check(d + " ٤ «خط النظام»: أوجه cml-read بمصادر local() لكل نطاق وزنٍ قائمًا ومائلًا، والسمة باقية", "12/true/true",
+        own(E).length + "/" + H.hasAttribute(C.READ_FONT_ATTR) + "/" + (ff(E, "P") === "cml-read, " + base.P));
+      // «خط الموقع»: لا شيء من الآلية
+      await set(E, { cml_read_font: "site" });
+      check("★ " + d + " ٤ «خط الموقع»: لا سمة ولا علامة ولا ورقة ولا وجه، والفقرة كما في الافتراضي", "false/0/false/0/true",
+        H.hasAttribute(C.READ_FONT_ATTR) + "/" + D.querySelectorAll("[" + C.READ_BODY_ATTR + "]").length + "/" + !!D.getElementById("cml-rfont") + "/" + own(E).length + "/" + (ff(E, "P") === base.P));
+      // يساوي خط الواجهة، ثم العودة إلى الافتراضي: كالافتراضي حرفًا
+      await set(E, { cml_read_font: "markazi-text" }); var on1 = await until(function () { return H.hasAttribute(C.READ_FONT_ATTR); }, 2000);
+      await set(E, { cml_read_font: "cairo" }); await sleep(200);
+      check("★ " + d + " ٤ من Markazi إلى خطٍّ يساوي خط الواجهة: كل شيءٍ كالافتراضي حرفًا", "true/true", on1 + "/" + (snap(E) === S0));
+      await set(E, { cml_read_font: "markazi-text" }); var on2 = await until(function () { return H.hasAttribute(C.READ_FONT_ATTR); }, 2000);
+      // (القشرة لا تبثّ الحذف؛ وكروم يبثّه بقيمةٍ غائبة، وهي ما تكتبه صفحة الإعدادات لـ«كخط الواجهة»)
+      await set(E, { cml_read_font: undefined }); await sleep(200);
+      var S1 = snap(E);
+      if (S1 !== S0) { var x = JSON.parse(S0), y = JSON.parse(S1); console.log("DIFF " + d + " " + JSON.stringify(Object.keys(x).filter(function (k) { return JSON.stringify(x[k]) !== JSON.stringify(y[k]); }).map(function (k) { return [k, JSON.stringify(x[k]).slice(0, 300), JSON.stringify(y[k]).slice(0, 300)]; }))); }
+      check("★ " + d + " ٤ من Markazi إلى «كخط الواجهة»: كل شيءٍ كالافتراضي حرفًا", "true/true", on2 + "/" + (S1 === S0));
+      await set(E, { cml_read_font: "markazi-text" }); await until(function () { return H.hasAttribute(C.READ_FONT_ATTR); }, 2000);
+      await set(E, { cml_enabled: false }); await sleep(150);
+      check(d + " ٤ الإطفاء: لا سمة ولا علامة ولا ورقة ولا وجه", "false/0/false/0",
+        H.hasAttribute(C.READ_FONT_ATTR) + "/" + D.querySelectorAll("[" + C.READ_BODY_ATTR + "]").length + "/" + !!D.getElementById("cml-rfont") + "/" + own(E).length);
+      E.el.remove();
+    }
+    // ★ (م3-ب2) ٥ الرصّة تتبع خط الواجهة وحده (المراجعة المستقلة لـم3-ب، منخفض): متغيّر الإلحاق في الخصوصية أولُه عائلةٌ لم تُعلَن بعد، فيُلحق به
+    // خطُّ الواجهة "cml-ar"؛ وتغيُّر خط الواجهة أو إعلانُ الموقع تلك العائلةَ يغيّر عائلة الحاوية، فتُقرأ الرصّة من جديد
+    var PV = C.domain("privacy").meta.fontPrepend[0];
+    var G = await frame("privacy", {}, '<style id="zqPrep">:root{' + PV + ':"ZqSans", sans-serif}#R{font-family:var(' + PV + ')}</style>');
+    var GW = G.win, GD = GW.document, GH = GD.documentElement, GR = GD.getElementById("R");
+    function rfOf() { var m = /--cml-rf:(.*)\}$/.exec((GD.getElementById("cml-rfont") || {}).textContent || ""); return m ? m[1] : "-"; }
+    function follows() { var c = GW.getComputedStyle(GR).fontFamily; return (rfOf() === c) + "/" + (ff(G, "P") === "cml-read, " + c); }
+    await set(G, { cml_read_font_data: FDATA["markazi-text"] });
+    await set(G, { cml_read_font: "markazi-text" });
+    await until(function () { return GH.hasAttribute(C.READ_FONT_ATTR) && rfOf() !== "-"; }, 3000);
+    check("★ privacy ٥ الإلحاق: Markazi للقراءة وCairo للواجهة — --cml-rf عائلة الحاوية حرفًا وأولها cml-ar", "true/true/true",
+      follows() + "/" + /^"?cml-ar"?,/.test(rfOf()));
+    await set(G, { cml_font: C.FONT_SITE }); await sleep(100);
+    check("★ privacy ٥ خط الواجهة وحده إلى «خط الموقع» (يسقط الإلحاق): --cml-rf تتبع الحاوية بلا cml-ar", "true/true/false",
+      follows() + "/" + /cml-ar/.test(rfOf()));
+    await set(G, { cml_font: "cairo" }); await sleep(100);
+    check("privacy ٥ وعودته إلى Cairo (يعود الإلحاق): --cml-rf تتبع الحاوية", "true/true/true", follows() + "/" + /cml-ar/.test(rfOf()));
+    await set(G, { cml_font_data: FDATA["noto-naskh-arabic"] });
+    await set(G, { cml_font: "noto-naskh-arabic" }); await sleep(100);
+    check("★ privacy ٥ من Cairo إلى Noto Naskh Arabic وخط القراءة باقٍ: --cml-rf عائلة الحاوية حرفًا", "true/true", follows());
+    GD.fonts.add(new GW.FontFace("ZqSans", 'local("Arial")', { unicodeRange: "U+0000-00FF" }));
+    var tick = GD.createElement("span"); GD.getElementById("page").appendChild(tick);
+    await until(function () { return !/cml-ar/.test(GW.getComputedStyle(GR).fontFamily); }, 3000); await sleep(100);
+    check("★ privacy ٥ أعلن الموقع العائلة الأولى في المتغيّر (يسقط الإلحاق بلا تغيير إعداد): --cml-rf تتبع الحاوية", "true/true/false",
+      follows() + "/" + /cml-ar/.test(rfOf()));
+    tick.remove();
+    await set(G, { cml_read_font: undefined }); await sleep(200);
+    check("★ privacy ٥ والعودة إلى الافتراضي: لا سمة ولا علامة ولا ورقة ولا وجه cml-read", "false/0/false/0",
+      GH.hasAttribute(C.READ_FONT_ATTR) + "/" + GD.querySelectorAll("[" + C.READ_BODY_ATTR + "], [data-cml-rkeep]").length + "/" + !!GD.getElementById("cml-rfont") + "/" + own(G).length);
+    G.el.remove();
+    // النطاقان اللذان لا تبلغهما الآلية: الأدوار وحدها كما بنتها م4
+    var NEG = ["legal", "app"];
+    for (var j = 0; j < NEG.length; j++) {
+      var N = await frame(NEG[j], { cml_read_font_data: FDATA["markazi-text"], cml_read_font: "markazi-text" });
+      await sleep(300);
+      check("★ " + NEG[j] + ": Markazi للقراءة لا يكتب سمةً ولا علامةً ولا ورقةً ولا وجه cml-read (الأدوار وحدها كما في م4)", "false/0/false/0",
+        N.win.document.documentElement.hasAttribute(C.READ_FONT_ATTR) + "/" + N.win.document.querySelectorAll("[" + C.READ_BODY_ATTR + "]").length + "/" +
+        !!N.win.document.getElementById("cml-rfont") + "/" + own(N).length);
+      N.el.remove();
+    }
+    // ورقة read.css: لا @font-face ولا قاعدة على مستوى المستند، وكل محدِّدٍ يبدأ بالسمة
+    var css = await fetch("../extension/read.css").then(function (r) { return r.text(); });
+    var sheet = new CSSStyleSheet(); sheet.replaceSync(css);
+    var rules = [].slice.call(sheet.cssRules);
+    check("★ read.css: قواعد نمطٍ وحدها، كل محدِّدٍ يبدأ بـhtml[data-cml-rfont]، وعائلتها cml-read ثم var(--cml-rf)", "true/true/true",
+      (rules.length > 0 && rules.every(function (r) { return r.type === 1; })) + "/" +
+      rules.every(function (r) { return topSplit(r.selectorText).every(function (s) { return /^html\[data-cml-rfont\] /.test(s.trim()); }); }) + "/" +
+      rules.every(function (r) { return r.style.fontFamily === '"cml-read", var(--cml-rf)' || (/\[data-cml-rkeep="i"\]$/.test(r.selectorText.trim()) && r.style.fontFamily === "var(--cml-rf)"); }));
+    // ★ (م3-ب2، المراجعة المستقلة) قاعدةٌ واحدة تعيد ما يرث من كتلةٍ ممسوسة وليس متنًا إلى رصّة الحاوية، على علامة المحرّك وحدها
+    check("★ read.css: ما يرث وليس متنًا يعود إلى رصّة الحاوية بقاعدةٍ واحدة على data-cml-rkeep=\"i\"", 1,
+      rules.filter(function (r) { return /\[data-cml-rkeep="i"\]$/.test(r.selectorText.trim()) && r.style.fontFamily === "var(--cml-rf)"; }).length);
+    // سطر «خط القراءة» في صفحة الإعدادات: نصّ المواصفة المعتمدة (DESIGN-SPEC §٤) بعد أن صار يبلغ المتون
+    var opt = new DOMParser().parseFromString(await fetch("../extension/options.html").then(function (r) { return r.text(); }), "text/html");
+    check("★ سطر «خط القراءة» في الإعدادات يقول ما يبلغه الآن", "يبلغ أجوبة Claude والعناوين المذيَّلة ومتون المقالات المعرَّبة، ولا يبلغ رسائلك ولا الواجهة.",
+      (opt.getElementById("readFontHint") || {}).textContent);
+    check("★ لا أخطاء برمجية", 0, jsErrors);
+  } catch (e) { check("★ استثناء", "-", String(e && e.stack || e).slice(0, 300)); }
+  document.title = "readbodyfont " + pass + "/" + total;
+})();
+</script>

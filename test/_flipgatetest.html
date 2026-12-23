@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" dir="rtl">
+<meta charset="utf-8">
+<title>flipgate test</title>
+<!--
+  ★ (هـ3، ٢٥ جمادى الآخرة ١٤٤٨هـ، R29N §٤) قواعد الاتجاه في طبقة cml-point معلَّقةٌ على سمة القلب التي يكتبها المحرّك وحده حين يقلب الصفحة
+  (data-cml-flip)، لا على dir="rtl" الذي قد يكتبه الموقع نفسه. صفحةٌ جعلها «الموقع» من اليمين بنفسه (dir="rtl" في المصدر، ولغتها الإنجليزية
+  فلا يخمد حارس اللغة)، بالمحرّك الحقيقي وأوراق النقاط السبع كلها محمّلة:
+   ١) والإضافة عاملةٌ و«عكس الاتجاه» مطفأ: data-cml="on" ودir="rtl" من الموقع، ولا سمة قلب؛ ولا تنطبق قاعدةٌ معلَّقةٌ على الاتجاه في أيٍّ من
+      الأوراق السبع (عدٌّ من CSSOM: رأس html لكل محدِّد فيه شرط اتجاه يُطابَق على <html>)، ولا يتغيّر ما ترسمه (تذييلٌ تحت body بقاعدة
+      legal-point.css يبقى باتجاه الصفحة RTL)؛
+   ٢) وتشغيل القلب: السمة تُكتب، وتنطبق القواعد (والتذييل LTR كما في الصفحة المقلوبة)، ومحوُها من الموقع يُعاد؛
+   ٣) وإطفاؤه: تُرفع السمة، وdir="rtl" للموقع باقٍ كما كتبه، والقواعد لا تنطبق.
+  ★ (هـ5-د2، ٢٦ جمادى الآخرة ١٤٤٨هـ) والقواعد السبع المعلَّقة على اتجاه العنصر (code-point ١٠، وأيقونة h4 في docs-point، وجزر LTR الخمس في
+  intercom-point) معلَّقةٌ على سمة القلب كذلك: عناصر تطابق جزءها البنيوي في #el7، ويُعدّ ما تطبّقه كل قاعدةٍ بمحدِّدها كما في الورقة (CSSOM)
+  في الحالات الثلاث: 0 بلا قلب، و1 لكلٍّ مع القلب، و0 بعد إطفائه.
+  العقد: document.title = "flipgate N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:820px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<div id="__next"><div id="wrap"><h1 id="title">How long do you store my data?</h1><p id="p1">Contact Support</p></div></div>
+<div id="el7"><article><p class="intercom-interblocks-align-left" dir="ltr">a</p><p class="intercom-interblocks-align-right" dir="ltr">b</p><ul dir="ltr"><li>c</li></ul>
+<div class="intercom-interblocks-collapsible-section"><details><summary>d</summary><div>e</div><div dir="ltr">f</div></details></div></article>
+<div class="stldocs-root"><h4 dir="rtl">g <span data-cds="Icon">&gt;</span></h4></div>
+<div id="content"><table><tr><td style="text-align:left">h</td></tr></table></div></div>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script>
+var MOCK = makeChromeMock({ session: false });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: false });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "privacy",
+  meta: { scan: "none", live: false, chat: false, hydrate: "defer", intercom: true, dirSel: "h1", bodySel: ".zq-none" },
+  default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: { "Contact Support": "تواصل مع الدعم", "How long do you store my data?": "كم تحتفظون ببياناتي؟" }, patterns: [], plurals: {} } } };
+</script>
+<link rel="stylesheet" href="../extension/base.css">
+<link rel="stylesheet" href="../extension/app-point.css">
+<link rel="stylesheet" href="../extension/intercom-point.css">
+<link rel="stylesheet" href="../extension/docs-point.css">
+<link rel="stylesheet" href="../extension/code-point.css">
+<link rel="stylesheet" href="../extension/legal-point.css">
+<link rel="stylesheet" href="../extension/academy-point.css">
+<link rel="stylesheet" href="../extension/com-point.css">
+<script src="../extension/cml-const.js"></script>
+<script>CMLConst.HYDRATE_MAX_MS = 60000;</script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+var H = document.documentElement;
+// رأس html لكل محدِّد (كما يقرؤه rtl-audit: سماتٌ و:not بعد html)، والقاعدة «معلَّقةٌ على الاتجاه» إن كان في رأسها dir="rtl" أو سمة القلب
+var HEAD = /^html(?:\[[^\]]*\]|:not\((?:[^()]|\([^()]*\))*\))*/;
+function splitTop(s) { var out = [], lvl = 0, cur = ""; for (var i = 0; i < s.length; i++) { var c = s[i]; if (c === "(" || c === "[") lvl++; else if (c === ")" || c === "]") lvl--; if (c === "," && !lvl) { out.push(cur.trim()); cur = ""; } else cur += c; } if (cur.trim()) out.push(cur.trim()); return out; }
+function gated() {
+  var per = {}, all = 0;
+  Array.prototype.forEach.call(document.styleSheets, function (sh) {
+    var name = (sh.href || "").split("/").pop(); if (!/-point\.css$/.test(name)) return;
+    per[name] = per[name] || [0, 0];
+    (function walk(list) {
+      Array.prototype.forEach.call(list || [], function (r) {
+        if (r.selectorText) splitTop(r.selectorText).forEach(function (sel) {
+          var m = HEAD.exec(sel); if (!m) return;
+          var head = m[0]; if (head.indexOf('dir="rtl"') < 0 && head.indexOf("data-cml-flip") < 0) return;
+          per[name][0]++; all++;
+          if (H.matches(head)) per[name][1]++;
+        });
+        if (r.cssRules) walk(r.cssRules);
+      });
+    })(sh.cssRules);
+  });
+  return { per: per, all: all };
+}
+function matched(g) { return Object.keys(g.per).sort().map(function (k) { return k.replace("-point.css", "") + ":" + g.per[k][1]; }).join(" "); }
+// ★ (هـ5-د2) القواعد السبع: جزؤها البنيوي بعد رأس html، ورأسها كما في الورقة؛ ما تطبّقه = عناصر الجزء إن طابق الرأسُ <html>
+var EL7 = { c10: ["code-point.css", '#content :is([style*="text-align:left"], [style*="text-align: left"]):dir(rtl)'],
+  dh4: ["docs-point.css", '.stldocs-root h4:is([dir="rtl"], [dir="auto"]:dir(rtl)) [data-cds="Icon"]'],
+  ialeft: ["intercom-point.css", ".intercom-interblocks-align-left:dir(ltr)"], iaright: ["intercom-point.css", ".intercom-interblocks-align-right:dir(ltr)"],
+  icoll: ["intercom-point.css", ".intercom-interblocks-collapsible-section details > div:not(:first-child):dir(ltr)"],
+  ili: ["intercom-point.css", "article li:dir(ltr)"], ilist: ["intercom-point.css", "article :is(ol, ul):dir(ltr)"] };
+function norm(s) { return String(s).replace(/["'\s]/g, ""); }
+function el7(structOnly) {
+  var heads = {};
+  Array.prototype.forEach.call(document.styleSheets, function (sh) {
+    var name = (sh.href || "").split("/").pop(); if (!/-point\.css$/.test(name)) return;
+    (function walk(list) { Array.prototype.forEach.call(list || [], function (r) {
+      if (r.selectorText) splitTop(r.selectorText).forEach(function (sel) { var m = HEAD.exec(sel); if (!m) return;
+        var rest = norm(sel.slice(m[0].length)); Object.keys(EL7).forEach(function (k) { if (EL7[k][0] === name && norm(EL7[k][1]) === rest) heads[k] = m[0]; }); });
+      if (r.cssRules) walk(r.cssRules); }); })(sh.cssRules);
+  });
+  return Object.keys(EL7).sort().map(function (k) {
+    var n = document.querySelectorAll("#el7 " + EL7[k][1]).length;
+    if (structOnly) return k + ":" + n;
+    return k + ":" + (heads[k] === undefined ? "missing" : (H.matches(heads[k]) ? n : 0) + (heads[k].indexOf("data-cml-flip") < 0 ? "!" : ""));
+  }).join(" ");
+}
+var EL7_ON = "c10:1 dh4:1 ialeft:1 iaright:1 icoll:1 ili:1 ilist:1", EL7_OFF = "c10:0 dh4:0 ialeft:0 iaright:0 icoll:0 ili:0 ilist:0";
+function footDir() { return getComputedStyle(document.getElementById("foot")).direction; }
+(async function () {
+  await wait(300);
+  var f = document.createElement("footer"); f.id = "foot"; f.textContent = "Footer"; document.body.appendChild(f);   // body > footer (legal-point.css)
+  document.body.appendChild(document.createElement("next-route-announcer"));
+  await wait(900);
+  var g = gated();
+  check("الأوراق السبع محمّلة وفيها قواعد معلَّقةٌ على الاتجاه", "7|true", Object.keys(g.per).length + "|" + (g.all > 40));
+  // ===== ١) الموقع RTL بنفسه، والإضافة عاملة بلا قلب =====
+  check("★ (هـ3، R29N §٤) الإضافة عاملة و«عكس الاتجاه» مطفأ في صفحةٍ جعلها الموقع RTL: data-cml=on وdir للموقع، ولا سمة قلب", "on|rtl|false",
+        H.getAttribute("data-cml") + "|" + H.getAttribute("dir") + "|" + H.hasAttribute("data-cml-flip"));
+  check("★ (هـ3، R29N §٤) ولا تنطبق قاعدةٌ معلَّقةٌ على الاتجاه في أيٍّ من الأوراق السبع (عدد المطابِق لكل ورقة)",
+        "academy:0 app:0 code:0 com:0 docs:0 intercom:0 legal:0", matched(g));
+  check("★ (هـ3، R29N §٤) وما ترسمه كما هو: تذييلٌ تحت body (قاعدة legal-point.css) باتجاه الصفحة", "rtl", footDir());
+  check("(هـ5-د2) عناصر #el7 تطابق الجزء البنيوي للقواعد السبع المعلَّقة على اتجاه العنصر", EL7_ON, el7(true));
+  check("★ (هـ5-د2، R29N §٤) ولا تنطبق القواعد السبع في صفحةٍ جعلها الموقع RTL بلا قلب، ورأس كلٍّ منها فيه سمة القلب", EL7_OFF, el7(false));
+  // ===== ٢) تشغيل القلب =====
+  MOCK.localStore.cml_rtl = true; MOCK.fireChanged({ cml_rtl: { newValue: true } }, "local");
+  await wait(500);
+  var g2 = gated(), on = 0; Object.keys(g2.per).forEach(function (k) { if (g2.per[k][1] > 0) on++; });
+  check("★ (هـ3، R29N §٤) تشغيل القلب: سمة القلب تُكتب، وتنطبق قواعد الاتجاه في الأوراق السبع، والتذييل LTR كالصفحة المقلوبة", "true|rtl|7|ltr",
+        H.hasAttribute("data-cml-flip") + "|" + H.getAttribute("dir") + "|" + on + "|" + footDir());
+  check("★ (هـ5-د2) ومع القلب تنطبق القواعد السبع على عناصرها", EL7_ON, el7(false));
+  H.removeAttribute("data-cml-flip");
+  await wait(300);
+  check("★ (هـ3) ومحوُ الموقع سمةَ القلب يُعاد", "true", H.hasAttribute("data-cml-flip"));
+  // ===== ٣) إطفاء القلب =====
+  MOCK.localStore.cml_rtl = false; MOCK.fireChanged({ cml_rtl: { newValue: false } }, "local");
+  await wait(500);
+  check("★ (هـ3، R29N §٤) إطفاء القلب: تُرفع السمة، وdir=rtl للموقع باقٍ كما كتبه، ولا تنطبق قاعدة، والتذييل RTL", "false|rtl|academy:0 app:0 code:0 com:0 docs:0 intercom:0 legal:0|rtl",
+        H.hasAttribute("data-cml-flip") + "|" + H.getAttribute("dir") + "|" + matched(gated()) + "|" + footDir());
+  check("★ (هـ5-د2) وبعد إطفاء القلب لا تنطبق القواعد السبع", EL7_OFF, el7(false));
+  var ch = {}; ch["cml_site.privacy"] = { newValue: false }; MOCK.localStore["cml_site.privacy"] = false;
+  MOCK.localStore.cml_rtl = true; MOCK.fireChanged({ cml_rtl: { newValue: true } }, "local");
+  await wait(400);
+  MOCK.fireChanged(ch, "local");
+  await wait(500);
+  check("والإضافة مطفأةٌ للموقع بعد قلب: لا data-cml ولا سمة قلب، وdir للموقع", "null|false|rtl",
+        H.getAttribute("data-cml") + "|" + H.hasAttribute("data-cml-flip") + "|" + H.getAttribute("dir"));
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+  document.title = "flipgate " + pass + "/" + total;
+  var h = document.createElement("p");
+  h.className = pass === total ? "ok" : "bad";
+  h.textContent = "FLIPGATE: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(h);
+})();
+</script>

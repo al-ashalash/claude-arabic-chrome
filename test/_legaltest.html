@@ -327,6 +327,26 @@ function heldAttr() { return H.getAttribute("data-cml-held") || "-"; }
         "/legal/aup|on|held|none|none|Zq sample heading of the policy|Settings|سياسةٌ تجريبية|none/21/22",
         bodyReqs[bodyReqs.length - 1] + "|" + H.getAttribute("data-cml") + "|" + (H.getAttribute("data-cml-body") || "-") + "|" + heldAttr() + "|" + notice() + "|" +
         txt("b1") + "|" + txt("b5") + "|" + txt("h1") + "|" + (hlA.guard ? hlA.guard.why + "/" + hlA.guard.uncovered + "/" + hlA.guard.blocks : "-"));
+  // ★ (هـ5-ط2، ٢٩ جمادى الآخرة ١٤٤٨هـ) سياسة الاستخدام الحيّة اليوم بلا منتقي لغة: حذفه الموقع منها (لا نسخة لها بلغةٍ أخرى في بيانات الصفحة)، فلا يطابق
+  // siteLangSel فيها. وغيابُه لا يُخمد الإضافة (judgeSiteLang): الرأس عربي والمتن محجوزٌ «none» كما كان (القرار 84). وإن عاد المنتقي بلغةٍ أخرى وجده
+  // الحارس من جديد فخمدت الإضافة، ثم تعود بـEnglish — فلا يصحّ «إصلاحٌ» يحجز الصفحة بغياب المنتقي ولا يُرخي الحارس حين يعود
+  var pick = $("langOpts"), pickPar = pick.parentNode, pickNext = pick.nextSibling;
+  pickPar.removeChild(pick);
+  await wait(500);
+  var hN = hello() || {};
+  check("★ (هـ5-ط2) بنية سياسة الاستخدام الحيّة بلا منتقي لغة: الإضافة عاملة (الرأس عربي والمتن محجوزٌ «none») ولا سبب خمول",
+        "rtl|ar|on|held|none|سياسةٌ تجريبية|null/null/true",
+        attrs() + "|" + heldAttr() + "|" + txt("h1") + "|" + hN.siteLang + "/" + hN.siteLangBy + "/" + hN.enabled);
+  pick.querySelector("span").firstChild.nodeValue = "Zq Other";   // خارج المستند بعد حذفه: لا يجده $()
+  pickPar.insertBefore(pick, pickNext);
+  await wait(500);
+  var hO = hello() || {}, pOther = attrs() + "|" + txt("h1") + "|" + hO.siteLangBy + "/" + hO.enabled;
+  $("langVal").firstChild.nodeValue = "English";
+  await wait(600);
+  var hE = hello() || {};
+  check("★ (هـ5-ط2) والمنتقي إن عاد إليها بلغةٍ أخرى يجده الحارس فتخمد الإضافة، وبـEnglish تعود محجوزةَ المتن «none»",
+        "-|en|-|-|Zq Policy|sel/false > rtl|ar|on|held|none|سياسةٌ تجريبية|null/true",
+        pOther + " > " + attrs() + "|" + heldAttr() + "|" + txt("h1") + "|" + hE.siteLangBy + "/" + hE.enabled);
   // ★ (ر6-د) ووثيقةٌ لها قطعة تغيّر متنها بعدها (لا تغطّي القطعة إلا عنوانه): محجوبةٌ بسببها «drift»، ولا تنبيه ولا عربية في متنها
   await goDoc("/legal/non-user-privacy-policy");
   var hlD = (hello() || {}).bodies || {};

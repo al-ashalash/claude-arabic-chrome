@@ -414,10 +414,13 @@ function bodyArabic() { return AR.test($("art").textContent + $("toc").textConte
   check("★ (ر13؛ ر12-ب) المقالة المعرَّبة كلُّ نصّها مقرَّر: سمةُ حاويتها rtl ولو كان أولها فقرةٌ إنجليزية طويلة مُبقاة، والفقرة المُبقاة LTR بنصّها",
         "rtl/rtl/ltr/" + LEAD_EN.slice(0, 40), $("art").getAttribute("dir") + "/" + cs("art").direction + "/" + cs("lead").direction + "/" + txt("lead").slice(0, 40));
   // ★ (ر13؛ ر12-ب) وبنود القائمة: البند مالكُ كتلته في الأكاديمية (نصُّه فيه بلا فقرة): المترجَم RTL، والمُبقى الآمن (اسم منتجٍ يُرسم بترتيبه في سطرٍ من
-  // اليمين) RTL ونصُّه كما هو، والمُبقى جملةً تنتهي بنقطة يبقى لحكم نصّه LTR جزيرةً تُقرأ بترتيبها؛ والقائمة نفسها باتجاه المقالة
-  check("★ (ر13؛ ر12-ب) بنود القائمة في المتن المعرَّب: المترجَم RTL، والمُبقى الآمن («Claude Code») RTL ونصُّه كما هو، والمُبقى جملةً تنتهي بنقطة LTR بنصّه، والقائمة RTL",
-        "rtl/rtl/ltr/rtl|خطوةٌ مرقّمة تجريبية مترجَمة.|" + KEEP_SAFE + "|" + KEEP_STEP,
-        ["kl1", "kl2", "kl3", "kl"].map(function (i) { return cs(i).direction; }).join("/") + "|" + txt("kl1") + "|" + txt("kl2") + "|" + txt("kl3"));
+  // اليمين) RTL ونصُّه كما هو؛ والقائمة نفسها باتجاه المقالة. ★ (هـ5-م، ٣ رجب ١٤٤٨هـ — إصلاح ب في المتون) والمُبقى جملةً تنتهي بنقطة كان يبقى LTR فتنتقل
+  // علامته وحده إلى اليسار: صار في جهة قائمته (RTL، علامته يمينًا كإخوته) ويُقرأ بترتيبه من اليسار (data-cml-ord: plaintext وعلامةٌ مولَّدة)، ونصُّه كما هو
+  function ordKl3() { var t = $("kl3").firstChild, a = document.createRange(), b = document.createRange(); a.setStart(t, 0); a.setEnd(t, 2); b.setStart(t, t.nodeValue.length - 9); b.setEnd(t, t.nodeValue.length - 1);
+    return a.getBoundingClientRect().left < b.getBoundingClientRect().left ? "ltr" : "rtl"; }
+  check("★ (ر13؛ ر12-ب؛ هـ5-م) بنود القائمة في المتن المعرَّب: المترجَم RTL، والمُبقى الآمن («Claude Code») RTL ونصُّه كما هو، والمُبقى جملةً تنتهي بنقطة في جهة قائمته RTL ويُقرأ من اليسار بنصّه، والقائمة RTL",
+        "rtl/rtl/rtl/rtl|ltr|ltr|خطوةٌ مرقّمة تجريبية مترجَمة.|" + KEEP_SAFE + "|" + KEEP_STEP,
+        ["kl1", "kl2", "kl3", "kl"].map(function (i) { return cs(i).direction; }).join("/") + "|" + $("kl3").getAttribute("data-cml-ord") + "|" + ordKl3() + "|" + txt("kl1") + "|" + txt("kl2") + "|" + txt("kl3"));
   check("★ (ر13) وسهم الرابط في المتن المعرَّب ينقلب كسائر الصفحة (academy-point.css ٤)، ومرساة العنوان لا تُمسّ", "-1 1/none",
         cs("moreI").scale + "/" + cs("hd1a").scale);
   // ★ (ر13-ج، ٦ جمادى الأولى ١٤٤٨هـ — E-lang) وملخّص الأداة لقارئ الشاشة (‎p.sr-only[data-widget-summary][lang=en]‎) كُتب بالعربية من القطعة فسمتُه lang لغةُ
@@ -483,10 +486,14 @@ function bodyArabic() { return AR.test($("art").textContent + $("toc").textConte
         "tr|-|1/33|عنوانٌ أولُ تجريبي|فقرةٌ تجريبية فيها الشيفرة zq_inline.|Zq more link|ltr",
         body() + "|" + guard().split("/").slice(1).join("/") + "|" + own("hd1") + "|" + txt("art5") + "|" + own("moreA") + "|" + cs("more").direction);
   // ★ (ر13، الفحص الحيّ) وفي المقالة نصٌّ لم يُقرَّر (الكتلة الناقصة) فلا تأخذ حاويتها اتجاه اللغة من dirSel: تُحسم بأول 600 حرفٍ من نصّها وأولُها
-  // الفقرة الإنجليزية المُبقاة، فلا تكون سمتُها rtl — ومع ذلك فالمقالة المعرَّبة RTL بقاعدة academy-point.css («tr»). وسهمُ الكتلة الناقصة لا
-  // ينقلب داخل نصّها اللاتيني (‎:dir(ltr)‎ في academy-point.css ٤)، وسهمُ المعرَّبة في الصفحة الأخرى انقلب أعلاه
-  check("★ (ر13) صفحةٌ معرَّبة فيها كتلةٌ لم تُقرَّر: سمةُ حاوية المقالة ليست rtl (أول 600 حرفٍ لاتينيةٌ أكثرُها) والمقالة RTL بقاعدة «tr»، وسهمُ الكتلة الإنجليزية لا ينقلب",
-        "true/rtl/ltr/none", ($("art").getAttribute("dir") !== "rtl") + "/" + cs("art").direction + "/" + cs("lead").direction + "/" + cs("moreI").scale);
+  // الفقرة الإنجليزية المُبقاة. ★ (هـ7، القراران 268 و269) وحاويةٌ فيها عربية في صفحةٍ مختلطة تأخذ اتجاه الصفحة صراحةً (engine.js sitesFixB، قاعدةٌ
+  // واحدة للمواقع: المكان مكان المقالة)، وكانت سمتُها ليست rtl؛ والمقالة RTL بقاعدة academy-point.css («tr») وحدها كذلك، فتُقرأ والسمةُ مرفوعة
+  // ثم تُعاد في المهمة نفسها. وسهمُ الكتلة الناقصة لا ينقلب داخل نصّها اللاتيني (‎:dir(ltr)‎ في academy-point.css ٤)، وسهمُ المعرَّبة في الصفحة
+  // الأخرى انقلب أعلاه
+  var artDir = $("art").getAttribute("dir"), artCs = cs("art").direction;
+  $("art").removeAttribute("dir"); var artTr = cs("art").direction; if (artDir !== null) $("art").setAttribute("dir", artDir);
+  check("★ (ر13؛ هـ7) صفحةٌ معرَّبة فيها كتلةٌ لم تُقرَّر: سمةُ حاوية المقالة rtl (المكان مكان المقالة)، والمقالة RTL بقاعدة «tr» وحدها كذلك، وسهمُ الكتلة الإنجليزية لا ينقلب",
+        "rtl/rtl/rtl/ltr/none", artDir + "/" + artCs + "/" + artTr + "/" + cs("lead").direction + "/" + cs("moreI").scale);
   // ★ (ر13، القرار 84) قطعةٌ تغيّر متنها بعدها (لا تغطّي إلا عنوانًا واحدًا): محجوبةٌ «drift» — لا عربية في المتن ولا من قاموس الواجهة، والجزيرة LTR،
   // ونصُّ الفيديو الظاهر بعد الحكم يتبعه إنجليزيًّا
   await goPage(P_DRIFT);

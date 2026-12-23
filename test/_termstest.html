@@ -44,6 +44,7 @@ window.__store = MOCK.localStore;
 window.chrome = MOCK.chrome;
 </script>
 <script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-pageui.js"></script>
   <script src="../extension/cml-shared.js"></script>
   <script src="../extension/dictionary.js"></script>
 <script src="../extension/options.js"></script>
@@ -66,6 +67,35 @@ function mine() { return Object.keys((window.__store.cml_overrides || {}).ar || 
 var LONG_EN = "Zzq " + "long ".repeat(240), LONG_EN2 = "Zzq imported " + "longer ".repeat(212), LONG_AR = "ت".repeat(2000);
 LONG_EN = LONG_EN.trim(); LONG_EN2 = LONG_EN2.trim();
 var LONG_TPL = "Zzq {count} imported template " + "words ".repeat(170).trim(), LONG_TPL_AR = "قالبٌ مستورَد {count} " + "ك".repeat(900);
+// ★ (هـ5-ن) سقف النتائج يقصّ بعد الترتيب لا قبله: كان البحث يأخذ أول 60 مطابقةً بترتيب مفاتيح القاموس
+// ثم يرتّبها، فغاب «Rename» خلف أطول منه حين أدرج الدمجُ قبله مفاتيحَ فيها الكلمة. المسبار هنا اصطناعي
+// (مفاتيح «Zzcap…» تُضاف إلى القاموس المحمَّل في الصفحة وحدها ثم تُحذف): 70 مفتاحًا أطول ثم المطابقُ
+// التامّ آخرَها في ترتيب القاموس — فلا يتوقف على أعداد القاموس الحقيقي
+var CAP = 60, CAP_Q = "Zzcap probe", CAP_KEYS = [];
+for (var ci = 0; ci < 70; ci++) CAP_KEYS.push(CAP_Q + " extra " + (ci < 10 ? "0" : "") + ci);
+CAP_KEYS.push(CAP_Q);
+// عدد المطابقات كما يعدّها البحث (المفتاح أو الترجمة تحوي البحث بلا حالة الأحرف، وما في «تصحيحاتك» خارجه)
+function matchCount(q) {
+  q = q.toLowerCase();
+  var ov = (window.__store.cml_overrides || {}).ar || {};
+  return Object.keys(BASE).filter(function (k) {
+    return ov[k] === undefined && (k.toLowerCase().indexOf(q) >= 0 || String(BASE[k]).toLowerCase().indexOf(q) >= 0);
+  }).length;
+}
+// أسطر القاموس (وسمها «القاموس») بنصّها الإنجليزي وحده بلا الوسوم، وأولها
+function dictRows() {
+  return rows().filter(function (x) { var t = x.querySelector(".tag"); return t && t.textContent === "القاموس"; })
+    .map(function (x) { return x.querySelector(".src").firstChild.nodeValue; });
+}
+function firstDictRow() { return dictRows()[0] || "(لا سطر من القاموس)"; }
+// العدد في سطر «وهناك أيضًا N … لم تُعرض» (0 إن غاب السطر)
+function notShown() {
+  var m = [].slice.call(LIST.querySelectorAll(".more")).map(function (x) { return x.textContent; })
+    .find(function (t) { return t.indexOf("لم تُعرض") >= 0; });
+  if (!m) return 0;
+  var mm = /أيضًا ([\d,]+) /.exec(m);
+  return mm ? +mm[1].replace(/,/g, "") : "(" + m + ")";
+}
 
 setTimeout(function () {
   Promise.resolve()
@@ -83,10 +113,24 @@ setTimeout(function () {
     .then(function () {
       check("★ البحث بالعربية يجد مفردات القاموس", "true", String(rows().length > 0));
       check("سطر القاموس يحمل وسم «القاموس»", "true", String(LIST.innerText.indexOf("القاموس") >= 0));
+      CAP_KEYS.forEach(function (k, i) { BASE[k] = "مسبار السقف " + i; });
+      return search(CAP_Q); // ★ (هـ5-ن) مطابقاتٌ فوق السقف والمطابق التامّ آخرها في ترتيب القاموس
+    })
+    .then(function () {
+      var n = matchCount(CAP_Q);
+      check("★ (هـ5-ن) فوق سقف النتائج: المطابق التامّ أول سطرٍ من القاموس وإن تأخّر في ترتيبه، و«لم تُعرض» = المطابقات − 60",
+            "true/" + CAP_Q + "/" + (n - CAP), String(n > CAP) + "/" + firstDictRow() + "/" + notShown());
+      CAP_KEYS.forEach(function (k) { delete BASE[k]; });
       return search("Rename"); // ★ بحث بالإنجليزية
     })
     .then(function () {
       check("★ البحث بالإنجليزية يجد مفردات القاموس", "true", String(rows().length > 1));
+      // ★ (هـ5-ن) الحالة التي بلّغت عنها ت20-16-ب2 في القاموس الحقيقي: «Rename» معروضةٌ ومطابقٌ تامّ أولُ الأسطر مهما بلغت المطابقات
+      var nr = matchCount("Rename");
+      check("★ (هـ5-ن) «Rename» في القاموس الحقيقي: مطابقٌ تامّ أول سطرٍ من القاموس وسطرُها معروض، و«لم تُعرض» = ما فوق السقف من مطابقاتها",
+            // المطابق التامّ بلا حالة الأحرف (البند (أ) من الترتيب): «rename» و«Rename» سواء، فأولهما بالترتيب الأبجدي
+            "rename/true/" + Math.max(0, nr - CAP),
+            firstDictRow().toLowerCase() + "/" + String(dictRows().indexOf("Rename") >= 0) + "/" + notShown());
       var row = rowFor("Rename");
       row.querySelector("input").value = "إعادة تسمية (اختبار)";
       row.querySelector(".acts button").click();          // حفظ
@@ -184,7 +228,9 @@ setTimeout(function () {
             String(((window.__store.cml_overrides || {}).ar || {})["Zzq short source"] === LONG_AR) + "/" +
             String(document.getElementById("termsStatus").textContent.indexOf("يبقى على هذا الجهاز وحده") >= 0));
       // ★ (ر29-ي) والاستيراد لا يُهمِل سطرًا لطوله: ردُّ «أمر الترجمة» بنصٍّ طويلٍ وقالبٍ طويل يُستورد كلُّه، ويُقال ما يبقى على هذا الجهاز
-      window.confirm = function () { return true; };
+      // ★ (م5-2) تأكيد الاستيراد لوحةٌ داخل الصفحة لا confirm(): يُضغط فعلها (‎.cfm-yes‎) كما كان الحوار يُجاب بنعم
+      new MutationObserver(function () { var y = document.querySelector(".cfm .cfm-yes"); if (y) y.click(); })
+        .observe(document.body, { childList: true, subtree: true });
       var file = new File([JSON.stringify({ domain: "app", terms: [{ en: LONG_EN2, ar: LONG_AR }, { en: LONG_TPL, ar: LONG_TPL_AR }, { en: "Zzq imported short", ar: "مستورَدٌ قصير" },
         { en: "Zzq imported short key", ar: LONG_AR }] })],
         "reply.json", { type: "application/json" });

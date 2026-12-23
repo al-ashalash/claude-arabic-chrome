@@ -19,6 +19,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ROOT, EXT, DICTS, GLOSSARY, LANGUAGES_JSON } from "./paths.mjs";
+import { TIME_SHAPE } from "./pattern-shapes.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // ★ حدٌّ أدنى لعدد الفحوص المعدودة: فحصٌ يسقط من الحزام صامتًا يُخفقه. وهو عددها بلا فحص أداة التطوير (يُترك في بنيةٍ بلا تلك الأداة
@@ -82,6 +83,25 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 // ★ (ت14-هـ0ب، ٢٦ جمادى الأولى ١٤٤٨هـ — القرار 142) +8: طريق الدمج — gen-patterns بالفقرات و‎{x, number}‎ والتاريخ (‎"m"‎ و‎{x, date}‎ بـ‎%M‎) و‎"override"‎
 // ورفض ICU الجمع، وmerge-batches بالفقرات ومفتاح ICU وفقرات القالب، والمدخل اليدوي الآمن manual-patterns.mjs بحرّاسه، والأعداد بفاصلة الآلاف في
 // partial-english، وأداة تغطية الكتالوج بأسطر النصّ — فالعدد 130 (130/130)
+// ★ (هـ1-أ، ١٠ جمادى الآخرة ١٤٤٨هـ) +1: merge-icu بلا وسائط أو بمجلدٍ بلا parts/ أو مع --help يطبع طريقة الاستعمال ويخرج 2 (reports/R31.md §٢) — فالعدد 131 (131/131)
+// ★ (هـ1-ج، ١٦ جمادى الآخرة ١٤٤٨هـ) +1: حارس المستودع (.claude/hooks/guard.selftest.mjs) — فالعدد 132 في مستودع التطوير (132/132)، ويُترك في بنية النشر
+// ★ (ت11-د6، ١٩ جمادى الآخرة ١٤٤٨هـ، القرار 174) +1: merge-blocks — إحالةٌ إلى قاموس الواجهة (ui: true في دفعة override) تُسقط علامة إبقاء البصمة فيعرّبها
+// قاموس الواجهة، وإحالةٌ بلا مدخلٍ في قاموس الواجهة تُرفض وتبقى علامتها — فالعدد 133 (133/133)
+// ★ (ت20-11-ج، ٢٣ جمادى الآخرة ١٤٤٨هـ) +6: الجدول tagged — حارس البناء (المختلّ والسليم)، وmerge-tagged (القبول والرفض بأسبابه، والانسكاب مع
+// ‎--catalog‎ والكتابة)، وcross-check-patterns، وtoolRes بـ patMaps — فالعدد 140 (140/140)
+// ★ (ت20-11-د، ٢٣ جمادى الآخرة ١٤٤٨هـ، قرار المنسّق (م)) +1: مرشِّح الجدول tagged يُختار في البناء (taggedTriggers) — فالعدد 141 (141/141)
+// ★ (هـ1-ب، ٢٤ جمادى الآخرة ١٤٤٨هـ) +1: فحص مصطلح chat في lint-dict يقبل «دردشة» الرسمية وصيغها (القرارات 188–190) ويحذّر مما سواها — فالعدد 142 (142/142)
+// ★ (هـ2-أ، ٢٥ جمادى الآخرة ١٤٤٨هـ) +5: merge-tagged — الضحية المحمية بمدخلها الثابت ليست انسكابًا والضحية بلا مدخلٍ انسكاب، وحارس الخانة العامة
+// (generic-slot) والخانة المُعلنة بإنجليزيّها، وقاعدة الأكثر لكل مفتاح في الجمع الذي لا يظهر عدده (المثنّى) والتعادل يُرفض — فالعدد 149 (149/149)
+// ★ (هـ2-أ، المراجع المستقل) +1: مرشّحان بإطارٍ واحد فوق ضحيةٍ بلا مدخل لا يحمي أحدهما الآخر (cascadeOf يوازن بمدخلات الضحية وحدها) — فالعدد 150 (150/150)
+// ★ (هـ4-ج، ٢٦ جمادى الآخرة ١٤٤٨هـ) +3: القيم بنطاق الصفحة ومدخل الموضع (pageBlocks) في merge-blocks والبناء، وعلامة الصفحات التي ليست في دفعةٍ من البيان (freshPages، R6) — فالعدد 169 (169/169)
+// ★ (هـ4-هـ، ٢٦ جمادى الآخرة ١٤٤٨هـ) +1: مرشِّح الجدول tagged على مقطعٍ ثابتٍ بين رمزين (taggedTrigger وmid وtagMidHit) — فالعدد 170 (170/170)
+// ★ (هـ5-هـ، ٢٦ جمادى الآخرة ١٤٤٨هـ) +3: حرّاس failures.yaml — ترتيب مفاتيح merge-batches (F-16)، ورفض rtl-audit الراية المجهولة (F-17)، ورايات العزل
+// في cdp-lib بصلاحية الجذر (F-18)؛ و+2: merge-tagged — الشقيقة بكل أحوال جمعها في فحص الانسكاب (أ)، وخانة الاسم بما تحمله (names، ب) — فالعدد 179 (179/179)
+// ★ (هـ5-و، ٢٧ جمادى الآخرة ١٤٤٨هـ) +1: نوع الخطة المغلق في gen-patterns (الحقل plan وpattern-shapes PLANS) — فالعدد 180 (180/180)
+// ★ (هـ5-ز، ٢٧ جمادى الآخرة ١٤٤٨هـ) +1: سطر المتصفح الأول في run-tests-cdp (المسار والمصدر والإصدار) بمتصفحٍ مزيّف — فالعدد 181 (181/181)
+// ★ (هـ5-ح، ٢٧ جمادى الآخرة ١٤٤٨هـ) +1: بصمة فحص الاتجاه بلا لاحقة التجزئة في أصناف مركز المساعدة (rtl-geom stableClass) — فالعدد 182 (182/182)
+// ★ (ت21-ب، ١٣ رجب ١٤٤٨هـ) +1: نصوصُ واجهةٍ تُعفى ببصمتها في completeness ‏(scope-exempt.json، ‏strings) — وهو 199 بعد 198 في هـ6-ب (199/199)
 const MIN = 80;
 // أداة تغطية الكتالوج من أدوات التطوير (لا تُنشر): بجوار web/ في مستودع التطوير
 const CATALOGUE_TOOL = path.join(ROOT, "..", "project", "tools", "app-refresh", "catalogue-coverage.mjs");
@@ -148,6 +168,13 @@ expect("lint: القوس المهروب ليس مجموعة (العدّ دقيق
 writeJson(ACAD, dictOf("academy", STR, [PAT_NEXT]));
 l = run([T("lint-dict.mjs"), "--domain=academy"]);
 expect("lint: %T الصحيح يمرّ ويُعدّ", l.code === 0 && /منها 1 بـ%T/.test(l.out), l.out);
+// ★ (هـ1-ب، ٢٤ جمادى الآخرة ١٤٤٨هـ) فحص المصطلح: «دردشة» الرسمية (القرارات 188–190) و«محادثة» تمرّان، وchat التي لم تُعرَّب بأيٍّ منهما تحذيرٌ يسمّيها ولا يُفشل
+writeJson(ACAD, dictOf("academy", Object.assign({}, STR, { "Zq chat": "دردشةٌ تجريبية", "Zq chats": "الدردشات التجريبية", "Zq old chat": "محادثةٌ تجريبية",
+  "Zq new chat": "جديدٌ تجريبي" }), [PAT_NEXT]));
+l = run([T("lint-dict.mjs"), "--domain=academy"]);
+expect("lint: فحص chat يقبل «دردشة» وصيغها و«محادثة»، ويحذّر مما سواهما باسمه ولا يُفشل",
+  l.code === 0 && (l.out.match(/chat بلا/g) || []).length === 1 && /Zq new chat/.test(l.out) && !/"Zq chats?"/.test(l.out), l.out);
+writeJson(ACAD, dictOf("academy", STR, [PAT_NEXT]));
 
 // (٣) completeness (طبقة النصوص بلا شبكة): «Zq next: Zq Lesson» يغطّيه نمط %T، و«Zq next: Zeddicus» باقٍ (المحرّك لا يعرّبه)
 harvest(["Zq next: Zq Lesson", "Zq next: Zeddicus"]);
@@ -157,6 +184,25 @@ let rep = null; try { rep = JSON.parse(fs.readFileSync(cj, "utf8")); } catch {}
 const inv = rep && rep.domains && rep.domains.academy && rep.domains.academy.text && (rep.domains.academy.text.inventories || [])[0];
 expect("completeness: %T يغطّي التقاطًا هو مفتاح ويترك ما ليس مفتاحًا باقيًا (نمطٌ 1، وباقٍ 1)",
   inv && inv.by && inv.by.pattern === 1 && inv.missing === 1, JSON.stringify(inv) + " " + c.out.slice(-300));
+// ★ (ت21-ب، السؤال 221) نصُّ واجهةٍ يُعفى ببصمته من scope-exempt.json ‏(strings): يُعدّ معفًى ويُطبع عدده فلا يُخفق ‎--strict‎، ونصٌّ خارج القائمة ومدخلٌ بلا سببٍ يُخفقان
+{
+  await import(pathToFileURL(path.join(inBox(EXT), "cml-shared.js")).href);
+  const exF = path.join(G, "academy", "scope-exempt.json"), ex0 = fs.readFileSync(exF), E1 = "Zq tongue one", E2 = "Zq tongue two", E3 = "Zq tongue three";
+  const uiMiss = (r3) => (((r3 && r3.failures) || []).filter((f) => f.kind === "ui-missing")[0] || {}).n || 0;
+  const exRun = (keys, rows) => {
+    harvest(keys);
+    writeJson(exF, Object.assign(JSON.parse(ex0.toString("utf8")), { strings: rows }));
+    const j = path.join(BOX, "c-exempt.json"), r = run([T("completeness.mjs"), "--domain=academy", "--offline", "--strict", "--json=" + j]);
+    const r3 = JSON.parse(fs.readFileSync(j, "utf8")), iv = r3.domains.academy.text.inventories[0];
+    return [uiMiss(r3), iv.exempt, iv.missing, (/معفًى ببصمته (\d+)/.exec(r.out) || [])[1] || "-", /بصمةً معفاةً بلا نصٍّ باقٍ/.test(r.out) ? "stale" : "ok"].join("/");
+  };
+  const row = (en, why) => ({ fp: globalThis.CMLShared.blockFp(en), why, date: "تجريبي" });
+  const got = [exRun(["Zq Lesson", E1, E2], [row(E1, "سببٌ تجريبي"), row(E2, "سببٌ تجريبي")]), exRun(["Zq Lesson", E1, E2, E3], [row(E1, "سببٌ تجريبي"), row(E2, "")]),
+    exRun(["Zq Lesson", E1], [row(E1, "سببٌ تجريبي"), row(E3, "سببٌ تجريبي")])].join(" ");
+  fs.writeFileSync(exF, ex0);
+  expect("completeness --strict (ت21-ب): نصُّ واجهةٍ في scope-exempt.json ببصمته وسببه يُعفى ويُطبع عدده، ونصٌّ خارجها ومدخلٌ بلا سببٍ يُخفقان، وبصمةٌ بلا نصٍّ باقٍ تُنبَّه",
+    got === "0/2/0/2/ok 2/1/2/1/ok 0/1/0/1/stale", got);
+}
 
 // (٤) gen-patterns: زوجٌ فيه "t" يولّد %T؛ وقالبٌ متغيّراته كلها %T محفوفٌ بمتغيّرين يُقبل؛ والمختلط لا؛ و%T1 خامٌ في عربية زوجٍ رمزُ قالبٍ يُرفض
 writeJson(ACAD, dictOf("academy", STR, []));
@@ -234,6 +280,157 @@ fs.rmSync(path.join(G, "claude-ALL-strings.txt"), { force: true });
 await import(pathToFileURL(path.join(inBox(EXT), "cml-shared.js")).href);
 const SH = globalThis.CMLShared;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// (٦ب) ★ (هـ5-ل، ٢ رجب ١٤٤٨هـ — إصلاح أ وإصلاح ج من دراسة رصف، project/study/RASF.md §٦.٣ و§٧.١) حكم ترتيب القراءة (resolveDir) على الجمل
+// المؤلَّفة (ليست نصّ موقعٍ ولا محادثة): 90 جملةً في أصناف §٦.٣ (64 للمنفّذ و26 للمراجع) و11 لضبط حدّ الخيار (د)، لكلٍّ الاتجاه الذي يقرؤها به قارئ
+// العربية. يُحسب كما يعمل المحرّك: النص بشيفرته السطرية محرفًا واحدًا (dirText)، وما يُرجع فيه null يحكمه dir="auto" بأول حرفٍ قويٍّ فيما يراه
+// المتصفح. والأخطاء المقبولة مثبّتةٌ بنصّها (ثمن القاعدة المعروض على المالك في السؤال 174)، فأي تغيّرٍ فيها يُسقط الفحص
+{
+  const AT = String.fromCharCode(64), CODE = SH.dirCode;
+  const DS = [
+  ["imp-name-first", "Claude Code يعمل في الطرفية مباشرة.", "rtl"],
+  ["imp-name-first", "Pro خطة مناسبة لمعظم المستخدمين.", "rtl"],
+  ["imp-name-first", "iPhone 17 Pro يدعم تطبيق Claude.", "rtl"],
+  ["imp-name-first", "Claude يجيب عن الأسئلة بالعربية.", "rtl"],
+  ["imp-name-first", "Opus 4.1 أقوى نماذج Anthropic.", "rtl"],
+  ["imp-name-first", "Max يمنحك حدود استخدام أعلى.", "rtl"],
+  ["imp-name-first", "Google Drive متصل بحسابك الآن.", "rtl"],
+  ["imp-name-first", "VS Code يدعم إضافة Claude Code.", "rtl"],
+  ["imp-name-first", "Team خطة للفرق الصغيرة.", "rtl"],
+  ["imp-name-first", "Artifacts تعرض المحتوى في نافذة جانبية.", "rtl"],
+  ["imp-name-first", "API الرسائل يعيد ردا منظما.", "rtl"],
+  ["imp-name-first", "Sonnet 4.5 متاح في جميع الخطط.", "rtl"],
+  ["imp-name-first", "GitHub مدمج مع مشاريعك.", "rtl"],
+  ["imp-command-first", "npm install يثبّت الحزم المطلوبة.", "rtl"],
+  ["imp-command-first", "git status يعرض حالة المستودع.", "rtl"],
+  ["imp-command-first", "claude --help يعرض قائمة الأوامر.", "rtl"],
+  ["imp-command-first", "ls يعرض ملفات المجلد الحالي.", "rtl"],
+  ["imp-address-first", "https://claude.ai هو عنوان التطبيق.", "rtl"],
+  ["imp-address-first", "/etc/hosts هو ملف أسماء المضيفين.", "rtl"],
+  ["imp-address-first", "" + "user" + AT + "example.com هو البريد المسجّل.", "rtl"],
+  ["imp-code-first", "`max_tokens` يحدد أقصى طول للرد.", "rtl"],
+  ["imp-code-first", "`/compact` يلخّص المحادثة الحالية.", "rtl"],
+  ["imp-code-first", "`claude --resume` يستأنف آخر محادثة.", "rtl"],
+  ["imp-code-first", "`temperature` تتحكم في عشوائية الإجابة.", "rtl"],
+  ["imp-code-first", "`CLAUDE.md` يحفظ تعليمات المشروع.", "rtl"],
+  ["imp-code-first", "`stop_sequences` توقف التوليد عند نص محدد.", "rtl"],
+  ["imp-number-first", "2026 كان عاماً حافلاً بالإصدارات.", "rtl"],
+  ["imp-number-first", "10-20 مستخدماً في كل فريق.", "rtl"],
+  ["imp-number-first", "15 January 2026 هو موعد الإطلاق.", "rtl"],
+  ["imp-number-first", "3 خطوات تكفي للبدء.", "rtl"],
+  ["imp-number-first", "100% من الاختبارات ناجحة.", "rtl"],
+  ["imp-number-first", "2.5 مليون مستخدم جربوا التطبيق.", "rtl"],
+  ["imp-marker-first", "- Claude يدعم اللغة العربية.", "rtl"],
+  ["imp-marker-first", "## Claude Code في الطرفية", "rtl"],
+  ["imp-marker-first", "1. Install the package with npm.", "ltr"],
+  ["imp-marker-first", "> Claude لا يحفظ المحادثات بين الجلسات.", "rtl"],
+  ["imp-marker-first", "* Projects تجمع المحادثات والملفات.", "rtl"],
+  ["imp-marker-first", "2. Pro يناسب الاستخدام اليومي.", "rtl"],
+  ["imp-arabic-first", "تثبيت Claude Code", "rtl"],
+  ["imp-arabic-first", "استخدم Claude Code مع VS Code و JetBrains", "rtl"],
+  ["imp-arabic-first", "افتح Settings ثم Connectors ثم Google Drive", "rtl"],
+  ["imp-arabic-first", "يدعم Claude ملفات PDF و DOCX و CSV", "rtl"],
+  ["imp-arabic-first", "اختر Opus 4.1 أو Sonnet 4.5 من Model Selector", "rtl"],
+  ["imp-short", "Max خطة", "rtl"],
+  ["imp-short", "API الرسائل", "rtl"],
+  ["imp-short", "v2.1 جديد", "rtl"],
+  ["imp-short", "Pro شهريا", "rtl"],
+  ["imp-short", "Haiku سريع", "rtl"],
+  ["imp-short", "Team مدفوعة", "rtl"],
+  ["imp-short", "Opus 4.1", "ltr"],
+  ["imp-short", "Claude Code", "ltr"],
+  ["imp-short", "Sonnet 4.5", "ltr"],
+  ["imp-english-with-arabic", "Click حفظ to save your changes.", "ltr"],
+  ["imp-english-with-arabic", "Welcome to تعريب كلود, the unofficial extension.", "ltr"],
+  ["imp-english-with-arabic", "Press إرسال to send the message.", "ltr"],
+  ["imp-english-with-arabic", "The button says نسخ in the menu.", "ltr"],
+  ["imp-english-with-arabic", "Select العربية from the language list.", "ltr"],
+  ["imp-english-with-arabic", "Type مرحبا in the search box.", "ltr"],
+  ["imp-english-name-first", "Claude Code is a command line tool.", "ltr"],
+  ["imp-english-name-first", "API keys are managed in the Console.", "ltr"],
+  ["imp-english-name-first", "GitHub Actions run the tests on every push.", "ltr"],
+  ["imp-hard-names-list", "Projects و Artifacts و Skills من مزايا Claude.", "rtl"],
+  ["imp-hard-names-list", "iOS و Android يدعمان التطبيق.", "rtl"],
+  ["imp-hard-names-list", "Settings ثم Privacy ثم Export data.", "rtl"],
+  ["rev-en-quotes-long-ar", "The phrase أهلا وسهلا بكم في موقعنا الجديد means welcome to our new site.", "ltr"],
+  ["rev-en-quotes-long-ar", "She typed مساء الخير يا جماعة كيف حالكم اليوم in the chat.", "ltr"],
+  ["rev-en-quotes-long-ar", "The sign said ممنوع الدخول إلا للموظفين in large letters.", "ltr"],
+  ["rev-en-quotes-long-ar", "He wrote شكرا جزيلا على المساعدة at the end of his note.", "ltr"],
+  ["rev-en-quotes-long-ar", "The greeting صباح الخير is used in the morning.", "ltr"],
+  ["rev-en-title-case-ar-word", "Introducing The New حفظ Button", "ltr"],
+  ["rev-en-title-case-ar-word", "Step 2: Configure The عربي Locale", "ltr"],
+  ["rev-en-title-case-ar-word", "Meet The New نسخ Feature", "ltr"],
+  ["rev-en-opens-with-ar-word", "مرحبا is how you say hello.", "ltr"],
+  ["rev-en-opens-with-ar-word", "شكرا means thank you, and it is used every day.", "ltr"],
+  ["rev-en-opens-with-ar-word", "سلام is a common greeting in many places.", "ltr"],
+  ["rev-ar-name-first", "GitHub Actions تشغّل الاختبارات عند كل دفع.", "rtl"],
+  ["rev-ar-name-first", "Claude Opus يحلل المستندات الطويلة.", "rtl"],
+  ["rev-ar-name-first", "Slack متصل بمساحة العمل.", "rtl"],
+  ["rev-ar-code-first", "`claude mcp add` يضيف خادما جديدا.", "rtl"],
+  ["rev-ar-code-first", "`npm test` يشغّل الاختبارات.", "rtl"],
+  ["rev-ar-code-first", "`git log` يعرض سجل التغييرات.", "rtl"],
+  ["rev-ar-first-many-latin", "انقر Settings ثم Developer ثم Edit Config", "rtl"],
+  ["rev-ar-first-many-latin", "اختر Claude Opus 4.1 من Model Selector", "rtl"],
+  ["rev-short", "Max شهري", "rtl"],
+  ["rev-short", "API مفتاح", "rtl"],
+  ["rev-number-first", "4.5 نسخة جديدة من Sonnet", "rtl"],
+  ["rev-number-first", "24 ساعة لإعادة الضبط", "rtl"],
+  ["rev-ar-lower-cmd-first", "pip install anthropic لتثبيت المكتبة", "rtl"],
+  ["rev-ar-lower-cmd-first", "node index.js يشغل الخادم", "rtl"],
+  ["rev-ar-lower-cmd-first", "docker compose up يشغل الحاويات", "rtl"],
+  ];
+  const DX = [
+  ["x-ar-verb-command", "شغّل npm run build", "rtl"],
+  ["x-ar-verb-command", "نفّذ npm install --save", "rtl"],
+  ["x-ar-verb-command", "ثبّت الحزم: npm install express cors dotenv", "rtl"],
+  ["x-ar-verb-command", "اكتب git commit -m ثم الرسالة", "rtl"],
+  ["x-ar-verb-command", "استعمل pip install requests للتثبيت", "rtl"],
+  ["x-ar-verb-command", "جرّب docker compose up -d", "rtl"],
+  ["x-ar-many-lower", "الأمر npm run dev يشغّل خادم التطوير محليا", "rtl"],
+  ["x-en-opens-ar", "أهلا وسهلا is a warm way to say welcome.", "ltr"],
+  ["x-en-opens-ar", "حفظ is the word for save in the menu.", "ltr"],
+  ["x-en-opens-ar", "نعم means yes and it is short.", "ltr"],
+  ["x-en-opens-ar", "كلود is how the name is written in the title.", "ltr"],
+  ];
+  const isR = (c) => { const k = c.charCodeAt(0); return (k >= 0x600 && k <= 0x8ff) || (k >= 0xfb50 && k <= 0xfdff) || (k >= 0xfe70 && k <= 0xfeff); };
+  const autoDir = (s) => { for (const c of s) { if (c === "\u200e") return "ltr"; if (c === "\u200f") return "rtl"; if (isR(c)) return "rtl"; if (/[A-Za-z]/.test(c)) return "ltr"; } return "ltr"; };
+  const eff = (t, opt) => SH.resolveDir(t.replace(/`[^`]*`/g, CODE), opt) || autoDir(t.replace(/`([^`]*)`/g, "$1"));
+  const miss = (L, opt) => L.filter(([, t, e]) => eff(t, opt) !== e).map(([, t]) => t);
+  const CHAT_MISS = ["Settings ثم Privacy ثم Export data.", "She typed مساء الخير يا جماعة كيف حالكم اليوم in the chat.", "Introducing The New حفظ Button",
+    "Step 2: Configure The عربي Locale", "Meet The New نسخ Feature", "pip install anthropic لتثبيت المكتبة", "docker compose up يشغل الحاويات"];
+  const UI_MISS = CHAT_MISS.slice(0, 5).concat(["مرحبا is how you say hello.", "شكرا means thank you, and it is used every day.", "سلام is a common greeting in many places."], CHAT_MISS.slice(5));
+  const mc = miss(DS, null), mu = miss(DS, { ui: true });
+  expect("resolveDir (هـ5-ل): 90 جملةً مؤلَّفة في المحادثة — 83 صوابًا، والسبع الباقية ثمنُ القاعدة المثبَّت (الأساس 53)", DS.length === 90 && same(mc, CHAT_MISS), JSON.stringify(mc));
+  expect("resolveDir (هـ5-ل): الجمل نفسها بـ{ui:true} — 80 صوابًا (قاعدة رصف بلا حدّ الخيار د؛ الأساس 72)", same(mu, UI_MISS), JSON.stringify(mu));
+  const mx = miss(DX, null);
+  expect("resolveDir (هـ5-ل): حدّ الخيار (د) في المحادثة (4 كلماتٍ صغيرة الحروف وثلاثة أضعاف العربية) — أوامرُ بعد فعلٍ عربي تبقى من اليمين، والإنجليزية التي أولها كلمةٌ عربية من اليسار (11/11)",
+    mx.length === 0 && miss(DX, { ui: true }).length === 4, JSON.stringify(mx));
+  const L = String.fromCharCode(0x200e), R = String.fromCharCode(0x200f), RLI = String.fromCharCode(0x2067), PDI = String.fromCharCode(0x2069);
+  const got = [SH.resolveDir("Claude Code يعمل في الطرفية."), SH.resolveDir("Claude Code is a tool."), SH.resolveDir("تثبيت Claude Code"), SH.resolveDir("تثبيت Claude Code", { ui: true }),
+    SH.resolveDir("2026 - 10"), SH.resolveDir("https://claude.ai"), SH.resolveDir(RLI + "Claude Code" + PDI + " 3"), SH.resolveDir(CODE + " يحدد أقصى طول للرد."),
+    SH.resolveDir(L + "/compact يلخّص المحادثة", { ui: true }), SH.readingOrder(L + "مرحبا بكم"), SH.readingOrder(R + "Claude Code is a tool."),
+    SH.resolveDir("{count, plural, one {# ملف} other {# ملفات}}", { ui: true })];
+  expect("resolveDir (هـ5-ل): الكتابة — null ما وافق dir=auto، وrtl صريحٌ لما يخالفه، وrtl صريحٌ بـ{ui:true} لما أوله عربي، وnull بلا قويٍّ خارج المقاطع التقنية، وحكم مقاطع RLI باقٍ، والشيفرة محايدة، وعلامتنا قبل «/» لا تحكم وعلامة الكاتب تحكم، وICU لا تُعدّ مفاتيحه",
+    same(got, ["rtl", null, null, "rtl", null, null, "rtl", "rtl", "rtl", "ltr", "rtl", "rtl"]), JSON.stringify(got));
+  // الفاصلة العربية والأرقام الهندية محايدة لا تُعدّ من اليسار: قطع الواجهة «، أو» و«، اختر» من اليمين، وفواصلُ مفردة بين الكلمات لا تُعدّ كلماتٍ إنجليزية
+  const cm = String.fromCharCode(0x060c), d12 = String.fromCharCode(0x0661, 0x0662);
+  const gc = [SH.resolveDir(cm + " أو", { ui: true }), SH.resolveDir(cm, { ui: true }), SH.readingOrder("شغّل npm " + cm + " " + cm + " " + cm + " " + cm + " " + cm), SH.readingOrder(d12 + " مرحبا"),
+    SH.resolveDir(RLI + "عنوانٌ " + L + "(4D)" + L + " عربي" + PDI + L + "4 دروس", { ui: true }), SH.readingOrder(RLI + "عنوانٌ عربي" + PDI + L + "4 دروس")];
+  expect("resolveDir (هـ5-ل): الفاصلة العربية والأرقام الهندية ليست حروفًا من اليسار — «، أو» rtl بـ{ui:true}، والفاصلة وحدها في نصّنا rtl كالأساس، وخمس فواصل مفردة لا تقلب أمرًا بعد فعلٍ عربي؛ وفي نصّنا لا تحكم علامة LRM من علاماتنا بعد عنوانٍ معزول (وفي المحادثة علامة الكاتب تحكم)",
+    same(gc, ["rtl", "rtl", "rtl", "rtl", "rtl", "ltr"]), JSON.stringify(gc));
+  // ★ (مراجعة هـ5-ل) في نصّنا ({ui:true}) عزلُ RLI…PDI ترجمتُنا فيُقرأ أولُ قويٍّ فيه (بطاقةٌ عنوانها المترجم معزولٌ ووصفها إنجليزيٌّ لم يُترجم
+  // rtl كالأساس؛ صنف الأكاديمية e262af4f4a91)، وفي المحادثة يُتخطّى كما في رصف؛ وشيفرةٌ قبل أول قويٍّ لا تُترك لـauto (قد يكون أول نصّها عربيًّا)
+  const card = RLI + "الكفاءات الأربع للطلاقة" + PDI + " Learn how to work with these systems in a safe and useful way";
+  const rv = [SH.resolveDir(card, { ui: true }), SH.resolveDir(card), SH.resolveDir(CODE + " is the greeting string"), SH.resolveDir(CODE + " يحدد أقصى طول للرد.")];
+  expect("resolveDir (مراجعة هـ5-ل): عزل RLI في نصّنا يُقرأ ولا يُتخطّى (البطاقة rtl بـ{ui:true} وltr في المحادثة)، وشيفرةٌ قبل أول قويٍّ يُكتب حكمها صريحًا لا null",
+    same(rv, ["rtl", "ltr", "ltr", "rtl"]), JSON.stringify(rv));
+  // إصلاح ج: التاريخ الرقمي بشرطتين والوقت بـAM/PM بعد حرفٍ عربي في نصّنا، وحدهما
+  const dt = [SH.ltrDates("بعد 2026-09-22 يُرفض"), SH.ltrDates("الساعة 10:30 PM"), SH.ltrDates("Released 2026-09-22 بعدها"), SH.ltrDates("2026-09-22 موعدٌ"),
+    SH.ltrDates("خطة 30-60-90"), SH.ltrDates("النسبة 89% والمبلغ $21 والنطاق 10-20"), SH.ltrDates("بعد " + L + "2026-09-22"), SH.ltrMarks("التاريخ الحالي هو 2026-09-14.")];
+  expect("ltrDates (هـ5-ل، السؤال 176 أ): علامة LRM قبل التاريخ والوقت بعد حرفٍ عربي وحدهما، لا بعد لاتيني ولا في أول النص ولا «30-60-90» ولا النسبة والمبلغ والنطاق، ومتكافئة التكرار، وltrMarks يطبّقها",
+    same(dt, ["بعد " + L + "2026-09-22 يُرفض", "الساعة " + L + "10:30 PM", "Released 2026-09-22 بعدها", "2026-09-22 موعدٌ", "خطة 30-60-90", "النسبة 89% والمبلغ $21 والنطاق 10-20", "بعد " + L + "2026-09-22", "التاريخ الحالي هو " + L + "2026-09-14."]),
+    JSON.stringify(dt));
+}
 const m3 = ["Zqt open zq panel by Bob 5", "zq panel", "Bob", "5"];
 expect("rawCaps: التقاطٌ لا يستهلكه إلا %T ليس خامًا، و$n خام", same(SH.rawCaps("فتح %T1 من $2", m3.slice(0, 3)), ["Bob"]),
   JSON.stringify(SH.rawCaps("فتح %T1 من $2", m3.slice(0, 3))));
@@ -260,18 +457,22 @@ const bT = BLK("<g1/><s2>Zq reading the file</s2><s3>31s</s3>"), bT2 = BLK("<g1/
 const bR = BLK("<s1>Zq one</s1> <s2>Zq two</s2>"), bZ = BLK("Zq new page paragraph.");
 // ★ (مراجعة ر13-ج) bK: مدخلٌ بنطاق صفحةٍ لا ترجمة لبصمته بعد (علامةٌ في صفحته وحدها لا إبقاءٌ عامّ)؛ bF: صفٌّ أحد بنديه مركّبٌ (false) والآخر في قاموس الواجهة
 const bK = BLK("Zq scoped untranslated label."), bF = BLK("<s1><b2>Zq</b2> two</s1><s3>Zq reading the file</s3>");
+// ★ (ت11-د6) bU: كتلةٌ أبقاها نهائيُّها كما هي ثم أُحيلت إلى قاموس الواجهة (فيه مدخلها)؛ bV: إحالةٌ بلا مدخلٍ في قاموس الواجهة (تُرفض وتبقى العلامة)
+const bU = BLK("Zq desktop on zq"), bV = BLK("Zq unlisted referral");
 const blocksHv = (name, pages, list) => writeJson(path.join(AC, "_harvest", name), { _tool: "harvest-dom --blocks", domain: "academy", at: "2099-01-01T00:00:00.000Z",
   v: SH.BLOCK.V, pages, urls: Object.fromEntries(Object.keys(pages).map((pk) => [pk, "https://academy.claude.com" + pk])), tally: {},
   blocks: list.map((b) => ({ fp: b.fp, tpl: b.tpl, count: 1, pages: Object.keys(pages).filter((pk) => pages[pk].includes(b.fp)), status: "todo" })) });
-blocksHv("blocks-20990101T0000.json", { "/zq/a": [bX.fp, bY.fp, bL.fp, bT.fp, bW.fp, bK.fp], "/zq/b": [bX.fp, bY.fp, bW.fp, bK.fp] }, [bX, bY, bL, bT, bW, bK]);
-writeJson(path.join(AC, "_blk_batches", "zq-000.json"), [{ fp: bX.fp, src: bX.tpl, ar: "فقرةٌ مشتركة تجريبية." }, { fp: bY.fp, src: bY.tpl, ar: "فقرةٌ أخرى تجريبية." }]);
+blocksHv("blocks-20990101T0000.json", { "/zq/a": [bX.fp, bY.fp, bL.fp, bT.fp, bW.fp, bK.fp, bU.fp, bV.fp], "/zq/b": [bX.fp, bY.fp, bW.fp, bK.fp] }, [bX, bY, bL, bT, bW, bK, bU, bV]);
+writeJson(path.join(AC, "_blk_batches", "zq-000.json"), [{ fp: bX.fp, src: bX.tpl, ar: "فقرةٌ مشتركة تجريبية." }, { fp: bY.fp, src: bY.tpl, ar: "فقرةٌ أخرى تجريبية." },
+  { fp: bU.fp, src: bU.tpl, ar: bU.tpl }, { fp: bV.fp, src: bV.tpl, ar: bV.tpl }]);
+writeJson(path.join(AC, "_blk_batches", "zq-override-ui.json"), [{ fp: bU.fp, src: bU.tpl, ar: bU.tpl, ui: true }, { fp: bV.fp, src: bV.tpl, ar: bV.tpl, ui: true }]);
 writeJson(path.join(AC, "_blk_todo", "kept-as-is.json"), { blocks: [
   { fp: bX.fp, src: bX.tpl, why: "company-keeps-en", pages: ["/zq/a", "/zq/b"], keepOn: ["/zq/b"] },
   { fp: bL.fp, src: bL.tpl, why: "ui-dict", pages: ["/zq/a"], keepOn: ["/zq/a"] },
   { fp: bT.fp, src: bT.tpl, why: "ui-timer", pages: ["/zq/a"] },
   { fp: bW.fp, src: bW.tpl, why: "company-keeps-en", pages: ["/zq/a", "/zq/b"] },
   { fp: bK.fp, src: bK.tpl, why: "company-keeps-en", pages: ["/zq/a", "/zq/b"], keepOn: ["/zq/b"] }] });
-writeJson(ACAD, dictOf("academy", { "Zq reading the file": "قراءةٌ تجريبية للملف", "Zq Owner": "مالكٌ تجريبي" }, []));
+writeJson(ACAD, dictOf("academy", { "Zq reading the file": "قراءةٌ تجريبية للملف", "Zq Owner": "مالكٌ تجريبي", "Zq desktop on zq": "Zq desktop zq" }, []));
 const mb = run([T("merge-blocks.mjs"), "--domain=academy"]);
 const ABD = path.join(inBox(DICTS), "ar-academy.blocks.json");
 let bd0 = null; try { bd0 = JSON.parse(fs.readFileSync(ABD, "utf8")); } catch {}
@@ -282,6 +483,11 @@ expect("merge-blocks: keepOn علامة إبقاءٍ في صفحتها وحده�
 expect("merge-blocks: مدخل ui-dict ذو keepOn علامةٌ في صفحته، وui-timer لا علامة له، والإبقاء العامّ في صفحاته كلها كما كان",
   bd0 && has(bd0.keepPages, "/zq/a", bL.fp) && !Object.values(bd0.keepPages || {}).some((l) => l.includes(bT.fp)) &&
   has(bd0.keepPages, "/zq/a", bW.fp) && has(bd0.keepPages, "/zq/b", bW.fp), JSON.stringify(bd0 && bd0.keepPages));
+// ★ (ت11-د6، القرار 174) الإحالة إلى قاموس الواجهة: bU لا علامة إبقاءٍ له ولا ترجمة (يعرّبه قاموس الواجهة)، وbV المحال بلا مدخلٍ مرفوضٌ وعلامته باقية، والخروج 1
+expect("merge-blocks: إحالةُ ui في دفعة override تُسقط علامة إبقاء البصمة (يعرّبها قاموس الواجهة)، والإحالة بلا مدخلٍ في قاموس الواجهة تُرفض وتبقى علامتها",
+  bd0 && mb.code === 1 && !(bd0.kept || []).includes(bU.fp) && !Object.prototype.hasOwnProperty.call(bd0.blocks || {}, bU.fp) && !has(bd0.keepPages, "/zq/a", bU.fp) &&
+  (bd0.kept || []).includes(bV.fp) && has(bd0.keepPages, "/zq/a", bV.fp) && /محالٌ إلى قاموس الواجهة 1/.test(mb.out) && mb.out.includes(bV.fp),
+  JSON.stringify(bd0 && { kept: bd0.kept, keepPages: bd0.keepPages }) + " " + mb.out.slice(-500));
 // ★ (مراجعة ر13-ج، ٦ جمادى الأولى ١٤٤٨هـ) ومدخلٌ بنطاقٍ لا ترجمة لبصمته بعد علامةٌ في صفحته وحدها: لا يصير إبقاءً عامًّا في صفحاته الأخرى (كانت طفرةٌ تجعله
 // كذلك تنجو من الفحص كله)
 expect("merge-blocks: مدخلٌ ذو keepOn بلا ترجمةٍ لبصمته علامةٌ في صفحته وحدها، لا إبقاءٌ عامّ في صفحاته الأخرى",
@@ -294,6 +500,41 @@ const sA = shard("/zq/a"), sB = shard("/zq/b"), sC = shard("/zq/c");
 expect("build: قطعة الصفحة المُبقية علامةٌ بلا ترجمة البصمة، والأخرى ترجمتها؛ وما اجتمعا فيه في القاموس تغلب العلامة (لا ترجمةَ لها في قطعته)",
   sA && sB && sC && sA.blocks[bX.fp] && !(sA.keep || []).includes(bX.fp) && !sB.blocks[bX.fp] && (sB.keep || []).includes(bX.fp) &&
   !sC.blocks[bX.fp] && sC.blocks[bY.fp] && (sC.keep || []).includes(bX.fp), JSON.stringify({ sA, sB, sC }).slice(0, 600) + " " + b.out.slice(-300));
+// (٧-ب) ★ (هـ4-ج، السؤال 134 والقرار 209، وبصمة T4 ذات القيمتين) القيم بنطاق الصفحة (pageBlocks): merge-blocks يحملها كما هي، والبناء يكتب قيمة الصفحة
+// في قطعتها وحدها (والصفحات الأخرى القيمة العامة) ومدخلَ الموضع «بصمة#n/k» معها؛ ويوقف مدخلَ موضعٍ لا قيمة عادية لبصمته في الصفحة
+if (bd0) {
+  const pbOk = { "/zq/a": { [bY.fp]: "فقرةٌ أخرى لصفحة أ.", [bY.fp + "#2/2"]: "الظهور الثاني لصفحة أ." } };
+  bd0.pageBlocks = { "/zq/a": Object.assign({ [bK.fp + "#1/2"]: "بلا قيمةٍ عادية." }, pbOk["/zq/a"]) };
+  fs.writeFileSync(ABD, JSON.stringify(bd0, null, 1) + "\n", "utf8");
+  const bBad = run([T("build.mjs")]);
+  const mb2 = run([T("merge-blocks.mjs"), "--domain=academy"]);
+  let bd1 = null; try { bd1 = JSON.parse(fs.readFileSync(ABD, "utf8")); } catch {}
+  const carried = !!(bd1 && bd1.pageBlocks && bd1.pageBlocks["/zq/a"] && bd1.pageBlocks["/zq/a"][bK.fp + "#1/2"] === "بلا قيمةٍ عادية." &&
+    Object.keys(bd1.pageBlocks["/zq/a"]).length === 3);
+  if (bd1) { bd1.pageBlocks = pbOk; bd1.pages["/zq/c"] = [bX.fp, bY.fp]; bd1.keepPages["/zq/c"] = [bX.fp]; fs.writeFileSync(ABD, JSON.stringify(bd1, null, 1) + "\n", "utf8"); }
+  const bOk = run([T("build.mjs")]);
+  const pa = shard("/zq/a"), pc = shard("/zq/c");
+  expect("★ (هـ4-ج) merge-blocks يحمل pageBlocks كما هي، والبناء يوقف مدخل موضعٍ لا قيمة عادية لبصمته في صفحته",
+    bBad.code === 1 && /مدخل موضعٍ بلا قيمةٍ عادية/.test(bBad.out) && carried,
+    bBad.code + " " + bBad.out.slice(-300) + " | " + mb2.out.slice(-200) + " | " + JSON.stringify(bd1 && bd1.pageBlocks));
+  expect("★ (هـ4-ج) والبناء يكتب قيمة الصفحة ومدخل الموضع في قطعتها وحدها، والصفحة الأخرى بالقيمة العامة ولا مدخل موضعٍ فيها",
+    bOk.code === 0 && pa && pc && pa.blocks[bY.fp] === "فقرةٌ أخرى لصفحة أ." && pa.blocks[bY.fp + "#2/2"] === "الظهور الثاني لصفحة أ." &&
+    pc.blocks[bY.fp] === "فقرةٌ أخرى تجريبية." && !Object.keys(pc.blocks).some((k) => k.includes("#")),
+    bOk.code + " " + JSON.stringify({ pa, pc }).slice(0, 500) + " " + bOk.out.slice(-300));
+  // ★ (هـ4-ج، علامة R6-هـ) وبيان دفعاتٍ فيه ‎/zq/a‎ وحدها (دفعة zq-000 منجزة): ‎/zq/b‎ و‎/zq/c‎ ليستا في دفعةٍ منه ولهما قطعة ⇒ freshPages وعلامة {fresh: 1}
+  // في قطعتيهما، و‎/zq/a‎ بلا علامة؛ وبلا بيانٍ لا مفتاح freshPages (الناتج كما كان)
+  const freshNone = !("freshPages" in (JSON.parse(fs.readFileSync(ABD, "utf8")) || {}));
+  const MAN = path.join(AC, "_blk_todo", "p4-manifest.json");
+  writeJson(MAN, [{ id: "zq-000", pages: ["/zq/a"] }]);
+  const mb3 = run([T("merge-blocks.mjs"), "--domain=academy"]);
+  let bd2 = null; try { bd2 = JSON.parse(fs.readFileSync(ABD, "utf8")); } catch {}
+  const bF2 = run([T("build.mjs")]);
+  const fa = shard("/zq/a"), fb = shard("/zq/b");
+  fs.rmSync(MAN, { force: true });
+  expect("★ (هـ4-ج، علامة R6) merge-blocks: صفحاتٌ ليست في دفعةٍ من البيان ولها قطعة في freshPages، والبناء يكتب {fresh: 1} في قطعتها وحدها؛ وبلا بيانٍ لا مفتاح",
+    freshNone && bd2 && JSON.stringify(bd2.freshPages) === JSON.stringify(["/zq/b", "/zq/c"]) && bF2.code === 0 && fa && fb && fb.fresh === 1 && !("fresh" in fa),
+    freshNone + " " + JSON.stringify(bd2 && bd2.freshPages) + " " + JSON.stringify({ fa, fb }).slice(0, 300) + " " + mb3.out.slice(-300) + " " + bF2.out.slice(-200));
+}
 // (٨) ★ (ر13-ج) completeness: حصادات النطاق كلها بترتيب زمنها (merge-blocks) — لكل صفحةٍ أحدثُ حصادها، والكتل ما تشير إليه الخريطة الناتجة
 blocksHv("blocks-20990101T0100.json", { "/zq/a": [bX.fp, bY.fp], "/zq/c": [bZ.fp, bT2.fp, bR.fp, bF.fp] }, [bX, bY, bZ, bT2, bR, bF]);
 const domHv = (name, pages, keys) => writeJson(path.join(AC, "_harvest", name), { _tool: "harvest-dom", domain: "academy", at: "2099-01-01T00:00:00.000Z",
@@ -535,6 +776,23 @@ const nmV = [GEO.sideNotMirrored(2.9, 2.9, 2.9), GEO.sideNotMirrored(-2.9, 0, 2.
 expect("rtl-geom (ر18): فرع box-not-mirrored — فرقٌ على حدّ التسامح تمامًا لا يُعدّ «لم ينعكس»، وما بقي على جهته فوقه يُعدّ، والمنقلب والمتناظر لا؛ وrtl-audit يحكم به",
   same(nmV, [false, false, false, true, true, false, false, false, true]) &&
   /if \(!sideNotMirrored\(d0, d1, tol\)\) continue;/.test(audSrc) && !/if \(Math\.abs\(d0\) < tol\) continue;/.test(audSrc), JSON.stringify(nmV));
+// ★ (هـ1-ب4، ٢٥ جمادى الآخرة ١٤٤٨هـ) وفحص المحاذاة لا يعدّ كتلةً عربية ملاصقةً لليسار عطلًا إن كانت في الأصل ملاصقةً لليمين: تلك مرآتها
+//   (الصنف 7806f6b00456 في academy، ‎text-right‎ مقلوبةً إلى end)؛ والملاصق لليسار في الأصل وفي الصفحة المعرّبة يبقى عطلًا
+expect("rtl-audit (هـ1-ب4): فحص المحاذاة يتخطّى ما كان ملاصقًا لليمين في الأصل (مرآته اليسار) ويُبقي ما كان ملاصقًا لليسار",
+  /if \(rSide === 0\) continue;[^\n]*\n(?:\s*\/\/[^\n]*\n)*\s*if \(rSide === -1\) continue;\n\s*if \(\/center\|justify\/\.test\(r\.ta\) && rSide === null\) continue;\n\s*add\(\{ check: "align"/.test(audSrc));
+// ★ (هـ5-ح، ٢٧ جمادى الآخرة ١٤٤٨هـ) وبصمة الصنف في مركز المساعدة بلا لاحقة تجزئة البناء (stableClass): صنف وحدات CSS بصيغة «المكوّن_المحلي__لاحقة»
+//   يُسقط لاحقته وحدها، وما سواه (صيغة Turbopack في الوثائق القانونية، وصيغة Vite في claude.ai، ولاحقةٌ بغير خمسة، وصنفٌ عادي) كما هو؛ وrtl-audit
+//   يطبّقها في نطاقَي المنصة وحدهما قبل فلترة الأرقام، فإعادة بناء الموقع لا تنقل البصمة
+const scIn = ["DocsArticle_crumbLink__S6a6m", "DocsHome_rowTitle__e_X7Y", "DocsCollection_title__a-1_Z", "CommandPalette_crumb__uZ1DB", "truncate",
+  "Tabs-module-scss-module__iIvFzq__tab", "_cardTitle_xr9fn_333", "DocsArticle_crumbLink__S6a6mx", "DocsArticle_crumbLink__S6a6", "docsArticle_crumb__S6a6m", "DocsArticle__S6a6m"];
+const scV = scIn.map(GEO.stableClass);
+expect("rtl-geom (هـ5-ح): stableClass يُسقط لاحقة التجزئة من صنف «المكوّن_المحلي__لاحقة» وحده، وrtl-audit يطبّقها في support وprivacy وحدهما",
+  same(scV, ["DocsArticle_crumbLink", "DocsHome_rowTitle", "DocsCollection_title", "CommandPalette_crumb", "truncate",
+    "Tabs-module-scss-module__iIvFzq__tab", "_cardTitle_xr9fn_333", "DocsArticle_crumbLink__S6a6mx", "DocsArticle_crumbLink__S6a6", "docsArticle_crumb__S6a6m", "DocsArticle__S6a6m"]) &&
+  same([...GEO.HC_DOMAINS].sort(), ["privacy", "support"]) &&
+  /^import \{ stableClass, HC_DOMAINS \} from "\.\/rtl-geom\.mjs";/m.test(audSrc) &&
+  /const c = HC_DOMAINS\.has\(d\) \? \(r\.c \|\| ""\)\.split\(" "\)\.map\(stableClass\)\.join\(" "\) : r\.c;\n\s*return r\.t \+ "\|" \+ clsSig\(c\)/.test(audSrc) &&
+  /sigOf\(f\.el \|\| \{ t: "\?", c: "" \}, f\.d\)\]\.join\("§"\)/.test(audSrc), JSON.stringify(scV));
 // ★ (ر24-ب1، ١٢ جمادى الأولى ١٤٤٨هـ) وحكم الخروج عن عرض الصفحة «في الراحة» (insideAtRest): الصفحة RTL التي يفتحها كروم الجوال مُمرَّرةً إلى طرفها
 // الأيسر (‎scrollX = −75‎) تُقاس بعد ردّ التمرير — عنصرٌ في الإطار 286–400 داخلٌ (211–325 في الراحة)، وكذلك 107–457 (32–382)، وما في فسحة الفيض اليسرى
 // (5–65 في الإطار: ‎−70 – −10‎ في الراحة) خارج، وما يملأ الإطار المُمرَّر (0–390) خارجٌ في الراحة؛ وبلا تمريرٍ الحكم هو هو بتسامح بكسلٍ في الجهتين. والنصّ
@@ -588,7 +846,8 @@ expect("rtl-audit: النطاق القادم يُفحص بنسخةٍ مشغَّ�
   a1.code === 0 && /⚑ نطاقٌ قادم يُفحص مشغَّلًا: com/.test(a1.out) && !!sw1 && !!sw1.status && sw1.status.full === true && sw1.dummyStrings === 8 &&
   typeof sw1.dir === "string" && path.dirname(sw1.dir) === a1.tmp && /^cml-rtlaudit-on-/.test(path.basename(sw1.dir)) && !fs.existsSync(sw1.dir) &&
   a1.left.length === 0 && a1.res.totals.pages === 0 &&
-  same(sw1.entry, { matches: ["https://claude.com/*"], js: ["cml-const.js", "cml-shared.js", "cml-rtl.js", "cml-font.js", "dict-com.js", "engine.js"],
+  // ★ (هـ5-ط) ومدخلُه يحمل بصمات تغطية لقطته (rtl-coverage-com.js، CMLConst.RTL_COVERAGE) كسائر المواقع ذات ورقة الاتجاه
+  same(sw1.entry, { matches: ["https://claude.com/*"], js: ["cml-const.js", "cml-shared.js", "cml-rtl.js", "rtl-coverage-com.js", "cml-font.js", "dict-com.js", "engine.js"],
     css: ["base.css", "rtl-com.css", "com-point.css"] }) &&
   !a1Mf.content_scripts.some((cs) => cs.matches.includes("https://claude.com/*")),
   a1.code + " " + JSON.stringify(sw1) + " left=" + a1.left + " " + a1.out.slice(-300));
@@ -625,6 +884,37 @@ expect("rtl-audit: خطة OPT_IN — claude.com خارج التشغيل الاف
   plDoms(pl[0].j) === "academy,app,code,docs,legal,privacy,support" && same(pl[0].j.upcoming, []) && same(pl[0].j.optIn, ["com"]) &&
   plDoms(pl[1].j) === "com" && same(pl[1].j.upcoming, ["com"]) && !!plCw && same(plCw.widths, [1366, 390]) && plDoms(pl[2].j) === "com" &&
   pl.every((x) => x.r.code === 0 && x.r.left.length === 0 && !/⚑/.test(x.r.out)), pl.map((x) => plDoms(x.j)).join(" | ") + " " + JSON.stringify(plCw));
+// ★ (هـ5-هـ، F-17) rtl-audit يرفض كل رايةٍ لا يعرفها قبل أي كرومٍ أو شبكة بالخروج 2 ورسالةٍ تسمّيها (كما run-tests-cdp منذ F-15): ‎--help‎ ورايةٌ مخترعة،
+// والمفردة بقيمة، وذات القيمة بلا قيمة، والوسيط الموضعي — كلٌّ مع ‎--plan‎ الذي يخرج قبل كروم، فالأداة قبل الإصلاح تطبع الخطة وتخرج 0. ثم القائمتان
+// في رسالة الرفض هما ما يقرؤه opt() وflag() في نصّ الأداة كله (لا رايةَ مقروءةٌ تُرفض، ولا مقبولةٌ لا تُقرأ)، وتشغيلٌ بالرايات المعروفة يمرّ
+{
+  const rej = [["--help"], ["--zq-bogus=1"], ["--gate=1"], ["--domains"], ["zq"]].map((a, i) => ({ a: a[0], r: audRun(["--plan", ...a], "rj" + i) }));
+  const msg = rej[0].r.out, listOf = (re) => { const m = re.exec(msg); return m ? m[1].trim().split(/\s+/).map((x) => x.replace(/^--|=$/g, "")).sort() : null; };
+  const srcOpts = [...new Set([...audSrc.matchAll(/\bopt\("([a-z-]+)"/g)].map((m) => m[1]))].sort();
+  const srcFlags = [...new Set([...audSrc.matchAll(/\bflag\("([a-z-]+)"\)/g)].map((m) => m[1]))].sort();
+  const okRun = planOf(["--domains=docs", "--widths=1366", "--keep-going", "--verbose", "--skip-undecided-high", "--challenge-wait=0", "--max-h=4000"], "rk");
+  expect("★ هـ5-هـ (F-17): rtl-audit يرفض الراية التي لا يعرفها (‎--help‎، والمخترعة، والمفردة بقيمة، وذات القيمة بلا قيمة، والموضعية) بالخروج 2 قبل كروم برسالةٍ تسمّيها، وقائمتا رسالته ما يقرؤه opt() وflag() في نصّه، والمعروفة تمرّ",
+    rej.every((x) => x.r.code === 2 && x.r.out.includes("رايةٌ غير معروفة: " + x.a) && !/"pages":/.test(x.r.out) && x.r.left.length === 0) &&
+      same(listOf(/المعروفة بقيمة: ([^\n]*)/), srcOpts) && same(listOf(/والمفردة: ([^\n]*)/), srcFlags) && okRun.r.code === 0 && !!okRun.j,
+    rej.map((x) => x.a + "→" + x.r.code).join(" ") + " | " + JSON.stringify([listOf(/المعروفة بقيمة: ([^\n]*)/), srcOpts, listOf(/والمفردة: ([^\n]*)/), srcFlags]) + " " + okRun.r.code);
+}
+// ★ (هـ5-هـ، F-18) رايات العزل في cdp-lib (sandboxArgs وlaunchArgs، دالتان خالصتان بلا كروم): ‎--no-sandbox‎ تحت CI كما كان، وبصلاحية الجذر بلا CI،
+// ولا شيء لغير الجذر بلا CI؛ وlaunch() يبني راياته بـlaunchArgs، ومشغِّل rtl-audit بـsandboxArgs (لا بشرط CI وحده). والأداة قبل الإصلاح بلا الدالتين
+{
+  const CL = await import(pathToFileURL(T("cdp-lib.mjs")).href);
+  const NS = ["--no-sandbox", "--disable-dev-shm-usage"];
+  const okFns = typeof CL.sandboxArgs === "function" && typeof CL.launchArgs === "function";
+  const sb = okFns ? [CL.sandboxArgs({ env: {}, uid: 0 }), CL.sandboxArgs({ env: {}, uid: 1000 }), CL.sandboxArgs({ env: { CI: "true" }, uid: 1000 }), CL.sandboxArgs({ env: {}, uid: null })] : [];
+  const la = okFns ? CL.launchArgs({ profileDir: "zq-prof", env: {}, uid: 0 }) : [];
+  const la2 = okFns ? CL.launchArgs({ profileDir: "zq-prof", env: {}, uid: 1000, headless: false }) : [];
+  const libSrc = fs.readFileSync(T("cdp-lib.mjs"), "utf8");
+  expect("★ هـ5-هـ (F-18): رايات العزل — ‎--no-sandbox --disable-dev-shm-usage‎ تحت CI وبصلاحية الجذر بلا CI، ولا شيء لغيره؛ وlaunch() يبني بـlaunchArgs ومشغِّل rtl-audit بـsandboxArgs",
+    okFns && same(sb, [NS, [], NS, []]) && la[0] === "--headless=new" && la.includes("--user-data-dir=zq-prof") && same(la.slice(-2), NS) &&
+      !la2.includes("--headless=new") && !la2.includes("--no-sandbox") &&
+      /const args = launchArgs\(\{ profileDir: prof\.dir, extraArgs, headless \}\);/.test(libSrc) && !/if \(process\.env\.CI\) args\.push/.test(libSrc) &&
+      /args\.push\(\.\.\.sandboxArgs\(\)\)/.test(audSrc) && !/if \(process\.env\.CI\) args\.push/.test(audSrc),
+    okFns + " " + JSON.stringify([sb, la, la2]));
+}
 
 // (١٥) ★ (ر17، ٨ جمادى الأولى ١٤٤٨هـ) com-harvest.mjs: أدوات حصاد claude.com بلا شبكةٍ ولا كروم، بمساراتٍ وقوالب اصطناعية («zq»، لا نصَّ من الموقع)
 const CH = await import(pathToFileURL(T("com-harvest.mjs")).href);
@@ -971,7 +1261,7 @@ expect("rtl-geom (ر24-ب2، CX-007): أمانة الجزر — الأصل لا 
   isV[3] && isV[3].n === 1 && isV[4] === null && isV[5] === null &&
   /^import \{ sgn, ltrSideFlipped, sideNotMirrored, insideAtRest, islandDrift \} from "\.\/rtl-geom\.mjs";$/m.test(audSrc) &&
   /if \(island && rec && !isl && tag !== "svg" && tag !== "math"\) rec\.ik = islandKids\(el, r\);/.test(audSrc) &&
-  /const g = islandDrift\(r, e, 2\);/.test(audSrc) &&
+  /const g = islandDrift\(r, e, ISLAND_TOL_PX\);/.test(audSrc) && /^const ISLAND_TOL_PX = 2;$/m.test(audSrc) &&
   audSrc.indexOf('if (f.check === "island-geometry") return { cls: "engine-gap"') !== -1 &&
   audSrc.indexOf('if (f.check === "island-geometry") return { cls: "engine-gap"') < audSrc.indexOf('if (f.el && (f.el.isl || f.el.nf)) return { cls: "intended-ltr"'),
   JSON.stringify(isV));
@@ -994,12 +1284,47 @@ expect("cml-rtl (ر24-ب4، بقية CX-007): جزر الورقة النقطية
   ptEx === ":not(:where(" + RTL.ISLAND_EXEMPT.slice(12, -2) + "," + ptSels.join(",") + "," + ptSels.map((x) => x + " *").join(",") + "))" &&
   same(ptA, ["- inset-inline-start:50%", "P transform:translateX(50%)", "P mask-position:right top;-webkit-mask-position:right top"]) &&
   same(ptB, ["- inset-inline-start:50%", "I transform:translateX(50%)", "I mask-position:right top"]) &&
-  RTL.islandExempt([]) === RTL.ISLAND_EXEMPT && RTL.islandExempt(undefined) === RTL.ISLAND_EXEMPT && RTL.REV === 10,
+  RTL.islandExempt([]) === RTL.ISLAND_EXEMPT && RTL.islandExempt(undefined) === RTL.ISLAND_EXEMPT && RTL.REV === 15, // ★ (هـ6-ب) REV 15 (وقبلها هـ5-ي2 14، وهـ5-ي 13)
   JSON.stringify([ptX, ptA, ptB, ptEx.slice(0, 200)]));
+
+// ★ (هـ1-ب2، ر29-ل، ٢٤ جمادى الآخرة ١٤٤٨هـ) عيب إعادة الضبط في المولِّد: نسخة إعادة الضبط المطابقة (محدِّدٌ بلا صنفٍ ولا سمةٍ ولا معرّف) التي لا
+// يسبقها في الفرز قلبٌ على خاناتها تحمل استثناء الجزر (المسمّاة وجزر الورقة النقطية)، فلا يغلب ‎:where(*){padding-inline:0}‎ قواعدَ الموقع الطبقية
+// داخل جزر LTR. وما سبقه قلبٌ (‎*{margin:0}‎ في طبقةٍ بعد مقلوب الهامش) أو حمل صنفًا (‎.zq-c‎) أو ‎!important‎ يبقى بلا استثناءٍ كما كان، والترتيب
+// بالطبقة ثم التخصيص كما هو، ولا يتغيّر عدد القواعد
+const rsCss = "@layer base,components,utilities;\n@layer base{*{padding:0;border:0 solid}button{border-radius:0}.zq-c{padding:0}}\n" +
+  "@layer components{.zq-a{padding-left:4px}.zq-m{margin-left:1px}}\n@layer utilities{.zq-b{padding:0 2px}*{margin:0}.zq-r{border-top-left-radius:3px}}\n*{padding:1px!important}";
+// ★ (هـ6-ب، ١١ رجب ١٤٤٨هـ) والاستثناء نفسه بصيغةٍ أخرى: النسخة تحمل قيمتها شرطًا على العلامة الموروثة ‎--cml-island‎ (‎if()‎ مع ‎revert-rule‎ تحت
+// ‎@supports‎، وتوأمُها بالقيمة المجرّدة تحت ‎@supports not‎ للمتصفح الأقدم)، وعلامات الجزر قواعدُ ‎--cml-island:ltr‎ للمسمّاة وجزر الورقة. فـ«I» هنا
+// قاعدةٌ كل قيمها شرطية، وتُطوى قيمها إلى أصلها، ويُعدّ التوأم والعلامات وحدهما؛ والحالات المنتظرة كما كانت حرفًا بحرف
+const IFH = "if(style(--cml-island: ltr): revert-rule; else: ";
+const rsRules = (islands) => { const o = RTL.flipSheet(RTL.parseCss(rsCss).rules, { layerOrder: ["base", "components", "utilities"], islands });
+  const all = (list) => RTL.parseCss(RTL.serializeRules(list).split(RTL.GATE).join("html[data-zq]")).rules;
+  const twin = (r) => (r.ctx || []).some((c) => c.indexOf("@supports not (") === 0), mark = (r) => r.decls.some((d) => d.prop === "--cml-island");
+  const key = (list) => all(list).filter((r) => !twin(r) && !mark(r)).map((r) => (r.decls.every((d) => d.value.indexOf(IFH) === 0) ? "I" : "-") + " " +
+    r.decls.map((d) => d.prop + ":" + (d.value.indexOf(IFH) === 0 ? d.value.slice(IFH.length, -1) : d.value)).join(";"));
+  const L = all(o.logical);
+  return { k: key(o.logical), imp: key(o.logicalImp), n: o.stats.identityIsland, id: o.stats.identity, twins: L.filter(twin).map((r) => r.decls.map((d) => d.prop + ":" + d.value).join(";")),
+    marks: L.filter(mark).length, uni: L.filter((r) => r.sel.indexOf(":not(:where(pre,code") !== -1).length }; };
+const rsA = rsRules([]), rsB = rsRules(['html[data-cml="on"] .zq-isl']);
+const rsWant = ["I padding-inline:0", "I border-radius:0", "- padding-inline:0", "- padding-inline-start:4px", "- margin-inline-start:1px", "- margin-inline:0", "- padding-inline:2px", "- border-start-start-radius:3px"];
+expect("cml-rtl (هـ1-ب2، ر29-ل): نسخة إعادة الضبط التي لا يسبقها قلبٌ على خاناتها تحمل استثناء الجزر (المسمّاة وجزر الورقة النقطية)، وما سبقه قلبٌ أو حمل صنفًا أو !important يبقى كما كان",
+  same(rsA.k, rsWant) && same(rsB.k, rsWant) && same(rsA.imp, ["- padding-inline:1px"]) && rsA.n === 2 && rsA.id === 6 && rsB.n === 2 &&
+  same(rsA.twins, ["padding-inline:0", "border-radius:0"]) && same(rsB.twins, rsA.twins) && rsA.marks === 1 && rsB.marks === 2 && rsA.uni === 0 && rsB.uni === 0,
+  JSON.stringify([rsA, rsB]));
+// ★ (هـ6-ب) والقاعدة في الأوراق المشحونة السبع: لا قاعدة موضوعها كوني (‎*‎ أو ‎:where(*)‎) تحمل استثناء الجزر ‎:not(:where(pre,code,…))‎ — تلك الصيغة
+// على موضوعٍ كوني بأحفادٍ و‎:has()‎ أخّرت أول عربيٍّ في مرجع الواجهة البرمجية من 5.7 إلى 15 ث (data reports/H6.md وH6B.md)، والعلامات حاضرةٌ حيث النسخ الشرطية
+const uniEx = {};
+for (const f of ["rtl-overrides.css", "rtl-intercom.css", "rtl-docs.css", "rtl-code.css", "rtl-legal.css", "rtl-academy.css", "rtl-com.css"]) {
+  const t = fs.readFileSync(path.join(EXT, f), "utf8"), rr = t.split("}").filter((x) => x.indexOf("{") !== -1);
+  uniEx[f] = [rr.filter((r) => /(:where\(\*\)|\s\*)(:not\(:where\(\[data-cml-noflip="computed"\]\)\))?:not\(:where\(pre,code/.test(r.slice(0, r.lastIndexOf("{")))).length,
+    (t.match(/revert-rule; else: /g) || []).length, (t.match(/--cml-island:ltr\}/g) || []).length];
+}
+expect("cml-rtl (هـ6-ب): لا قاعدة بموضوعٍ كوني تحمل استثناء الجزر في الأوراق المشحونة السبع، ولكلٍّ منها نسخٌ شرطية وعلامات جزر",
+  Object.values(uniEx).every((v) => v[0] === 0 && v[1] > 0 && v[2] > 0), JSON.stringify(uniEx));
 
 // ★ (ر24-ب4) العقد في الأوراق المشحونة والمولّد والعامل: كل قاعدةٍ في ‎*-point.css‎ تعلن ‎direction:ltr‎ تحمل العلامة والعكس (فلا تُنسى جزيرةٌ جديدة
 // ولا تبقى علامةٌ بلا جزيرة)، ولا قاعدة معلَّمة في سياق @؛ وgen-rtl يمرّر جزر ورقة الهدف إلى القلب، والعامل يمرّرها إلى الورقة الحيّة ويُدخل بصمتها
-// بصمةَ الذاكرة. والعدّ الحاضر: الأكاديمية 5، وClaude Code 3، وclaude.com 7، والوثائق 3، وIntercom 1، والقانونية 1، والتطبيق 0
+// بصمةَ الذاكرة. والعدّ الحاضر: الأكاديمية 5، وClaude Code 3، وclaude.com 7، والوثائق 5 (الرابعة زرُّ نسخ كتلة الشيفرة بلا رأس، مراجعة هـ7؛ والخامسة لافتة بطاقات النماذج، هـ9)، وIntercom 1، والقانونية 1، والتطبيق 0
 const ptParity = {};
 for (const f of ["app", "intercom", "docs", "code", "legal", "academy", "com"]) {
   const txt = fs.readFileSync(path.join(EXT, f + "-point.css"), "utf8"), pr = RTL.parseCss(txt).rules;
@@ -1008,7 +1333,7 @@ for (const f of ["app", "intercom", "docs", "code", "legal", "academy", "com"]) 
 }
 const genSrc = fs.readFileSync(T("gen-rtl.mjs"), "utf8"), swSrc = fs.readFileSync(path.join(EXT, "sw.js"), "utf8");
 expect("الأوراق النقطية (ر24-ب4): كل جزيرةٍ تحمل علامة ‎--cml-island‎ والعكس، بلا سياق @، وgen-rtl والعامل يمرّران جزر الموقع (وبصمتها في الذاكرة)",
-  same(Object.entries(ptParity).map(([k, v]) => k + ":" + v), ["app:0/0/=/0", "intercom:1/1/=/0", "docs:3/3/=/0", "code:3/3/=/0", "legal:1/1/=/0", "academy:5/5/=/0", "com:7/7/=/0"]) &&
+  same(Object.entries(ptParity).map(([k, v]) => k + ":" + v), ["app:0/0/=/0", "intercom:1/1/=/0", "docs:5/5/=/0", "code:3/3/=/0", "legal:1/1/=/0", "academy:5/5/=/0", "com:7/7/=/0"]) &&
   /const out = R\.flipSheet\(all, \{ layerOrder, vars, islands \}\);/.test(genSrc) &&
   Object.keys({ app: 1, intercom: 1, docs: 1, code: 1, legal: 1, academy: 1, com: 1 }).every((t) => new RegExp("^\\s*" + t + ":\\s*\\{[^\\n]*point: \"" + (t === "app" ? "app" : t) + "-point\\.css\"").test(genSrc.split("\n").find((l) => new RegExp("^\\s*" + t + ":\\s*\\{").test(l)) || "")) &&
   /CMLRtl\.buildLiveSheet\(recs, \{\}, \{ islands: islands \}\)/.test(swSrc) && /CMLRtl\.buildLiveSheet\(linkRecs, \{\}, \{ islands: islands \}\)/.test(swSrc) &&
@@ -1103,10 +1428,12 @@ const gaGot = [
   gaF("background", "linear-gradient(90deg,red,blue) 0 0/50% 100% no-repeat"), gaF("background", "#f0eee6 linear-gradient(135deg,#f0eee6 0%,#e8e6dc 100%)"),
   typeof RTL.mirrorAngle === "function" ? RTL.mirrorAngle("360deg") : "missing", typeof RTL.mirrorAngle === "function" ? RTL.mirrorAngle("0.5turn") : "missing",
   // ★ (مراجعة ر30-ب) موضع البلاطة في القاعدة نفسها: موضعٌ لا نقلبه وليس وسطًا يُبقي التدرّج عجزًا (سهم القائمة بمثلّثين)، وما سواه يُعكس
+  // ★ (هـ5-ي) والموضع بدالّة حساب صار يُقلب (‎right <س> top <ص>‎)، فسهم القائمة يُعكس بزاويتيه وموضعيه معًا (kept:false)؛ والموضع بـvar() لا يُقلب فيبقى التدرّج عجزًا (kept:true، آخر القائمة)
   ...[".q{background-image:linear-gradient(45deg,transparent 50%,#222 0),linear-gradient(135deg,#222 50%,transparent 0);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-repeat:no-repeat}",
     ".q{background-image:linear-gradient(45deg,red,blue);background-position:0 0}", ".q{background-image:linear-gradient(45deg,red,blue);background-position:center}",
     ".q{background-image:linear-gradient(45deg,red,blue);background-size:20px 20px}", ".q{mask-image:linear-gradient(90deg,#000,#0000);mask-position:-1px 0}",
     ".q{-webkit-mask-image:linear-gradient(90deg,#000,#0000);-webkit-mask-position:50% 0,center}", ".q{mask-image:linear-gradient(90deg,#000,#0000);background-position:-1px 0}",
+    ".q{background-image:linear-gradient(45deg,red,blue);background-position:var(--p) 50%}",
   ].map((css) => typeof RTL.gradPlacementKept === "function" ? "kept:" + RTL.gradPlacementKept(RTL.parseCss(css).rules[0].decls, 0) : "missing"),
 ];
 const gaWant = [
@@ -1117,7 +1444,7 @@ const gaWant = [
   "physical-unflippable:gradient-angle", "physical-unflippable:gradient-angle",
   "physical-unflippable:gradient-angle", "#f0eee6 linear-gradient(225deg,#f0eee6 0%,#e8e6dc 100%) #g",
   "360deg", "0.5turn",
-  "kept:true", "kept:false", "kept:false", "kept:false", "kept:true", "kept:false", "kept:false",
+  "kept:false", "kept:false", "kept:false", "kept:false", "kept:true", "kept:false", "kept:false", "kept:true",
 ];
 expect("cml-rtl (ر30-ب): زاوية التدرّج الخطي تُعكس بوحداتها (deg وturn وrad وgrad والسالبة ومع فضاء الاستيفاء)، والرأسيّ وكلمات الجهة كما كانت، والعجزُ للبادئة القديمة والمخروطي بزاوية وغير الخلفية والمختصر بموضعٍ عددي",
   same(gaGot, gaWant), JSON.stringify(gaGot.map((g, i) => g === gaWant[i] ? "=" : g)));
@@ -1175,6 +1502,20 @@ expect("cml-rtl (ر30-ب2، O4): التدرّج بزاوية مع طبقةٍ ش�
     "linear-gradient(270deg,red,blue),radial-gradient(at right top,red,blue) #g", "null",
     "linear-gradient(270deg,red,blue),radial-gradient(at top,red,blue) #g", "linear-gradient(270deg,red,blue),radial-gradient(at top 20% right 10px,red,blue) #g"]),
   JSON.stringify(o4));
+
+// ★ (هـ5-س، RULES §8 صفّ «Direction audit») تسامح أمانة الجزر الثابت ISLAND_TOL_PX في rtl-audit (بكسلان، لا يُوسَّع): تغيّرٌ دون البكسل في الإزاحة
+// والعرض (والرأسي والارتفاع) لا يُعدّ، وعلى الحدّ لا يُعدّ وفوقه يُعدّ؛ والحيدان الرأسي وحده يُوصف بـdy وdh (كان الوصف يكتب «إزاحة 0px، عرض 0px»
+// فقُرئ دون البكسل)، والوصف في rtl-audit يكتبهما
+const sp = GEO.islandDrift(isA, isR(200, [["/0", 90.4, 10.3, 20.6, 10.4], ["/1", 0.7, 0, 199.2, 8]]), 2);
+const vOnly = GEO.islandDrift(isA, isR(200, [["/0", 90.2, 13, 20.3, 10]]), 2), hOnly = GEO.islandDrift(isA, isR(200, [["/0", 90, 10, 20, 14]]), 2);
+const atTol = GEO.islandDrift(isA, isR(200, [["/0", 92, 12, 22, 12]]), 2), overTol = GEO.islandDrift(isA, isR(200, [["/0", 93, 10, 20, 10]]), 2);
+expect("rtl-geom (هـ5-س): أمانة الجزر — دون البكسل لا يُعدّ، والحدّ (بكسلان) لا يُعدّ وفوقه يُعدّ، والحيدان الرأسي وحده يُوصف بـdy وdh؛ والثابت ISLAND_TOL_PX = 2 موصولٌ بالوصف",
+  sp === null && atTol === null && overTol && overTol.n === 1 && overTol.first.dx === 3 &&
+  vOnly && vOnly.n === 1 && vOnly.first.dx === 0 && vOnly.first.dw === 0 && vOnly.first.dy === 3 && vOnly.first.dh === 0 &&
+  hOnly && hOnly.first.dh === 4 && hOnly.first.dy === 0 &&
+  /^const ISLAND_TOL_PX = 2;$/m.test(audSrc) && /const g = islandDrift\(r, e, ISLAND_TOL_PX\);/.test(audSrc) &&
+  audSrc.indexOf("رأسيًّا ${g.first.dy}px، ارتفاع ${g.first.dh}px)") !== -1,
+  JSON.stringify([sp, vOnly, hOnly, atTol, overTol]));
 
 // ★ (ر24-ب4 — طافرتان نجتا في ر24-ب2) أمانة الجزر (islandDrift) تحكم بالعرض والارتفاع والموضع الرأسي كما تحكم بالأفقي: حفيدٌ تغيّر عرضه وحده، أو نزل
 // وحده، أو تغيّر ارتفاعه وحده، يُعدّ؛ وعلى الحدّ (بكسلان) لا يُعدّ
@@ -1455,13 +1796,14 @@ expect("verify-package --final (ر24-و، الخطر 3؛ ر28-ب): مانيفس�
   await import(pathToFileURL(path.join(inBox(EXT), "cml-const.js")).href);
   const CC = globalThis.CMLConst, RM = SH.routeMode;
   const br = (d, p) => SHL.isBodyRoute(CC.domain(d).meta, p, RM);
+  // ★ (هـ1-ب3) والمقدّمة ‎/docs/en/intro‎ صارت صفحةً رئيسة بلا متن (bodyRoutes.shell)، وصفحة الشرح مسار متن
   const routesOk = [br("support", "/en/articles/1-zq"), !br("support", "/en/"), !br("support", "/en/collections/1-zq"), br("legal", "/legal/aup"),
-    !br("legal", "/legal/archive/zq"), br("docs", "/docs/en/intro"), br("code", "/docs/en/hooks"), !br("code", "/docs"), !br("code", "/docs/en/changelog"),
+    !br("legal", "/legal/archive/zq"), br("docs", "/docs/en/about-claude/models/overview"), !br("docs", "/docs/en/intro"), br("code", "/docs/en/hooks"), !br("code", "/docs"), !br("code", "/docs/en/changelog"),
     !br("academy", "/courses/zq/zq"), !br("app", "/new")].every(Boolean);
   const v = SHL.selVerdict([
     { d: "legal", page: "/legal/privacy", counts: { bodySel: 0, dirSel: 3, siteLangSel: 1, keepSel: 0 } },
     { d: "legal", page: "/legal/aup", counts: { bodySel: 1, dirSel: 3, siteLangSel: 0, keepSel: 0 } },
-    { d: "docs", page: "/docs/en/intro", counts: { bodySel: 2, dirSel: 9, siteLangSel: null, keepSel: 0 } },
+    { d: "docs", page: "/docs/en/about-claude/models/overview", counts: { bodySel: 2, dirSel: 9, siteLangSel: null, keepSel: 0 } },
     { d: "docs", page: "/docs/en/api/messages", counts: { bodySel: 1, dirSel: 9, siteLangSel: null, keepSel: 4 } },
     { d: "code", page: "/docs/en/hooks", counts: { bodySel: 3, dirSel: -1, siteLangSel: null, keepSel: null } },
   ]).map((x) => x.d + ":" + x.key + ":" + (x.page || "*")).join(",");
@@ -1503,6 +1845,33 @@ expect("verify-package --final (ر24-و، الخطر 3؛ ر28-ب): مانيفس�
     mains === "support=.article_body,privacy=.article_body,academy=article.mdx-article,docs=.docs-prose, .stldocs-root,code=#content" &&
     SHL.missLine({ d: "code", key: "bodyMain", page: "/docs/en/zq" }).indexOf("حاوية المتن") >= 0,
     [JSON.stringify(probe2), v2, JSON.stringify(gapsReal), gapsFake, JSON.stringify(parts), JSON.stringify(partsQ), mains].join(" | "));
+
+  // ★ (هـ5-ط3، ١ رجب ١٤٤٨هـ — F-26) منتقي اللغة حيث يُرى اختيار لغة: الجدول الحقيقي (legal) في DOM مصطنع. (أ) المنتقي في الصفحة (زرٌّ نصُّه English)
+  // والمحدِّد لم يعد يطابقه ⇒ يسقط siteLangSel (انجرافٌ حقيقي يُمسك)؛ (ب) لا منتقي (سياسة الاستخدام منذ 8 ديسمبر 2026) ⇒ لا خلل وسطر علم؛ (ج) المحدِّد
+  // يطابق ⇒ لا خلل؛ (د) صفحة البوابة strict (privacy) بلا منتقي ⇒ يسقط؛ (هـ) قائمة select بخيار English وزرٌّ تسميته تذكر اللغة يُعدّان، وزرٌّ آخر لا؛
+  // (و) رسالة الصنف لـsiteLangSel تقول ما يحدث (لا يحجز، يقرؤها إنجليزية) ولغيره كما كانت؛ (ز) العدّ القديم بلا langChoice يُخفق كما كان
+  const LM = CC.domain("legal").meta;
+  const mkEl = (tag, txt, al, opts) => ({ tagName: tag, textContent: txt, getAttribute: (k) => (k === "aria-label" ? al || null : null), options: opts });
+  const fakeLegal = (els, langHits) => ({ querySelectorAll: (q) => q === SHL.LANG_CHOICE_SEL ? els : q === LM.siteLangSel ? { length: langHits } : { length: 3 } });
+  const run = (els, hits) => vm.runInNewContext(SHL.selProbeSrc(LM), { document: fakeLegal(els, hits) });
+  const pA = run([mkEl("BUTTON", "  English\n "), mkEl("BUTTON", "Zq menu")], 0);
+  const pB = run([mkEl("BUTTON", "Zq menu"), mkEl("A", "Zq link")], 0);
+  const pC = run([mkEl("BUTTON", "English")], 1);
+  const pE = run([mkEl("SELECT", "EnglishZq", null, [{ text: "Zq" }, { text: " English " }]), mkEl("DIV", "Zq", "Select language"), mkEl("BUTTON", "Zq English words")], 0);
+  const vA = SHL.selVerdict([{ d: "legal", page: "/legal/zq-a", counts: pA }, { d: "legal", page: "/legal/zq-b", counts: pB }, { d: "legal", page: "/legal/zq-c", counts: pC }])
+    .filter((x) => x.key === "siteLangSel").map((x) => x.page).join(",");
+  const privP = SHL.SEL_PAGES.find((p) => p.url.endsWith("/legal/privacy")), aupP = SHL.SEL_PAGES.find((p) => p.url.endsWith("/legal/aup"));
+  const strictMiss = SHL.pageMisses(SHL.gateCounts(privP, pB)).join(","), aupMiss = SHL.pageMisses(SHL.gateCounts(aupP, pB)).join(",");
+  const optNull = SHL.gateCounts({ optional: ["keepSel"] }, { keepSel: 0, siteLangSel: 1 }).keepSel === null;
+  const whyL = SHL.selWhy("siteLangSel"), whyB = SHL.selWhy("bodySel");
+  const oldStyle = SHL.pageMisses({ bodySel: 1, dirSel: 1, siteLangSel: 0 }).join(",");
+  expect("sel-health (هـ5-ط3، F-26): siteLangSel لازمٌ حيث يُرى اختيار لغة (langChoice)؛ المنتقي قائمٌ والمحدِّد لا يطابقه يُخفق، وبلا منتقي علمٌ لا خلل، وprivacy strict، ورسالة الصنف",
+    pA.langChoice === 1 && pA.siteLangSel === 0 && pB.langChoice === 0 && pC.siteLangSel === 1 && pE.langChoice === 2 &&
+    vA === "/legal/zq-a" && SHL.noLangChoice(pB) && !SHL.noLangChoice(pA) && !SHL.noLangChoice({ siteLangSel: 0 }) &&
+    strictMiss === "siteLangSel" && aupMiss === "" && optNull && (privP.strict || []).includes("siteLangSel") && !aupP.strict &&
+    whyL.indexOf("nosel") < 0 && whyL.indexOf("لا يحجزها") >= 0 && whyL.indexOf("إنجليزيةً") >= 0 && whyB.indexOf("nosel") >= 0 &&
+    oldStyle === "siteLangSel" && SHL.noLangLine({ d: "legal", page: "/legal/aup" }).indexOf("ليس خللًا") >= 0,
+    [JSON.stringify(pA), JSON.stringify(pB), JSON.stringify(pE), vA, strictMiss, aupMiss, oldStyle].join(" | "));
 }
 
 // ★ (DX0-0، ١٩ جمادى الأولى ١٤٤٨هـ) خريطة الانجراف (drift-map.mjs): الفرق بالكلمات وتشابهه، والأصناف الثلاثة على حدودها، والصفحة نفسها أولًا
@@ -1792,6 +2161,13 @@ expect("verify-package --final (ر24-و، الخطر 3؛ ر28-ب): مانيفس�
   const miDict = path.join(BOX, "mi-ar.json");
   const baseDict = () => ({ ...dictOf("app", { "zq task": "مهمةٌ زقية", "zq tasks": "مهامُّ زقية" }, []),
     plurals: { "Zq free for %d day": { plural: "Zq free for %d days", forms: ["زقي مجانًا", "زقي مجانًا ليومٍ واحد", "زقي مجانًا ليومين", "زقي مجانًا لـ%d أيام", "زقي مجانًا لـ%d يومًا", "زقي مجانًا لـ%d يوم"] } } });
+  // ★ (هـ1-أ، ١٠ جمادى الآخرة ١٤٤٨هـ — reports/R31.md §٢) بلا وسائط، وبمجلد --t10 لا parts/ فيه، ومع --help: طريقة الاستعمال والخروج 2 بلا كتابة
+  {
+    const r0 = run([T("merge-icu.mjs")]), r1 = run([T("merge-icu.mjs"), "--t10=" + path.join(BOX, "no-such-t10")]), r2 = run([T("merge-icu.mjs"), "--help"]);
+    expect("merge-icu (هـ1-أ): بلا وسائط، وبمجلد --t10 لا parts/ فيه، ومع --help: تطبع طريقة الاستعمال وتخرج 2 (لا انهيار ولا مجلدٌ افتراضي)",
+      [r0, r1, r2].every((x) => x.code === 2 && /طريقة الاستعمال/.test(x.out) && !/at file:|Error:/.test(x.out)) && /--t10= مفقود/.test(r0.out) && /لا مجلد parts/.test(r1.out),
+      JSON.stringify([r0, r1, r2].map((x) => [x.code, x.out.slice(0, 160)])));
+  }
   writeT10(mi, FINALS);
   writeJson(miDict, baseDict());
   const runMI = (extra) => run([T("merge-icu.mjs"), "--t10=" + mi, "--dict=" + miDict, "--out=" + miOut, ...(extra || [])]);
@@ -1856,6 +2232,41 @@ expect("verify-package --final (ر24-و، الخطر 3؛ ر28-ب): مانيفس�
     [r.code, r.out.slice(-500), [...kinds].join(",")].join(" | "));
 }
 
+// ★ (هـ5-ب، ٢٦ جمادى الآخرة ١٤٤٨هـ) +2: merge-icu — (١) ‎--r-vars=time‎: خانة الوقت في نمط كل قسمٍ وفي الزوج تُضيَّق إلى TIME_SHAPE وتُكتب ‎%R‎
+// (والنمط front يسبق القائم بطوله)، وبلا الخيار تبقى ‎(.+?)‎ و‎$n‎ كما كانت؛ وبالمحرّك تُعرَّب الساعة والماضي النسبي وصيغة أداة التنكير، وقيمةٌ
+// خارج الشكل لا يطابقها النمط المضيَّق. (٢) ‎--fmt-vars=display‎: المتغيّر الذي يعرض عدد الجمع منسَّقًا يصير مدخلَ جمعٍ بشكل المحرّك، وبالمحرّك
+// يُعرَّب العدد ذو فواصل الآلاف بقسمه («1,234» many و«1,003» few) ويبقى بفواصله؛ وبلا الخيار لا مدخل جمع. نصوصٌ اصطناعية «Zq…» لا نصَّ من الموقع
+{
+  const MI = await import(pathToFileURL(T("merge-icu.mjs")).href);
+  const { makeLookup } = await import(pathToFileURL(T("partial-english.mjs")).href);
+  const PS = await import(pathToFileURL(T("pattern-shapes.mjs")).href);
+  const PL6 = (z, o, t, f, m, x) => `zero {${z}} one {${o}} two {${t}} few {${f}} many {${m}} other {${x}}`;
+  const enT = "Zq last {time} · {count, plural, one {# zqitem} other {# zqitems}}";
+  const arT = "آخر زق {time} · {count, plural, " + PL6("# عنصر", "عنصر واحد", "عنصران", "# عناصر", "# عنصرًا", "# عنصر") + "}";
+  const a = MI.convertMessage(enT, arT, { rVars: ["time"] }), b = MI.convertMessage(enT, arT, {});
+  const aCats = (a.cats || []), aPairs = (a.pairs || []);
+  const okA = a.ok && aCats.length === 3 && aCats.every((p) => p.front === true && p.re.includes(PS.TIME_SHAPE) && /%R1/.test(p.ar) && !/\$1(?!\d)/.test(p.ar)) &&
+    aPairs.length === 3 && aPairs.every((p) => JSON.stringify(p.r) === '["time"]');
+  const okB = b.ok && b.cats.length === 3 && b.cats.every((p) => !p.front && p.re.startsWith("^Zq last (.+?) · ") && /\$1/.test(p.ar)) && b.pairs.every((p) => !p.r);
+  const dictR = { _meta: { language: "ar" }, strings: { yesterday: "أمس" }, patMaps: {}, patterns: aCats.map((p) => ({ en: p.en, re: p.re, ar: p.ar })),
+    plurals: { "%d hour ago": { plural: "%d hours ago", forms: ["قبل أقل من ساعة", "قبل ساعة", "قبل ساعتين", "قبل %d ساعات", "قبل %d ساعة", "قبل %d ساعة"] } } };
+  const LR = makeLookup(dictR), got = (t) => { const r = LR.lookup(t); return r && r.out; };
+  const okR = got("Zq last 3 hours ago · 11 zqitems") === "آخر زق قبل 3 ساعات · 11 عنصرًا" && got("Zq last an hour ago · 3 zqitems") === "آخر زق قبل ساعة · 3 عناصر" &&
+    got("Zq last yesterday · 100 zqitems") === "آخر زق أمس · 100 عنصر" && !got("Zq last Dec 5 · 11 zqitems") && !got("Zq last a few seconds ago · 11 zqitems");
+  expect("★ هـ5-ب (1): merge-icu ‎--r-vars=time‎ يضيّق خانة الوقت في أنماط الأقسام والأزواج إلى TIME_SHAPE ويكتبها ‎%R‎ (front)، وبالمحرّك تُعرَّب الساعة والماضي النسبي وصيغة أداة التنكير، وما خارج الشكل لا يطابق؛ وبلا الخيار ‎(.+?)‎ كما كان",
+    okA && okB && okR, JSON.stringify({ okA, okB, okR, a: a.why || aCats.length + "/" + aPairs.length, r: got("Zq last 3 hours ago · 11 zqitems") }));
+  const enF = "{count, plural, one {{display} zqfile} other {{display} zqfiles}}";
+  const arF = "{count, plural, " + PL6("{display} ملف", "ملف واحد", "ملفان", "{display} ملفات", "{display} ملفًا", "{display} ملف") + "}";
+  const f = MI.convertMessage(enF, arF, { fmtVars: ["display"] }), g = MI.convertMessage(enF, arF, {});
+  const LF = makeLookup({ _meta: { language: "ar" }, strings: {}, patterns: [], plurals: f.plurals || {} }), gf = (t) => { const r = LF.lookup(t); return r && r.out; };
+  const okF = f.ok && f.cls === "plural-entry" && Object.keys(f.plurals).length === 1 && gf("1,234 zqfiles") === "1,234 ملفًا" && gf("1,003 zqfiles") === "1,003 ملفات" &&
+    gf("1,000 zqfiles") === "1,000 ملف" && gf("12 zqfiles") === "12 ملفًا" && gf("1 zqfile") === "ملف واحد" && gf("2 zqfiles") === "ملفان";
+  const rs = MI.concreteRenders(enF, arF, [], { fmtVars: ["display"], rVars: [], R: () => undefined });
+  const okRt = rs.some((r) => r.en[0].t === "1,234 zqfiles" && r.ar[0].t === "1,234 ملفًا");
+  expect("★ هـ5-ب (2): merge-icu ‎--fmt-vars=display‎ يجعل العدد المنسَّق مدخلَ جمعٍ بشكل المحرّك، وبالمحرّك «1,234» و«1,003» و«1,000» بأقسامها وفواصلها، والذهاب والإياب يعرضه منسَّقًا؛ وبلا الخيار لا مدخل جمع",
+    okF && okRt && (!g.ok || Object.keys(g.plurals).length === 0), JSON.stringify({ okF, okRt, f: f.why || f.cls, g: g.why || Object.keys(g.plurals).length, x: gf("1,234 zqfiles") }));
+}
+
 // ★ (ر24-د2، مراجعة ر24-د، ٢٠ جمادى الأولى ١٤٤٨هـ) +4: بوابة الجلب (fetch-gate.mjs، F-03) — نداءٌ مجرّد يُخفقها وشجرة الإضافة اليوم تمرّ؛ وحكم روابط الفحصين
 // (scanUrlOk، F-05) يرفض http في صفحة https؛ ونسخُ applyTermEdits يتخطّى مفتاح ‎"__proto__"‎ المملوك فلا يتبدّل نموذج كائنٍ ولا يُقبل التعديل
 {
@@ -1863,7 +2274,7 @@ expect("verify-package --final (ر24-و، الخطر 3؛ ر28-ب): مانيفس�
   const fx = path.join(BOX, "fetch-gate-fixture");
   fs.mkdirSync(fx, { recursive: true });
   fs.writeFileSync(path.join(fx, "ok.js"), 'fetch(chrome.runtime.getURL("a.json"));\nfetch(u, { credentials: "omit", redirect: "error" });\n// fetch(u)\nvar s = "fetch(u)";\nif (typeof fetch === "function") {}\n' +
-    'fetch(u, { ...o, credentials: "omit" });\nvar t = \'x["fetch"]\', q = o["signal"];\n');
+    'fetch(u, { ...o, credentials: "omit", redirect: "error" });\nvar t = \'x["fetch"]\', q = o["signal"];\n');
   const okOnly = FG.scanDir(fx);
   fs.writeFileSync(path.join(fx, "bad.js"), 'fetch(u).then(function (r) { return r.text(); });\nself.fetch(u, { signal: s });\nvar f = fetch;\nfetch(u, c ? { credentials: "omit" } : {});\nnew XMLHttpRequest();\n' +
     'fetch(u, { credentials: "omit", credentials: "include" });\nfetch(u, { credentials: "omit", ...o });\nself["fetch"](u);\n');
@@ -1871,6 +2282,25 @@ expect("verify-package --final (ر24-و، الخطر 3؛ ر28-ب): مانيفس�
   expect("بوابة الجلب (ر24-د2، F-03): fetch مجرّدٌ أو عضوٌ بلا credentials:\"omit\" في كائن خياراته، أو مُسنَدٌ بلا نداء، أو خياراتٌ شرطية، أو XMLHttpRequest، أو credentials تاليةٌ تغلب omit، أو نشرٌ بعدها، أو fetch بفهرسٍ نصّي (مراجعة ر24-د2) — كلٌّ مخالفة؛ وملف الحزمة (getURL) والتعليق والسلسلة وtypeof والنشرُ قبل omit لا",
     okOnly.length === 0 && withBad.length === 8 && withBad.every((v) => v.file === "bad.js") && same(withBad.map((v) => v.line), [1, 2, 3, 4, 5, 6, 7, 8]),
     JSON.stringify([okOnly, withBad]));
+  // ★ (هـ3، ٢٥ جمادى الآخرة ١٤٤٨هـ، R24D2 §٢) +2: منع التحويل شرطٌ في البوابة لا عرف — طلبٌ إلى غير الحزمة بلا redirect:"error" بجوار credentials:"omit"
+  // يُخفقها (وكذلك redirect تاليةٌ تغلبه، أو نشرٌ بعده، أو مختصرةٌ، أو رابطُ الحزمة في متغيّر)؛ والطلب نفسه بـredirect:"error" يمرّ
+  {
+    const fr = path.join(BOX, "fetch-gate-redirect");
+    fs.rmSync(fr, { recursive: true, force: true }); fs.mkdirSync(fr, { recursive: true });
+    fs.writeFileSync(path.join(fr, "noredir.js"), 'fetch(u, { credentials: "omit" });\nfetch(u, { credentials: "omit", redirect: "follow" });\nfetch(u, { redirect: "error", credentials: "omit", redirect: "manual" });\n' +
+      'fetch(u, { redirect: "error", ...o, credentials: "omit" });\nfetch(u, { credentials: "omit", redirect });\nvar g = chrome.runtime.getURL("a.json"); fetch(g, { credentials: "omit" });\n' +
+      'fetch(chrome.runtime.getURL("a") && u, { credentials: "omit" });\nfetch(chrome.runtime.getURL("a").concat(u));\n');
+    const noRedir = FG.scanDir(fr);
+    expect("★ بوابة الجلب (هـ3): fetch إلى غير الحزمة بلا redirect:\"error\" بجوار credentials:\"omit\" مخالفة — غائبًا، أو follow، أو تاليًا يغلبه، أو قبل نشرٍ، أو مختصرًا، أو رابطُ الحزمة في متغيّر، أو وسيطٌ يبدأ بـchrome.runtime.getURL(…) ولا ينتهي به (مراجعة هـ3)",
+      noRedir.length === 8 && same(noRedir.map((v) => v.line), [1, 2, 3, 4, 5, 6, 7, 8]) && noRedir.slice(0, 7).every((v) => /redirect/.test(v.why)) && /credentials/.test(noRedir[7].why),
+      JSON.stringify(noRedir));
+    fs.writeFileSync(path.join(fr, "noredir.js"), 'fetch(u, { credentials: "omit", redirect: "error" });\nfetch(u, { redirect: "error", credentials: "omit", signal: s });\n' +
+      'fetch(u, { ...o, "redirect": \'error\', credentials: "omit" });\nvar g = chrome.runtime.getURL("a.json"); fetch(g, { credentials: "omit", redirect: "error" });\nfetch(chrome.runtime.getURL("b.json"));\n' +
+      'fetch( chrome.runtime.getURL("c/" + (n || "x") + ".json") , c ? { signal: s } : undefined);\n');
+    const withRedir = FG.scanDir(fr);
+    expect("★ بوابة الجلب (هـ3): والطلبات نفسها بـredirect:\"error\" (بأي ترتيبٍ مع credentials:\"omit\" ولا يتلوهما ما يبدّلهما) تمرّ، وملف الحزمة بـchrome.runtime.getURL(…) نفسه معفى",
+      withRedir.length === 0, JSON.stringify(withRedir));
+  }
   const tree = FG.scanDir(EXT);
   expect("بوابة الجلب (ر24-د2، F-03): شجرة الإضافة اليوم بلا مخالفة (والبوابة في check-syntax.mjs)", tree.length === 0 && /scanDir\(EXT\)/.test(fs.readFileSync(T("check-syntax.mjs"), "utf8")),
     JSON.stringify(tree));
@@ -1944,6 +2374,27 @@ expect("verify-package --final (ر24-و، الخطر 3؛ ر28-ب): مانيفس�
       MS["Zq gamma {name} one."] === undefined,
     mb.out.slice(-400));
   fs.rmSync(BD, { recursive: true, force: true });
+  // ★ (هـ5-هـ، F-16) merge-batches يحفظ ترتيب المفاتيح القائم ويلحق الجديد بعده بترتيب إضافته: قاموسٌ مفاتيحه بغير ترتيب localeCompare
+  // وعدّاده متقادم، فدفعةٌ بلا مفتاحٍ جديد (قائمٌ بقيمةٍ أخرى بلا override، وقائمٌ بقيمته) لا تغيّر منه بايتًا، ودفعةٌ بمفتاحين جديدين لا تحرّك قائمًا.
+  // والأداة قبل الإصلاح تفرز الكائن كله بـlocaleCompare فيُخفق الشرطان
+  {
+    const appBefore = fs.readFileSync(APP, "utf8");
+    const ORD = { "zq-tail": "ذيل", "Zq zeta": "زيتا", "Zq alpha": "ألفا", "zq Mid": "وسط", "Zq Beta": "بيتا", "Zq_under": "تحت" };
+    const ordText = JSON.stringify({ _meta: { language: "ar", direction: "rtl", domain: "app", count: 99 }, strings: ORD, plurals: {}, patterns: [] }, null, 2) + "\n";
+    fs.writeFileSync(APP, ordText, "utf8");
+    fs.mkdirSync(BD, { recursive: true });
+    fs.writeFileSync(path.join(BD, "zq-ord.json"), JSON.stringify([{ en: "Zq zeta", ar: "زيتا أخرى" }, { en: "zq Mid", ar: "وسط" }]), "utf8");
+    const o1 = run([T("merge-batches.mjs")]);
+    const same1 = fs.readFileSync(APP, "utf8") === ordText;
+    fs.writeFileSync(path.join(BD, "zq-ord.json"), JSON.stringify([{ en: "Zq new b", ar: "جديد ب" }, { en: "Zq alpha", ar: "ألفا أخرى" }, { en: "Zq New a", ar: "جديد أ" }]), "utf8");
+    const o2 = run([T("merge-batches.mjs")]);
+    let k2 = [], c2 = null; try { const j = JSON.parse(fs.readFileSync(APP, "utf8")); k2 = Object.keys(j.strings); c2 = j._meta.count; } catch {}
+    expect("★ هـ5-هـ (F-16): merge-batches يحفظ ترتيب المفاتيح القائم — دفعةٌ بلا مفتاحٍ جديد لا تغيّر من القاموس بايتًا (ولا عدّاده المتقادم)، ودفعةٌ بمفتاحين جديدين تلحقهما بعد القائم بترتيب إضافتهما ولا تحرّك قائمًا (لا إعادة فرزٍ بـlocaleCompare)",
+      o1.code === 0 && same1 && o2.code === 0 && same(k2, [...Object.keys(ORD), "Zq new b", "Zq New a"]) && c2 === 8,
+      same1 + " " + JSON.stringify(k2) + " " + c2 + " " + o2.out.slice(-200));
+    fs.writeFileSync(APP, appBefore, "utf8");
+  }
+  fs.rmSync(BD, { recursive: true, force: true });
   // manual-patterns: الوصفة وحرّاسها
   const FD = path.join(BOX, "finals-h0b");
   writeJson(path.join(FD, "v99.json"), [
@@ -1981,6 +2432,29 @@ expect("verify-package --final (ر24-و، الخطر 3؛ ر28-ب): مانيفس�
       st(6) === "not-literal" && st(7) === "regex-differs-from-template" &&
       mpat && SH.patternApply(new RegExp(mpat.re), mpat.ar, "1,200 Team zq seats until Dec 5, 2026", SH.toolRes({})).out === "1,200 من مقاعد Team التجريبية حتى 5 ديسمبر 2026",
     JSON.stringify(rp.rows) + " " + JSON.stringify(mpat) + mp.out.slice(-300));
+  // ★ (هـ4-و) manual-patterns: رمزا الوقت ‎{x:time}‎ واليوم ‎{x:wday}‎ (‎%R‎ و‎%W‎ في العربية)، وقيمةٌ خارج الجدول المغلق لا تطابق،
+  // ونمطهما قبل العامّ القائم ذي الطول الحرفي نفسه
+  writeJson(path.join(FD, "v98.json"), [
+    { en: "Zq runs at {time} {tz}", ar: "التشغيل التجريبي الساعة {time} {tz}" },
+    { en: "Zq every {day} at {time}", ar: "تجريبي كل {day} الساعة {time}" },
+  ]);
+  const RC2 = path.join(BOX, "recipe-h4f.json"), RP2 = path.join(BOX, "recipe-h4f-report.json");
+  fs.writeFileSync(RC2, JSON.stringify([
+    { en: "Zq runs at {time} {tz}", regex: "^Zq runs at {time:time} {tz:token}$", "ar-from": "v98#1", why: "typed", sample: "Zq runs at 9:00 AM PST" },
+    { en: "Zq every {day} at {time}", regex: "^Zq every {day:wday} at {time:time}$", "ar-from": "v98#2", why: "typed", sample: "Zq every Monday at 3 PM" },
+  ]), "utf8");
+  writeJson(APP, dictOf("app", {}, [{ en: "Zq every {x}", re: "^Zq every (.+?)$", ar: "تجريبي كل $1" }, { en: "Zq runs at {t}", re: "^Zq runs at (.+?)$", ar: "خام $1" }]));
+  const mp2 = run([T("manual-patterns.mjs"), "--recipe=" + RC2, "--finals=t14=" + FD, "--report=" + RP2]);
+  let rp2 = { rows: [] }; try { rp2 = JSON.parse(fs.readFileSync(RP2, "utf8")); } catch {}
+  let mpd2 = {}; try { mpd2 = JSON.parse(fs.readFileSync(APP, "utf8")); } catch {}
+  const HFP = mpd2.patterns || [], HFR = SH.toolRes({});
+  const ap2 = (t) => { for (const p of HFP) { const r = SH.patternApply(new RegExp(p.re), p.ar, t, HFR); if (r) return r.out; } return null; };
+  const iT = HFP.findIndex((p) => p.en === "Zq runs at {time} {tz}"), iW = HFP.findIndex((p) => p.en === "Zq every {day} at {time}"), iG = HFP.findIndex((p) => p.en === "Zq every {x}");
+  expect("★ manual-patterns (هـ4-و): ‎{x:time}‎ و‎{x:wday}‎ يُكتبان ‎%R‎ و‎%W‎ فتُعرَّب قيمتهما (الساعة واسم اليوم)، وقيمةٌ خارج الجدول المغلق تبلغ العامّ كما كانت، ونمطهما قبل العامّ",
+    rp2.added === 2 && HFP[iT] && HFP[iT].ar === "التشغيل التجريبي الساعة %R1 $2" && HFP[iW] && HFP[iW].ar === "تجريبي كل %W1 الساعة %R2" && iW < iG &&
+      ap2("Zq runs at 9:00 AM PST") === "التشغيل التجريبي الساعة 9:00 صباحًا PST" && ap2("Zq every Monday at 3 PM") === "تجريبي كل الاثنين الساعة 3 مساءً" &&
+      ap2("Zq every Someday at 3 PM") === "تجريبي كل Someday at 3 PM" && ap2("Zq runs at noon PST") === "خام noon PST",
+    JSON.stringify(rp2.rows) + " " + JSON.stringify(HFP) + " " + [ap2("Zq runs at 9:00 AM PST"), ap2("Zq every Monday at 3 PM")].join(" | ") + mp2.out.slice(-200));
   // الأعداد بفاصلة الآلاف في النسخة العقدية من البحث (partial-english makeLookup، كالمحرّك)
   const PE = await import(pathToFileURL(T("partial-english.mjs")).href);
   const lk = PE.makeLookup({ strings: {}, plurals: { "%d zq run": { plural: "%d zq runs", forms: ["لا تشغيل", "تشغيل واحد", "تشغيلان", "%d تشغيلات", "%d تشغيلًا", "%d تشغيل"] } }, patterns: [] });
@@ -2003,6 +2477,451 @@ expect("verify-package --final (ر24-و، الخطر 3؛ ر28-ب): مانيفس�
       k4.code === 0 && by4.literal === 1 && by4.missing === 1, JSON.stringify(k4s || {}) + " " + k4.out.slice(-300));
     fs.rmSync(RUN4, { recursive: true, force: true });
   }
+}
+
+// ★ (م2-ج، ٢١ جمادى الآخرة ١٤٤٨هـ) محدِّدات اتجاه مربع الكتابة وعناوين المحادثات (CMLConst.COMPOSER_SEL) من مصادرها المقيسة: كل اسم صنفٍ أو سمةٍ في
+// سطور المحرِّر والنص المؤقت حاضرٌ في لقطة أوراق claude.ai (web/code/sitecss)، ومحدِّدات العناوين بأعيانها من skipSel التطبيق (APP_USER_NAMED، حزم
+// الموقع). فمحادثات claude.ai خلف الدخول لا تبلغها صحة المحدِّدات الحيّة (rtl-audit --selectors-only)، ولقطةٌ جديدة سقط منها اسمٌ تُخفق هنا. ويُترك
+// في بنيةٍ بلا اللقطة (النشر)
+{
+  const SNAP = path.join(ROOT, "code", "sitecss");
+  if (fs.existsSync(SNAP) && globalThis.CMLConst && globalThis.CMLConst.COMPOSER_SEL) {
+    const C0 = globalThis.CMLConst, CS = C0.COMPOSER_SEL;
+    const css = fs.readdirSync(SNAP).filter((f) => f.endsWith(".css")).map((f) => fs.readFileSync(path.join(SNAP, f), "utf8")).join("\n");
+    const names = [...new Set([CS.lines].concat(CS.holder).join(" ").match(/\.[A-Za-z][\w-]*|\[[a-z][\w-]*/g).map((x) => x.replace(/^[.[]/, "")))];
+    const miss = names.filter((n) => !/^(p|li)$/.test(n) && css.indexOf(n) < 0);
+    const skip = String((C0.domain("app").meta || {}).skipSel || "");
+    const notUN = CS.titles.filter((t) => skip.indexOf(t) < 0);
+    const sheet = C0.composerSheet();
+    expect("★ م2-ج: محدِّدات مربع الكتابة والنص المؤقت في لقطة أوراق الموقع، والعناوين من skipSel التطبيق، والورقة 12 قاعدة plaintext وstart بلا dir",
+      names.length >= 5 && !miss.length && !notUN.length && (sheet.match(/\{ unicode-bidi: plaintext !important; text-align: start !important; \}/g) || []).length === 12 &&
+      !/\bdir\b/.test(sheet.replace(/data-cml/g, "")), JSON.stringify({ names, miss, notUN }));
+  } else skipped.push("محدِّدات م2-ج (لا لقطة web/code/sitecss في هذه البنية)");
+}
+
+// ★ (هـ1-ج، ١٦ جمادى الآخرة ١٤٤٨هـ — القرار 178) حارس المستودع (.claude/hooks/guard.mjs): فحصه الذاتي يغذّيه بنداءاتٍ JSON على نسخٍ مصطنعة،
+// كل ممنوعٍ يُمنع (2) وكل مسموحٍ يمرّ (0)، ومنها أوامر الدفع التي يكتبها المنسّق؛ ولا يُشغَّل أمرٌ حقيقي. وهو من أدوات التطوير (.claude/ لا يُنشر):
+// يُترك في بنيةٍ بلا .claude/hooks ويُذكر متروكًا
+const GUARD_TEST = path.join(ROOT, "..", ".claude", "hooks", "guard.selftest.mjs");
+if (fs.existsSync(GUARD_TEST)) {
+  const g = spawnSync(process.execPath, [GUARD_TEST], { encoding: "utf8", timeout: 120000 });
+  const gl = ((g.stdout || "") + (g.stderr || "")).trim();
+  const gm = /GUARD: (\d+)\/(\d+) \(blocked (\d+), allowed (\d+)\)/.exec(gl);
+  expect("★ حارس المستودع (هـ1-ج): كل صيغةٍ ممنوعة تُمنع بالخروج 2 وكل مسموحةٍ تمرّ بالخروج 0 (20 حالةً على الأقل في كلٍّ منهما)",
+    g.status === 0 && gm && gm[1] === gm[2] && +gm[3] >= 20 && +gm[4] >= 20, gl.slice(-600));
+} else skipped.push("حارس المستودع (.claude/hooks/guard.selftest.mjs غير موجود في هذه البنية)");
+
+// ★ (ت20-11-ج، ٢٣ جمادى الآخرة ١٤٤٨هـ — القرارات 188 و189 و190) الجدول tagged (الرسالة الموسومة كاملة): حارس البناء يوقف المدخل المختلّ ويبني السليم
+// فهرسًا في dictionary.js؛ وكاتبه merge-tagged يقبل ما يصحّ ذهابه وإيابه ويرفض كل سببٍ بسببه (بنية الوسوم، نصّ الشيفرة، المقطع بلا عقدة،
+// والانسكاب على رسالةٍ أخرى مع ‎--catalog‎)؛ وtoolRes يأخذ patMaps القاموس كما يأخذه المحرّك
+{
+  const appTg = (tagged) => writeJson(APP, { ...dictOf("app", { "Zq Settings": "إعداداتٌ تجريبية" }, []), tagged });
+  appTg({ "Zq saved ⟦1⟧draft now": "حُفظت" });
+  let tb = run([T("build.mjs")]);
+  expect("★ ت20-11-ج: حارس البناء يوقف مدخلًا مختلًّا في الجدول tagged (علامةٌ بلا إغلاق) بالخروج غير الصفري ويسمّيه",
+    tb.code !== 0 && /tagged/.test(tb.out), tb.out.slice(-400));
+  appTg({ "Zq saved ⟦1⟧draft⟦/1⟧ now": "حُفظت ⟦1⟧المسودة⟦/1⟧ الآن" });
+  tb = run([T("build.mjs")]);
+  const djs = fs.existsSync(path.join(inBox(EXT), "dictionary.js")) ? fs.readFileSync(path.join(inBox(EXT), "dictionary.js"), "utf8") : "";
+  expect("★ ت20-11-ج: المدخل السليم يُبنى فهرسًا (بصمةٌ ومقاطع ثابتة) في dictionary.js وحده",
+    tb.code === 0 && /\\?"tagged\\?"/.test(djs) && /\\?"frag\\?"/.test(djs), tb.out.slice(-400));
+  const FIN = path.join(BOX, "tg-finals.json"), CATF = path.join(BOX, "tg-cat.json");
+  writeJson(FIN, [
+    { id: "t1", en: "Zq saved <b>the draft</b> now", ar: "حُفظت <b>المسودةُ</b> الآن" },
+    { id: "t2", en: "Zq open <b>{name}</b> in the editor", ar: "افتح <b>{name}</b> في المحرّر" },
+    { id: "t3", en: "Zq a <b>x</b> y", ar: "أ <i>x</i> ي" },
+    { id: "t4", en: "Zq run <code>npm i</code> now", ar: "شغّل <code>npm install</code> الآن" },
+    { id: "t5", en: "Zq saved<b>draft</b>", ar: "<b>المسودة</b> حُفظت" }]);
+  writeJson(CATF, { t2: "Zq open <b>{name}</b> in the editor", x9: "Zq open <b>settings</b> in the editor" });
+  appTg({});
+  const mt = run([T("merge-tagged.mjs"), "--finals=" + FIN, "--dict=" + APP, "--out=" + path.join(BOX, "tg-out")]);
+  const rep = fs.existsSync(path.join(BOX, "tg-out", "report.json")) ? JSON.parse(fs.readFileSync(path.join(BOX, "tg-out", "report.json"), "utf8")) : { refused: [], accepted: [] };
+  const why = Object.fromEntries(rep.refused.map((r) => [r.id, r.why]));
+  expect("★ ت20-11-ج: merge-tagged يقبل t1 وt2 (ذهابٌ وإيابٌ يعطي الرسمي) ويرفض بنية الوسوم وتغيّر نص الشيفرة والمقطع بلا عقدة",
+    mt.code === 0 && rep.accepted.map((a) => a.id).join() === "t1,t2" && why.t3 === "tag-structure" && why.t4 === "code-body" && why.t5 === "nodeless-slot",
+    mt.out.slice(-300) + JSON.stringify(why));
+  const mc = run([T("merge-tagged.mjs"), "--finals=" + FIN, "--dict=" + APP, "--catalog=" + CATF, "--out=" + path.join(BOX, "tg-out2"), "--write"]);
+  const rep2 = JSON.parse(fs.readFileSync(path.join(BOX, "tg-out2", "report.json"), "utf8"));
+  const after = JSON.parse(fs.readFileSync(APP, "utf8")).tagged || {};
+  expect("★ ت20-11-ج: مع ‎--catalog‎ يُرفض الرمز الذي يلتقط نصَّ رسالةٍ أخرى ثابتًا (cascade)، ويُكتب الباقي وحده في الجدول مرتّبًا",
+    mc.code === 0 && rep2.refused.some((r) => r.id === "t2" && r.why === "cascade: x9") && Object.keys(after).join("|") === "Zq saved ⟦1⟧the draft⟦/1⟧ now",
+    mc.out.slice(-300) + JSON.stringify(Object.keys(after)));
+  const xc = (() => { appTg({ "Zq saved ⟦1⟧draft⟦/1⟧ now": "حُفظت ⟦2⟧المسودة⟦/2⟧ الآن" }); return run([T("cross-check-patterns.mjs")]); })();
+  expect("★ ت20-11-ج: cross-check-patterns يعدّ المدخل المختلّ في الجدول tagged (ترتيب علامات القيمة) ويخرج غير صفري",
+    xc.code !== 0 && /tagged/.test(xc.out), xc.out.slice(-400));
+  const rP = SH.toolRes({}, { P: { PM: "م" } }), r0 = SH.toolRes({});
+  expect("★ ت20-11-ج (ك): toolRes يأخذ patMaps القاموس (‎PM → م‎)، وبلاه الجدول المشترك (‎مساءً‎)، ولا مفتاح خارج الجدول المغلق",
+    rP.P("PM") === "م" && rP.P("AM") === "صباحًا" && r0.P("PM") === "مساءً" && rP.P("XM") === undefined, JSON.stringify([rP.P("PM"), rP.P("AM"), r0.P("PM")]));
+  // ★ (ت20-11-د، قرار المنسّق (م)) مرشِّح الجدول يُختار في البناء: أطول مقطعٍ ثابتٍ في المفتاح وحده إن كان من أربعة أحرفٍ فأكثر (لا الكلمات القصيرة)،
+  // ومفتاحٌ مقاطعه كلها دون أربعة أحرف يبقى مرشِّحه مقاطعَه كلها
+  const tix = SH.taggedIndex({ "Zq ⟦1⟧here⟦/1⟧ to continue now.": "انقر ⟦1⟧هنا⟦/1⟧ للمتابعة.", "Go ⟦1⟧on⟦/1⟧ up": "اذهب ⟦1⟧على⟦/1⟧ فوق" });
+  expect("★ ت20-11-د (م): مرشِّح الجدول tagged أطول مقطعٍ من أربعة أحرفٍ فأكثر لكل مفتاح، والمفتاح القصير المقاطع كلُّها",
+    Object.keys(tix.frag).sort().join("|") === "Go|on|to continue now.|up" && Object.keys(tix.fp).length === 2, JSON.stringify(Object.keys(tix.frag)));
+  // ★ (هـ4-هـ، ٢٦ جمادى الآخرة ١٤٤٨هـ) المرشِّح على مقطعٍ ثابتٍ بين رمزين (mid): مفتاحٌ أطولُ مقاطعه دون ثمانية أحرف («Stop») ومفتاحٌ بلا مقطعٍ ثابتٍ بحرف
+  // يأخذان مقطعَهما بين رمزين (اثنا عشر حرفًا فأكثر) في mid لا في frag، ويُقبل الثاني (taggedCheck)، والمحرّك يسأل بالاحتواء (tagMidHit)
+  const mix = SH.taggedIndex({ "Stop ⟦1⟧~/.zshenv⟦/1⟧ on {host:token} from asking. Ask {host:token}’s admin.": "امنع ⟦1⟧~/.zshenv⟦/1⟧ على {host:token} من السؤال. اسأل مسؤول {host:token}.",
+    "⟦1⟧{who:word} lost the zq seat⟦/1⟧, since zq never listed {team:token}.": "⟦1⟧فقد {who:word} مقعد زق⟦/1⟧، لأن زق لم يُدرج {team:token}." });
+  const mixC = SH.taggedCompile(mix);
+  expect("★ هـ4-هـ: المرشِّح بين رمزين في mid (لا «Stop» في frag)، والمفتاح بلا مقطعٍ ثابتٍ يُقبل، والاحتواء يطابق والكلمة وحدها لا",
+    Object.keys(mix.frag).length === 0 && Object.keys(mix.mid || {}).sort().join("|") === ", since zq never listed|from asking. Ask" && mix.typed.length === 2 &&
+    SH.tagMidHit(mixC, "on zq-host from asking. Ask zq-host’s admin.") === true && SH.tagMidHit(mixC, "Stop") === false &&
+    SH.tagMidHit(SH.taggedCompile(tix), "to continue now.") === false &&
+    SH.taggedFind(mixC, "⟦1⟧Zq Doe lost the zq seat⟦/1⟧, since zq never listed zq-team.", null) === "⟦1⟧فقد Zq Doe مقعد زق⟦/1⟧، لأن زق لم يُدرج zq-team.",
+    JSON.stringify([mix.frag, mix.mid, mix.typed.length]));
+  // ★ (هـ2-أ، ٢٥ جمادى الآخرة ١٤٤٨هـ — ت20-11-هـ §٩) الانسكاب يعرف مداخل الضحايا الثابتة، وحارس الخانة العامة، وقاعدة الأكثر لكل مفتاح (المثنّى)
+  const mtRep = (dir) => { const f = path.join(BOX, dir, "report.json"); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : { refused: [], accepted: [], shielded: [] }; };
+  const whyOf = (r) => Object.fromEntries((r.refused || []).map((x) => [x.id, x.why]));
+  const FS2 = path.join(BOX, "tg-fin-s.json"), CS2 = path.join(BOX, "tg-cat-s.json"), CA2 = path.join(BOX, "tg-cat-s-ar.json"), KP2 = path.join(BOX, "tg-keep.json");
+  writeJson(FS2, [
+    { id: "s1", en: "Zq allow <b>{file}</b> now?", ar: "اسمح <b>{file}</b> الآن؟" },
+    { id: "g1", en: "Zq let <b>{action}</b> go?", ar: "دع <b>{action}</b> يمضي؟" }]);
+  writeJson(CS2, { s1: "Zq allow <b>{file}</b> now?", v1: "Zq allow <b>everything</b> now?", g1: "Zq let <b>{action}</b> go?", w1: "Zq let <b>the job</b> go?" });
+  writeJson(CA2, { s1: "اسمح <b>{file}</b> الآن؟", v1: "اسمح <b>بكل شيء</b> الآن؟", g1: "دع <b>{action}</b> يمضي؟", w1: "دع <b>المهمة</b> تمضي؟" });
+  writeJson(KP2, { g1: { keep: ["action"], why: "selftest" } });
+  appTg({ "Zq allow ⟦1⟧everything⟦/1⟧ now?": "اسمح ⟦1⟧بكل شيء⟦/1⟧ الآن؟", "Zq let ⟦1⟧the job⟦/1⟧ go?": "دع ⟦1⟧المهمة⟦/1⟧ تمضي؟" });
+  const ms = run([T("merge-tagged.mjs"), "--finals=" + FS2, "--dict=" + APP, "--catalog=" + CS2, "--catalog-ar=" + CA2, "--out=" + path.join(BOX, "tg-s1")]);
+  const rs = mtRep("tg-s1"), ws = whyOf(rs);
+  expect("★ هـ2-أ (1): الضحية التي يحميها مدخلها الثابت ليست انسكابًا: يُقبل الرمز الذي يطابق مفتاحها ويُسرد في shielded، ولا يتغيّر نصّها",
+    ms.code === 0 && rs.accepted.some((a) => a.id === "s1") && (rs.shielded || []).some((x) => x.id === "s1" && x.victim === "v1"), ms.out.slice(-300) + JSON.stringify(ws));
+  expect("★ هـ2-أ (2): خانةٌ عامة ‎{x:word}‎ تلتقط نصًّا إنجليزيًّا ثابتًا من رسالةٍ أخرى رسميُّها عربي تُرفض generic-slot ولو حمى الضحيةَ مدخلُها",
+    ws.g1 === "generic-slot: {action} ← w1", JSON.stringify(ws));
+  appTg({ "Zq let ⟦1⟧the job⟦/1⟧ go?": "دع ⟦1⟧المهمة⟦/1⟧ تمضي؟" });
+  const mk = run([T("merge-tagged.mjs"), "--finals=" + FS2, "--dict=" + APP, "--catalog=" + CS2, "--catalog-ar=" + CA2, "--keep-en=" + KP2, "--out=" + path.join(BOX, "tg-s2")]);
+  const rk = mtRep("tg-s2"), wk = whyOf(rk);
+  expect("★ هـ2-أ (1 و2): الضحية بلا مدخلٍ انسكابٌ حقيقي (cascade)، والخانة المُعلنة بإنجليزيّها (‎--keep-en‎) لا يفحصها الحارس فتُقبل وضحيتها محمية",
+    mk.code === 0 && wk.s1 === "cascade: v1" && rk.accepted.some((a) => a.id === "g1") && (rk.shielded || []).some((x) => x.id === "g1" && x.victim === "w1"), mk.out.slice(-300) + JSON.stringify(wk));
+  const FM = path.join(BOX, "tg-fin-m.json");
+  writeJson(FM, [
+    { id: "m1", en: "Zq fix <b>{count, plural, one {this repo} other {these repos}}</b> now", ar: "أصلح <b>{count, plural, zero {هذه المستودعات} one {هذا المستودع} two {هذين المستودعين} few {هذه المستودعات} many {هذه المستودعات} other {هذه المستودعات}}</b> الآن" },
+    { id: "m2", en: "Zq drop <b>{count, plural, one {this item} other {these items}}</b> now", ar: "احذف <b>{count, plural, zero {أ} one {ب} two {ج} few {أ} many {د} other {د}}</b> الآن" }]);
+  appTg({});
+  const mm = run([T("merge-tagged.mjs"), "--finals=" + FM, "--dict=" + APP, "--out=" + path.join(BOX, "tg-m"), "--write"]);
+  const rm = mtRep("tg-m"), wm = whyOf(rm), tg = JSON.parse(fs.readFileSync(APP, "utf8")).tagged || {};
+  expect("★ هـ2-أ (3): قاعدة الأكثر لكل مفتاح: جمعٌ لا يظهر عدده يُكتب مفتاحه بصيغة أكثر عروضه (الجمع لا المثنّى) ويوافق العرض عند 2، ويُكتب في الجدول",
+    mm.code === 0 && rm.accepted.some((a) => a.id === "m1" && a.majority === 1) && tg["Zq fix ⟦1⟧these repos⟦/1⟧ now"] === "أصلح ⟦1⟧هذه المستودعات⟦/1⟧ الآن" && tg["Zq fix ⟦1⟧this repo⟦/1⟧ now"] === "أصلح ⟦1⟧هذا المستودع⟦/1⟧ الآن",
+    mm.out.slice(-300) + JSON.stringify(wm) + JSON.stringify(tg));
+  expect("★ هـ2-أ (3): تعادل الصيغ في مفتاحٍ واحد (3 و3) يُرفض majority-tie ولا يُكتب منه شيء",
+    wm.m2 === "majority-tie" && !Object.keys(tg).some((k) => k.startsWith("Zq drop")), JSON.stringify(wm));
+  // ★ (هـ2-أ، المراجع المستقل) مرشّحان بإطارٍ واحد وقيمةٍ واحدة لا يحمي أحدهما الآخرَ عند ضحيةٍ لا مدخل لها: «قبل» الضحية هو القائم ومدخلاتها هي وحدها
+  const FP = path.join(BOX, "tg-fin-p.json"), CP = path.join(BOX, "tg-cat-p.json"), CPA = path.join(BOX, "tg-cat-p-ar.json");
+  writeJson(FP, [
+    { id: "p1", en: "Zq allow <b>{file}</b> now?", ar: "اسمح <b>{file}</b> الآن؟" },
+    { id: "p2", en: "Zq allow <b>{title}</b> now?", ar: "اسمح <b>{title}</b> الآن؟" }]);
+  writeJson(CP, { p1: "Zq allow <b>{file}</b> now?", p2: "Zq allow <b>{title}</b> now?", v1: "Zq allow <b>everything</b> now?" });
+  writeJson(CPA, { p1: "اسمح <b>{file}</b> الآن؟", p2: "اسمح <b>{title}</b> الآن؟", v1: "اسمح <b>بكل شيء</b> الآن؟" });
+  appTg({});
+  const mp = run([T("merge-tagged.mjs"), "--finals=" + FP, "--dict=" + APP, "--catalog=" + CP, "--catalog-ar=" + CPA, "--out=" + path.join(BOX, "tg-p")]);
+  const rp = mtRep("tg-p"), wp = whyOf(rp);
+  expect("★ هـ2-أ (1، المراجع): مرشّحان بإطارٍ واحد فوق ضحيةٍ بلا مدخل يُرفضان cascade ولا يحمي أحدهما الآخر",
+    mp.code === 0 && !rp.accepted.length && /^cascade: /.test(wp.p1 || "") && /^cascade: /.test(wp.p2 || "") && !(rp.shielded || []).some((x) => x.victim === "v1"), JSON.stringify(wp) + JSON.stringify(rp.shielded));
+  // ★ (هـ5-هـ، البند 4 (أ) من هـ5-ب) فحص الانسكاب يعرض الرسالة الشقيقة في كل حالٍ من أحوال جمعها (siblingStates، كالذهاب والإياب)، لا بعدد العيّنة
+  // وحده: شقيقةٌ بلا مدخل تلتقطها خانةُ المرشّح ‎{file:token}‎ في حال المفرد وحده («solo») تُرفض cascade بها؛ والأداة قبل الإصلاح تعرضها بفرع other
+  // («# members») فلا تراها وتقبل المرشّح. والمرشّح نفسه بلا الشقيقة يُقبل (الرفض بها لا بغيرها)
+  const FA = path.join(BOX, "tg-fin-a.json"), CA = path.join(BOX, "tg-cat-a.json"), CAA = path.join(BOX, "tg-cat-a-ar.json");
+  writeJson(FA, [{ id: "a1", en: "Zq <b>{file}</b> quits now.", ar: "يغادر زق <b>{file}</b> الآن." }]);
+  writeJson(CA, { a1: "Zq <b>{file}</b> quits now.", x1: "{count, plural, one {Zq <b>solo</b> quits now.} other {Zq <b># members</b> quit now.}}" });
+  writeJson(CAA, { a1: "يغادر زق <b>{file}</b> الآن.", x1: "{count, plural, zero {لا أحد} one {يغادر زق <b>الوحيد</b> الآن.} two {يغادر <b>عضوان</b> الآن.} few {يغادر <b># أعضاء</b> الآن.} many {يغادر <b># عضوًا</b> الآن.} other {يغادر <b># عضو</b> الآن.}}" });
+  appTg({});
+  const ma = run([T("merge-tagged.mjs"), "--finals=" + FA, "--dict=" + APP, "--catalog=" + CA, "--catalog-ar=" + CAA, "--out=" + path.join(BOX, "tg-a")]);
+  const ra = mtRep("tg-a"), wa = whyOf(ra);
+  writeJson(CA, { a1: "Zq <b>{file}</b> quits now." }); writeJson(CAA, { a1: "يغادر زق <b>{file}</b> الآن." });
+  const ma2 = run([T("merge-tagged.mjs"), "--finals=" + FA, "--dict=" + APP, "--catalog=" + CA, "--catalog-ar=" + CAA, "--out=" + path.join(BOX, "tg-a2")]);
+  const ra2 = mtRep("tg-a2");
+  expect("★ هـ5-هـ (merge-tagged أ): فحص الانسكاب يعرض الشقيقة في كل حالٍ من أحوال جمعها — التقاطٌ في حال المفرد وحده يُرفض cascade، والمرشّح بلا الشقيقة يُقبل",
+    ma.code === 0 && wa.a1 === "cascade: x1" && !ra.accepted.length && ma2.code === 0 && ra2.accepted.some((a) => a.id === "a1"),
+    ma.out.slice(-200) + JSON.stringify(wa) + JSON.stringify(ra2.accepted));
+  // ★ (هـ5-هـ، البند 4 (ب) من هـ5-ب) نوع خانة الاسم بما تحمله: بلا إعلانٍ تبقى ‎{name:token}‎ (رمزٌ واحد) فلا يطابق اسمُ مجموعةٍ من كلمتين، و‎{person:word}‎
+  // يرفضها حارس الخانة العامة لأنها تلتقط «1 zq person» من شقيقةٍ محمية؛ ومع names (اسم شخصٍ أو مجموعة، قيمة مستخدم) تُكتب ‎{x:word}‎ فيطابق
+  // «Design Team» وتُنسخ كما هي، ولا يفحصها الحارس، ويبقى عليها الانسكاب: شقيقةٌ بلا مدخلٍ تلتقطها تُرفض cascade بها
+  const FB = path.join(BOX, "tg-fin-b.json"), CB = path.join(BOX, "tg-cat-b.json"), CBA = path.join(BOX, "tg-cat-b-ar.json");
+  const nb = { id: "b1", en: "<b>{person} zq quits</b>, because they aren’t in {name}.", ar: "<b>يغادر {person} زق</b>، لأنه ليس في {name}." };
+  const sibEn = "{count, plural, one {<b>1 zq person zq quits</b>, because they aren’t in {name}.} other {<b># zq people zq quit</b>, because they aren’t in {name}.}}";
+  const sibAr = "{count, plural, zero {لا أحد في {name}.} one {<b>يغادر شخصٌ زق</b>، لأنه ليس في {name}.} two {<b>يغادر شخصان زق</b>، لأنهما ليسا في {name}.} few {<b>يغادر # أشخاص زق</b>، لأنهم ليسوا في {name}.} many {<b>يغادر # شخصًا زق</b>، لأنهم ليسوا في {name}.} other {<b>يغادر # شخص زق</b>، لأنهم ليسوا في {name}.}}";
+  writeJson(CB, { b1: nb.en, y1: sibEn }); writeJson(CBA, { b1: nb.ar, y1: sibAr });
+  appTg({ "⟦1⟧1 zq person zq quits⟦/1⟧, because they aren’t in {name:token}.": "⟦1⟧يغادر شخصٌ زق⟦/1⟧، لأنه ليس في {name:token}." });
+  writeJson(FB, [nb]);
+  const mb0 = run([T("merge-tagged.mjs"), "--finals=" + FB, "--dict=" + APP, "--catalog=" + CB, "--catalog-ar=" + CBA, "--out=" + path.join(BOX, "tg-b0")]);
+  const wb0 = whyOf(mtRep("tg-b0"));
+  writeJson(FB, [{ ...nb, names: ["person", "name"] }]);
+  const mb1 = run([T("merge-tagged.mjs"), "--finals=" + FB, "--dict=" + APP, "--catalog=" + CB, "--catalog-ar=" + CBA, "--out=" + path.join(BOX, "tg-b1"), "--write"]);
+  const rb1 = mtRep("tg-b1"), tgb = (() => { try { return JSON.parse(fs.readFileSync(APP, "utf8")).tagged || {}; } catch { return {}; } })();
+  const Cb = SH.taggedCompile(SH.taggedIndex(tgb)), RB = SH.toolRes({}, null, {});
+  const hitB = SH.taggedFind(Cb, "⟦1⟧Zq Doe zq quits⟦/1⟧, because they aren’t in Design Team.", RB);
+  appTg({});
+  writeJson(CB, { b1: nb.en, y2: "<b>Everyone zq quits</b>, because they aren’t in {name}." }); writeJson(CBA, { b1: nb.ar, y2: "<b>يغادر الجميع زق</b>، لأنهم ليسوا في {name}." });
+  const mb2 = run([T("merge-tagged.mjs"), "--finals=" + FB, "--dict=" + APP, "--catalog=" + CB, "--catalog-ar=" + CBA, "--out=" + path.join(BOX, "tg-b2")]);
+  const wb2 = whyOf(mtRep("tg-b2"));
+  expect("★ هـ5-هـ (merge-tagged ب): خانة الاسم بما تحمله — بلا names يرفض الحارس ‎{person:word}‎؛ ومعها ‎{person:word}‎ و‎{name:word}‎ فيطابق اسم مجموعةٍ من كلمتين ويُنسخ، ولا يفحصها الحارس ويبقى عليها الانسكاب",
+    mb0.code === 0 && /^generic-slot: \{person\} ← y1$/.test(wb0.b1 || "") &&
+      mb1.code === 0 && rb1.accepted.some((a) => a.id === "b1") && (rb1.shielded || []).some((x) => x.id === "b1" && x.victim === "y1") &&
+      tgb["⟦1⟧{person:word} zq quits⟦/1⟧, because they aren’t in {name:word}."] === "⟦1⟧يغادر {person:word} زق⟦/1⟧، لأنه ليس في {name:word}." &&
+      hitB === "⟦1⟧يغادر Zq Doe زق⟦/1⟧، لأنه ليس في Design Team." && wb2.b1 === "cascade: y2",
+    JSON.stringify([wb0, rb1.accepted, rb1.refused, hitB, wb2]) + mb1.out.slice(-200));
+}
+
+// ★ (هـ2-ب، ٢٥ جمادى الآخرة ١٤٤٨هـ — ت20-11-هـ §٨-2) %R: خانة الوقت تُعرَّب بآلة المحرّك القائمة — الساعة بجدول ص/م، والوقت النسبي الماضي بمدخل
+// الجمع القائم، والكلمات المغلقة بمفتاحها — وما سواها يُفشل النمط فيبقى النصّ إنجليزيًّا كلّه (كان «{duration} ago» يكسره «قبل Created 2 days»)
+{
+  const PL = { "%d day ago": { plural: "%d days ago", forms: ["اليوم", "منذ يوم واحد", "منذ يومين", "منذ %d أيام", "منذ %d يومًا", "منذ %d يوم"] } };
+  const RR = SH.toolRes({ "just now": "الآن" }, { P: { AM: "ص", PM: "م" } }, PL);
+  const TPL = "تمّ زق %R1";
+  const reT = /^Zq made (\d{1,2}:\d{2} (?:AM|PM))$/, reR = /^Zq made (\d+ (?:second|minute|hour|day|week|month|year)s? ago|just now|now|today|yesterday)$/;
+  const ap = (re, s) => { const r = SH.patternApply(re, TPL, s, RR); return r ? r.out : null; };
+  expect("★ هـ2-ب (1): ‎%R‎ يعرّب الساعة بجدول ص/م القاموس (‎3:45 PM → 3:45 م‎ و‎11:05 AM → 11:05 ص‎)",
+    ap(reT, "Zq made 3:45 PM") === "تمّ زق 3:45 م" && ap(reT, "Zq made 11:05 AM") === "تمّ زق 11:05 ص", JSON.stringify([ap(reT, "Zq made 3:45 PM"), ap(reT, "Zq made 11:05 AM")]));
+  expect("★ هـ2-ب (1): ‎%R‎ يعرّب الوقت النسبي بمدخل الجمع القائم: المفرد والمثنى والجمع (1 و2 و3 و11 و100)، والكلمة المغلقة بمفتاحها",
+    ap(reR, "Zq made 1 day ago") === "تمّ زق منذ يوم واحد" && ap(reR, "Zq made 2 days ago") === "تمّ زق منذ يومين" && ap(reR, "Zq made 3 days ago") === "تمّ زق منذ 3 أيام" &&
+    ap(reR, "Zq made 11 days ago") === "تمّ زق منذ 11 يومًا" && ap(reR, "Zq made 100 days ago") === "تمّ زق منذ 100 يوم" && ap(reR, "Zq made just now") === "تمّ زق الآن",
+    JSON.stringify([1, 2, 3, 11, 100].map((n) => ap(reR, `Zq made ${n} days ago`)).concat(ap(reR, "Zq made just now"))));
+  expect("★ هـ2-ب (1): ‎%R‎ بلا مدخلٍ يُفشل النمط (لا نصّ مختلط): وحدةٌ بلا جمع (hours)، وكلمةٌ بلا مفتاح (yesterday)، وجدولٌ بلا جموع",
+    ap(reR, "Zq made 2 hours ago") === null && ap(reR, "Zq made yesterday") === null &&
+    SH.patternApply(reR, TPL, "Zq made 2 days ago", SH.toolRes({}, null)) === null, JSON.stringify([ap(reR, "Zq made 2 hours ago"), ap(reR, "Zq made yesterday")]));
+  // ★ (هـ2-ب، المراجعة المستقلة) الساعة كما يكتبها Intl في كروم (مسافةٌ ضيقة غير فاصلة قبل PM) وبلا دقائق، كأنماط الوقت القائمة (‎\s?‎)
+  const NN = String.fromCharCode(0x202f), reT2 = /^Zq made (\d{1,2}(?::\d{2})?\s?(?:AM|PM))$/;
+  expect("★ هـ2-ب (المراجعة): ‎%R‎ يعرّب الساعة بالمسافة الضيقة غير الفاصلة وبلا دقائق (‎3:45<NNBSP>PM → 3:45 م‎ و‎9 AM → 9 ص‎)",
+    ap(reT2, "Zq made 3:45" + NN + "PM") === "تمّ زق 3:45 م" && ap(reT2, "Zq made 9 AM") === "تمّ زق 9 ص" && ap(reT2, "Zq made 13:45") === null,
+    JSON.stringify([ap(reT2, "Zq made 3:45" + NN + "PM"), ap(reT2, "Zq made 9 AM")]));
+  expect("★ هـ2-ب (1): ما يُكتب بـ%R لا يُعدّ التقاطًا خامًا في فحص الخلط (rawCaps)",
+    SH.rawCaps(TPL, "Zq made 2 days ago".match(reR)).length === 0, JSON.stringify(SH.rawCaps(TPL, "Zq made 2 days ago".match(reR))));
+  // ★ (هـ5-أ، ٢٦ جمادى الآخرة ١٤٤٨هـ) صيغة أداة التنكير للوحدة الواحدة («a day ago» و«an hour ago») هي «1 <وحدة> ago»: تُعرَّب بمدخل الجمع القائم عند 1،
+  // وتطابقها خانة الوقت في pattern-shapes (TIME_SHAPE)؛ وما يشبهها وليس منها («a few days ago» و«an day ago» و«a hour ago» و«a decade ago») لا يطابق
+  const PL2 = { "%d day ago": PL["%d day ago"], "%d hour ago": { plural: "%d hours ago", forms: ["قبل أقل من ساعة", "قبل ساعة", "قبل ساعتين", "قبل %d ساعات", "قبل %d ساعة", "قبل %d ساعة"] } };
+  const RA = SH.toolRes({}, null, PL2), reA = new RegExp("^Zq made " + TIME_SHAPE + "$");
+  const apA = (s) => { const r = SH.patternApply(reA, TPL, s, RA); return r ? r.out : null; };
+  expect("★ هـ5-أ (1): صيغة أداة التنكير «a day ago» و«an hour ago» تُعرَّب بمدخل الجمع القائم عند 1، وما يشبهها وليس منها لا يطابق خانة الوقت",
+    apA("Zq made a day ago") === "تمّ زق منذ يوم واحد" && apA("Zq made an hour ago") === "تمّ زق قبل ساعة" && apA("Zq made 1 day ago") === "تمّ زق منذ يوم واحد" &&
+      apA("Zq made a few days ago") === null && apA("Zq made an day ago") === null && apA("Zq made a hour ago") === null && apA("Zq made a decade ago") === null &&
+      apA("Zq made a days ago") === null && SH.patternApply(reA, TPL, "Zq made a day ago", SH.toolRes({}, null)) === null,
+    JSON.stringify(["Zq made a day ago", "Zq made an hour ago", "Zq made a few days ago", "Zq made an day ago", "Zq made a hour ago"].map(apA)));
+}
+
+// ★ (هـ2-ب2، ٢٥ جمادى الآخرة ١٤٤٨هـ) نوعا خانةٍ موسومة تُعرَّب قيمتهما ولا تُنسخ: ‎{x:time}‎ بآلة %R (res.R) و‎{x:lit}‎ مفتاحًا حرفيًّا بالقاموس (res.T)؛ وما لا مدخل
+// له لا يطابق به المدخل (فلا إنجليزيٌّ داخل العربية). والكاتب merge-tagged يكتب ‎{time:time}‎ لـ‎{time}‎ و‎{relativeTime}‎ و‎{x:lit}‎ لما يُعلنه النهائي (lit)،
+// ويعرض الرسمي في الذهاب والإياب بقيمتهما العربية؛ وخانتا قاموسٍ متجاورتان في وسمٍ واحد بلا حدٍّ ثابت يرفضهما الذهاب والإياب
+{
+  const PL = { "%d day ago": { plural: "%d days ago", forms: ["اليوم", "منذ يوم واحد", "منذ يومين", "منذ %d أيام", "منذ %d يومًا", "منذ %d يوم"] },
+    "%d hour ago": { plural: "%d hours ago", forms: ["الآن", "قبل ساعة", "قبل ساعتين", "قبل %d ساعات", "قبل %d ساعة", "قبل %d ساعة"] } };
+  const STRS = { "just now": "الآن", "run the zq job": "تشغيل مهمة زق", "Learn more": "معرفة المزيد" };
+  const RR = SH.toolRes(STRS, { P: { AM: "ص", PM: "م" } }, PL);
+  const C = SH.taggedCompile(SH.taggedIndex({ "Zq wait until {time:time} for ⟦1⟧usage⟦/1⟧.": "انتظر حتى {time:time} ⟦1⟧للاستخدام⟦/1⟧.", "Zq allow ⟦1⟧{action:lit}⟦/1⟧?": "اسمح ⟦1⟧{action:lit}⟦/1⟧؟" }));
+  const W = (v) => "Zq wait until " + v + " for ⟦1⟧usage⟦/1⟧.", WA = (v) => "انتظر حتى " + v + " ⟦1⟧للاستخدام⟦/1⟧.";
+  const f = (k) => (C ? SH.taggedFind(C, k, RR) : "no-index");
+  expect("★ هـ2-ب2 (2): خانة ‎{x:time}‎ تُعرَّب بـres.R: الساعة بص/م القاموس، والوقت النسبي بمدخل الجمع (وبفاصلة الآلاف)، والكلمة المغلقة بمفتاحها، وساعة الأربع والعشرين بلا حرفٍ كما هي، والتاريخ بالشهر العربي؛ وما لا مدخل له لا يطابق",
+    f(W("3:45 PM")) === WA("3:45 م") && f(W("2 days ago")) === WA("منذ يومين") && f(W("1,000 days ago")) === WA("منذ 1,000 يوم") && f(W("just now")) === WA("الآن") &&
+    f(W("yesterday")) === null && f(W("Monday")) === null && f(W("2 weeks ago")) === null && f(W("15:45")) === WA("15:45") && f(W("Dec 5, 2026")) === WA("5 ديسمبر 2026") && f(W("3:45 pm")) === null,
+    JSON.stringify(["3:45 PM", "2 days ago", "1,000 days ago", "just now", "yesterday", "Monday"].map((v) => f(W(v)))));
+  expect("★ هـ2-ب2 (3): خانة ‎{x:lit}‎ تُعرَّب بـres.T (مفتاحٌ حرفي في القاموس)؛ وبلا مفتاح لا مطابقة",
+    f("Zq allow ⟦1⟧run the zq job⟦/1⟧?") === "اسمح ⟦1⟧تشغيل مهمة زق⟦/1⟧؟" && f("Zq allow ⟦1⟧run a zq unknown⟦/1⟧?") === null,
+    JSON.stringify([f("Zq allow ⟦1⟧run the zq job⟦/1⟧?"), f("Zq allow ⟦1⟧run a zq unknown⟦/1⟧?")]));
+  const FK = path.join(BOX, "tg-fin-k.json");
+  writeJson(FK, [
+    { id: "k1", en: "Zq wait until {time} for <b>usage</b>.", ar: "انتظر حتى {time} <b>للاستخدام</b>." },
+    { id: "k2", en: "Zq allow <b>{action}</b>?", ar: "اسمح <b>{action}</b>؟", lit: ["action"] },
+    { id: "k3", en: "Zq grant <b>{action} {tail}</b>?", ar: "امنح <b>{action} {tail}</b>؟", lit: ["action", "tail"] }]);
+  writeJson(APP, { ...dictOf("app", STRS, []), plurals: PL, patMaps: { P: { AM: "ص", PM: "م" } }, tagged: {} });
+  const mkk = run([T("merge-tagged.mjs"), "--finals=" + FK, "--dict=" + APP, "--out=" + path.join(BOX, "tg-k"), "--write"]);
+  const rkf = path.join(BOX, "tg-k", "report.json"), rkk = fs.existsSync(rkf) ? JSON.parse(fs.readFileSync(rkf, "utf8")) : { refused: [] };
+  const wkk = Object.fromEntries((rkk.refused || []).map((x) => [x.id, x.why])), tgk = JSON.parse(fs.readFileSync(APP, "utf8")).tagged || {};
+  expect("★ هـ2-ب2 (2 و3): merge-tagged يكتب ‎{time:time}‎ و‎{action:lit}‎ (الذهاب والإياب بالقيمة العربية من res.R وres.T)، ويرفض خانتي قاموسٍ متجاورتين بلا حدٍّ ثابت",
+    mkk.code === 0 && tgk["Zq wait until {time:time} for ⟦1⟧usage⟦/1⟧."] === "انتظر حتى {time:time} ⟦1⟧للاستخدام⟦/1⟧." &&
+    tgk["Zq allow ⟦1⟧{action:lit}⟦/1⟧?"] === "اسمح ⟦1⟧{action:lit}⟦/1⟧؟" && wkk.k3 === "round-trip" && !Object.keys(tgk).some((k) => /:word\}/.test(k)),
+    mkk.out.slice(-300) + JSON.stringify(wkk) + JSON.stringify(Object.keys(tgk)));
+}
+
+// ★ (هـ5-و، ٢٧ جمادى الآخرة ١٤٤٨هـ) نوع الخطة المغلق: الزوج ‎"plan": [اسم]‎ في gen-patterns يضيّق الخانة إلى أسماء الخطط (pattern-shapes PLANS) وينسخ
+// القيمة كما هي، ويُسقط من الجدول كل اسمٍ يصير به النمط مفتاحًا حرفيًّا قائمًا (فلا ظلّ على الحرفي)؛ وكلمةٌ ليست خطة لا تطابق، واسمٌ غريب يُرفض plan-name
+{
+  writeJson(APP, dictOf("app", { "Zq upgrade to Pro": "ترقية زق إلى Pro" }, []));
+  const gp = path.join(BOX, "pairs-h5f-plan.json");
+  fs.writeFileSync(gp, JSON.stringify([
+    { en: "Zq upgrade to {plan}", ar: "ترقية زق إلى {plan}", plan: ["plan"] },
+    { en: "Zq move to {plan}", ar: "نقل زق إلى {plan}", plan: ["tier"] },
+  ]), "utf8");
+  const g5 = run([T("gen-patterns.mjs"), "--in=" + gp]);
+  let gd5 = {}; try { gd5 = JSON.parse(fs.readFileSync(APP, "utf8")); } catch {}
+  const pats5 = gd5.patterns || [], R5 = SH.toolRes(gd5.strings || {}, gd5.patMaps, gd5.plurals);
+  const first5 = (txt) => { for (const p of pats5) { const r = SH.patternApply(new RegExp(p.re), p.ar, txt, R5); if (r) return r.out; } return null; };
+  const pu = pats5.find((p) => p.en === "Zq upgrade to {plan}");
+  expect("★ هـ5-و (gen-patterns plan): خانة الخطة بالجدول المغلق — Ultra وMax 5x وMax (20x) وClaude Max تُنسخ كما هي، وBusiness وPro or Max لا تطابق، وPro (له مفتاحٌ حرفي) خارج النمط فلا ظلّ، والاسم الغريب يُرفض",
+    g5.code === 0 && !!pu && !pu.b && first5("Zq upgrade to Ultra") === "ترقية زق إلى Ultra" && first5("Zq upgrade to Max 5x") === "ترقية زق إلى Max 5x" &&
+    first5("Zq upgrade to Max (20x)") === "ترقية زق إلى Max (20x)" && first5("Zq upgrade to Claude Max") === "ترقية زق إلى Claude Max" &&
+    first5("Zq upgrade to Business") === null && first5("Zq upgrade to Pro or Max") === null && first5("Zq upgrade to Pro") === null &&
+    !pats5.some((p) => p.en === "Zq move to {plan}"), "code=" + g5.code + " re=" + (pu && pu.re));
+}
+// ★ (هـ2-ب3، ٢٥ جمادى الآخرة ١٤٤٨هـ) رسائل الوقت المختلطة: الزوج ‎"r": [أسماء]‎ في gen-patterns يضيّق خانة الوقت إلى أشكال ‎%R‎ المغلقة (pattern-shapes TIME_SHAPE)
+// ويكتبها ‎%R<n>‎، ونمطه (ومعه ‎"first": true‎ لنمط التاريخ ‎"m"‎) يسبق النمطَ العامّ القائم لإطاره فلا يُضيَّق العامّ ولا يُحذف؛ والكلمة المغلقة بالحرف الأول
+// الكبير إن لم يكن لها مفتاح («yesterday» ← «Yesterday»)؛ والنوع الموسوم ‎{x:wday}‎ اسم يومٍ بالجدول المغلق (res.W) يُعلنه النهائي في الحقل wday
+{
+  const PLR = { "%d day ago": { plural: "%d days ago", forms: ["اليوم", "منذ يوم واحد", "منذ يومين", "منذ %d أيام", "منذ %d يومًا", "منذ %d يوم"] },
+    "%d hour ago": { plural: "%d hours ago", forms: ["الآن", "قبل ساعة", "قبل ساعتين", "قبل %d ساعات", "قبل %d ساعة", "قبل %d ساعة"] } };
+  writeJson(APP, { ...dictOf("app", { "Yesterday": "أمس", "just now": "الآن" },
+    [{ en: "Zq synced {when}", re: "^Zq synced ([^\\s]+(?:\\s[^\\s]+){0,3}?)$", ar: "زامن زق $1", b: 1 }]), plurals: PLR, patMaps: { P: { AM: "ص", PM: "م" } } });
+  const gr = path.join(BOX, "pairs-h2b3.json");
+  fs.writeFileSync(gr, JSON.stringify([
+    { en: "Zq synced {time}", ar: "زامن زق {time}", r: ["time"] },
+    { en: "Zq synced {time}", ar: "زامن زق {time}", m: ["time"], first: true },
+    { en: "Zq {name} opened {relativeTime}", ar: "فتح زق {name} {relativeTime}", r: ["relativeTime"] },
+    { en: "Zq left {time}", ar: "غادر زق {time}", r: ["when"] },
+  ]), "utf8");
+  const g3 = run([T("gen-patterns.mjs"), "--in=" + gr]);
+  let gd3 = {}; try { gd3 = JSON.parse(fs.readFileSync(APP, "utf8")); } catch {}
+  const pats = gd3.patterns || [], R3 = SH.toolRes(gd3.strings || {}, gd3.patMaps, gd3.plurals);
+  const first = (txt) => { for (const p of pats) { const r = SH.patternApply(new RegExp(p.re), p.ar, txt, R3); if (r) return r.out; } return null; };
+  const iR = pats.findIndex((p) => /%R1/.test(p.ar) && p.en === "Zq synced {time}"), iM = pats.findIndex((p) => /%M1/.test(p.ar) && p.en === "Zq synced {time}"), iG = pats.findIndex((p) => p.en === "Zq synced {when}");
+  const NN = String.fromCharCode(0x202f);
+  expect("★ هـ2-ب3 (1): الزوج ‎\"r\"‎ يولّد نمط ‎%R‎ بخانة الوقت المضيَّقة، ونمط التاريخ ‎\"m\"‎ مع ‎\"first\"‎، وكلاهما قبل النمط العامّ القائم لإطاره (والعامّ باقٍ يخدم ما سواهما)",
+    g3.code === 0 && iR >= 0 && iM >= 0 && iG > iR && iG > iM && first("Zq synced 2 days ago") === "زامن زق منذ يومين" && first("Zq synced 3:45" + NN + "PM") === "زامن زق 3:45 م" &&
+      first("Zq synced Dec 5, 2026") === "زامن زق 5 ديسمبر 2026" && first("Zq synced Zq Sample") === "زامن زق Zq Sample" &&
+      first("Zq Moravek opened just now") === "فتح زق Moravek الآن" && !pats.some((p) => p.en === "Zq left {time}"),
+    JSON.stringify([iR, iM, iG, first("Zq synced 2 days ago"), first("Zq synced Dec 5, 2026"), first("Zq Moravek opened just now")]) + g3.out.slice(-200));
+  expect("★ هـ2-ب3 (1): الكلمة المغلقة في ‎%R‎ بمفتاحها ثم بالحرف الأول الكبير («yesterday» ← «Yesterday»)، وبلا أيٍّ منهما لا مطابقة (يبلغ النمطَ العامّ كما كان)",
+    first("Zq synced yesterday") === "زامن زق أمس" && SH.toolRes({}, null, PLR).R("yesterday") === undefined && R3.R("today") === undefined,
+    JSON.stringify([first("Zq synced yesterday"), R3.R("today")]));
+  const CW = SH.taggedCompile(SH.taggedIndex({ "Zq resets ⟦1⟧{day:wday}⟦/1⟧ at {time:time}": "يُعاد زق ⟦1⟧{day:wday}⟦/1⟧ الساعة {time:time}" }));
+  const fw = (d) => (CW ? SH.taggedFind(CW, "Zq resets ⟦1⟧" + d + "⟦/1⟧ at 3 PM", R3) : "no-index");
+  expect("★ هـ2-ب3 (2): خانة ‎{x:wday}‎ تُعرَّب بالجدول المغلق (res.W: Monday وMon)، وما ليس اسم يومٍ لا يطابق به المدخل",
+    fw("Monday") === "يُعاد زق ⟦1⟧الاثنين⟦/1⟧ الساعة 3 م" && fw("Fri") === "يُعاد زق ⟦1⟧الجمعة⟦/1⟧ الساعة 3 م" && fw("tomorrow") === null && fw("Zqday") === null,
+    JSON.stringify(["Monday", "Fri", "tomorrow"].map(fw)));
+  const FW = path.join(BOX, "tg-fin-w.json");
+  writeJson(FW, [{ id: "w1", en: "Zq resets <b>{day}</b> at {time}", ar: "يُعاد زق <b>{day}</b> الساعة {time}", wday: ["day"] }]);
+  writeJson(APP, { ...dictOf("app", { "just now": "الآن" }, []), plurals: PLR, patMaps: { P: { AM: "ص", PM: "م" } }, tagged: {} });
+  const mkw = run([T("merge-tagged.mjs"), "--finals=" + FW, "--dict=" + APP, "--out=" + path.join(BOX, "tg-w"), "--write"]);
+  const tgw = (() => { try { return JSON.parse(fs.readFileSync(APP, "utf8")).tagged || {}; } catch { return {}; } })();
+  expect("★ هـ2-ب3 (2): merge-tagged يكتب ‎{day:wday}‎ لما يُعلنه النهائي في الحقل wday (الذهاب والإياب باسم اليوم العربي من res.W)",
+    mkw.code === 0 && tgw["Zq resets ⟦1⟧{day:wday}⟦/1⟧ at {time:time}"] === "يُعاد زق ⟦1⟧{day:wday}⟦/1⟧ الساعة {time:time}" && !Object.keys(tgw).some((k) => /:word\}/.test(k)),
+    mkw.out.slice(-300) + JSON.stringify(Object.keys(tgw)));
+}
+
+// ★ (م3-3، ٢٥ جمادى الآخرة ١٤٤٨هـ) حارس أزواج ارتفاع السطر (lh-guard.mjs): على لقطات المواقع الحقيقية ومحرّك الشجرة تمرّ الأزواج كلها؛ وعلى نسخةٍ
+// من اللقطات في الصندوق رفع الموقع فيها 1.53 إلى 160٪ وغيّر قيمة text-sm في Claude Code، يُخفق بالزوجين بعينهما؛ وبزوجٍ لا يُحسم (متغيّرٌ غائب) كذلك
+{
+  const CODE_DIR = path.join(HERE, ".."), SNAPS = ["sitecss-legal", "sitecss-docs", "sitecss-code", "sitecss-academy"];
+  const lg = run([T("lh-guard.mjs"), "--snaps=" + CODE_DIR, "--engine=" + path.join(EXT, "engine.js")]);
+  expect("★ م3-3: حارس أزواج ارتفاع السطر يمرّ على لقطات المواقع ومحرّك الشجرة (9 أزواج)", lg.code === 0 && /9 من 9/.test(lg.out), lg.out.slice(-600));
+  const MUT = path.join(BOX, "lh-mut");
+  for (const d of SNAPS) fs.cpSync(path.join(CODE_DIR, d), path.join(MUT, d), { recursive: true });
+  const sub = (dir, a, b) => { for (const f of fs.readdirSync(dir)) if (f.endsWith(".css")) { const q = path.join(dir, f); fs.writeFileSync(q, fs.readFileSync(q, "utf8").split(a).join(b)); } };
+  sub(path.join(MUT, "sitecss-legal"), "--line-height-153:153%", "--line-height-153:160%");
+  sub(path.join(MUT, "sitecss-code"), "line-height:var(--tw-leading,1.25rem)", "line-height:var(--tw-leading,1.5rem)");
+  const lm = run([T("lh-guard.mjs"), "--snaps=" + MUT, "--engine=" + path.join(EXT, "engine.js")]);
+  const eng = path.join(BOX, "lh-engine.js");
+  fs.writeFileSync(eng, fs.readFileSync(path.join(EXT, "engine.js"), "utf8").replace('[".text-sm", "var(--tw-leading, 1.25rem)"]', '[".text-sm", "var(--tw-leading, var(--text-sm--line-height))"]'));
+  const le = run([T("lh-guard.mjs"), "--snaps=" + CODE_DIR, "--engine=" + eng]);
+  expect("★ م3-3: ويُخفق إن غيّر الموقع قيمةً يفترضها زوج (1.53 في القانونية وtext-sm في Claude Code)، أو جاء زوجٌ لا يُحسم بمتغيّرات اللقطة",
+    lm.code === 1 && /✗ legal \.post-text/.test(lm.out) && /✗ code \.text-sm/.test(lm.out) && /2 من 9/.test(lm.out) &&
+      le.code === 1 && /✗ code \.text-sm[^\n]*لا يُحسم/.test(le.out) && /1 من 9/.test(le.out),
+    lm.out.slice(-500) + " | " + le.out.slice(-300));
+}
+
+// ★ (هـ5-ز) run-tests-cdp يسمّي في سطره الأول المتصفح بمساره ومصدره وإصداره قبل أي إقلاع (هـ5-و: CHROME غير مُصدَّر فأُخذ google-chrome
+// بإصدارٍ آخر بلا أثر). بلا كروم: متصفحٌ مزيّف يطبع إصداره لـ‎--version‎ ويخرج فورًا لغيرها، بالراية ثم بالمتغير؛ والأداة قبل الإصلاح لا تطبع
+// شيئًا على stdout قبل الاتصال (تخرج بـ«كروم خرج مبكرًا» على stderr وحده)
+if (process.platform === "win32") skipped.push("هـ5-ز: سطر المتصفح الأول في run-tests-cdp (متصفحٌ مزيّف بسكربت sh)");
+else {
+  const fake = path.join(BOX, "zq fake-chrome.sh");
+  fs.writeFileSync(fake, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "Zq Chrome 1.2.3"; exit 0; fi\nexit 3\n');
+  fs.chmodSync(fake, 0o755);
+  const rt = (args, env) => spawnSync(process.execPath, [T("run-tests-cdp.mjs"), "--filter=_termstest", ...args],
+    { cwd: BOX, encoding: "utf8", timeout: 60000, env: { ...process.env, CHROME: "", CI: "", ...env } });
+  const a = rt(["--chrome=" + fake], {}), b = rt([], { CHROME: fake });
+  const first = (r) => (r.stdout || "").split("\n")[0];
+  expect("★ هـ5-ز: run-tests-cdp يطبع في سطره الأول مسار المتصفح ومصدره (‎--chrome‎ أو CHROME) وإصداره قبل الإقلاع، ويخرج 1 إن مات المتصفح",
+    first(a) === "المتصفح: " + fake + " | المصدر: --chrome | الإصدار: Zq Chrome 1.2.3" &&
+      first(b) === "المتصفح: " + fake + " | المصدر: CHROME | الإصدار: Zq Chrome 1.2.3" && a.status === 1 && b.status === 1 &&
+      /كروم خرج مبكرًا \(3\)/.test(a.stderr || ""),
+    JSON.stringify([first(a), a.status, first(b), b.status, (a.stderr || "").slice(-200)]));
+}
+
+// ★ (هـ5-ط، ٢٩ جمادى الآخرة ١٤٤٨هـ — القرار 212) مشغّل «فحص الاتجاه» في السحابة (rtl-doctor-run.mjs) بلا كروم: رايةٌ مجهولة أو بلا قيمة أو وسيطٌ موضعي أو
+// غيابُ ‎--out‎ يُرفض بالخروج 2 قبل أي شيء؛ و‎--plan‎ يطبع العيّنة من صفحات rtl-audit (المشحونة وحدها، بلا claude.ai ولا الحالات ذات الخطوات)؛ والاتحاد لكل
+// موقع: ما لم يُغطَّ بلا تكرار (sel|prop|value) بصفحاته، والأعداد أقصاها، والمتعذّر والمتروك مجموعان، والصفحة بلا نتيجة مسمّاة
+{
+  const RD = await import(pathToFileURL(T("rtl-doctor-run.mjs")).href);
+  const rd = (args) => spawnSync(process.execPath, [T("rtl-doctor-run.mjs"), ...args], { cwd: BOX, encoding: "utf8", timeout: 60000, env: { ...process.env, CHROME: "" } });
+  const bad1 = rd(["--bogus"]), bad2 = rd(["--out="]), bad3 = rd(["x.json"]), bad4 = rd([]), bad5 = rd(["--out=" + path.join(BOX, "zq-rd"), "--wait=0"]);
+  const plan = rd(["--plan"]);
+  let pj = null; try { pj = JSON.parse(plan.stdout); } catch {}
+  const doms = pj ? [...new Set(pj.pages.map((p) => p.d))].sort().join(",") : "";
+  const src = '{ d: "support", tag: "home", url: S },\n{ d: "docs", tag: "intro", url: D + "intro" },\n{ d: "code", tag: "root", url: "https://code.claude.com/docs" },\n' +
+    '{ d: "com", tag: "menu", url: CM, widths: [390], steps: [{ click: "x" }] },\nconst S = "https://support.claude.com/en/", D = "https://platform.claude.com/docs/en/";\nconst CM = "https://claude.com/";';
+  const pa = RD.pagesFromAudit(src).map((p) => p.d + ":" + p.url).join(" ");
+  const res = (tag, list, extra) => ({ tag, result: Object.assign({ status: "done", files: 2, rules: 10, physical: 5, covered: 3, uncovered: list.length, list, unflippable: [{ sel: ".u", prop: "transform", reason: "r" }], failed: 1, skipped: 1, skippedHosts: ["h.example"], basis: "live", seconds: 2 }, extra || {}) });
+  const m = RD.mergeSite([res("a", [{ sel: ".x", prop: "left", value: "0" }, { sel: ".y", prop: "right", value: "1px" }]),
+    res("b", [{ sel: ".x", prop: "left", value: "0" }], { rules: 12, basis: "live-stale" }), { tag: "c", result: null, why: "مهلة" }]);
+  expect("★ هـ5-ط: rtl-doctor-run يرفض الراية المجهولة والفارغة والوسيط الموضعي وغياب ‎--out‎ والانتظار غير الصالح بالخروج 2 قبل أي كروم، و‎--plan‎ يطبع صفحات rtl-audit للمواقع المشحونة وحدها",
+    [bad1, bad2, bad3, bad4, bad5].every((r) => r.status === 2) && /رايةٌ غير معروفة: --bogus/.test(bad1.stderr) && /إلزامي/.test(bad4.stderr) &&
+      plan.status === 0 && !!pj && doms === "academy,code,docs,legal,privacy,support" && pj.notServed.includes("com") &&
+      !pj.pages.some((p) => /claude\.ai\//.test(p.url)) && pj.pages.length >= 40,
+    JSON.stringify([bad1.status, bad2.status, bad3.status, bad4.status, bad5.status, plan.status, doms, pj && pj.pages.length]));
+  expect("★ هـ5-ط: rtl-doctor-run يقرأ صفحات rtl-audit من نصّه (الثابت، والثابت مع لاحقة، والحرفي؛ وما له خطوات يُترك)، ويتّحد لكل موقع بلا تكرار",
+    pa === "support:https://support.claude.com/en/ docs:https://platform.claude.com/docs/en/intro code:https://code.claude.com/docs" &&
+      m.pages === 3 && m.done === 2 && m.uncovered === 2 && m.list.find((u) => u.sel === ".x").pages.join() === "a,b" && m.rules === 12 &&
+      m.failed === 2 && m.skipped === 2 && m.skippedHosts.join() === "h.example" && m.basis.join() === "live,live-stale" && m.unflippableN === 1 &&
+      m.missing.length === 1 && m.missing[0].tag === "c" && m.missing[0].why === "مهلة",
+    pa + " | " + JSON.stringify({ pages: m.pages, done: m.done, unc: m.uncovered, rules: m.rules, basis: m.basis, missing: m.missing }));
+  // ‎--snapshot‎: النسخة المؤقتة تطفئ الورقة الحيّة في النطاقات المسمّاة وحدها (الجدول المحمَّل منها)، و‎--plan‎ يقصر العيّنة على المواقع الحيّة
+  const box = {}; box.globalThis = box;
+  vm.runInNewContext(RD.snapshotSource(fs.readFileSync(path.join(EXT, "cml-const.js"), "utf8"), ["docs", "code", "legal", "academy"]), box);
+  const lv = ["app", "docs", "code", "legal", "academy", "com"].map((d) => d + ":" + box.CMLConst.domain(d).meta.live).join(" ");
+  const ps = rd(["--plan", "--snapshot"]); let pjs = null; try { pjs = JSON.parse(ps.stdout); } catch {}
+  const sd = pjs ? [...new Set(pjs.pages.map((p) => p.d))].sort().join(",") : "";
+  expect("★ هـ5-ط: rtl-doctor-run ‎--snapshot‎ يطفئ الورقة الحيّة في نسخةٍ مؤقتة للنطاقات المسمّاة وحدها (لا التطبيق ولا claude.com)، ويقصر العيّنة على المواقع الحيّة",
+    lv === "app:true docs:false code:false legal:false academy:false com:true" && ps.status === 0 && !!pjs && pjs.snapshot === true && sd === "academy,code,docs,legal",
+    lv + " | " + ps.status + " " + sd);
+  // ★ (هـ5-ط2) أساسٌ live-stale يُعاد فحصه مرةً واحدة بعد إعادة بناء الورقة الحيّة: الحكم بالأساس وحده (لا live ولا snapshot ولا فحصٌ لم يتمّ)، وتعبير
+  // البصمة يقرأ سمة data-fp للورقة الحيّة، والاتحاد يعدّ ما أُعيد وما بقي أساسه قديمًا
+  const sr = [{ status: "done", basis: "live-stale" }, { status: "done", basis: "live" }, { status: "done", basis: "snapshot" }, { status: "running", basis: "live-stale" },
+    { status: "error", basis: "live-stale" }, null, undefined].map((x) => RD.staleRetry(x) ? 1 : 0).join("");
+  const fpBox = { document: { getElementById: (id) => id === "cml-live-rtl" ? { getAttribute: (a) => a === "data-fp" ? "fp9" : null } : null } };
+  const fpV = vm.runInNewContext(RD.LIVE_FP_EXPR, fpBox), fpN = vm.runInNewContext(RD.LIVE_FP_EXPR, { document: { getElementById: () => null } });
+  const rs = (tag, basis, restale) => Object.assign(res(tag, [], { basis }), restale ? { restale } : {});
+  const m2 = RD.mergeSite([rs("a", "live", { rebuilt: true, basis: "live" }), rs("b", "live-stale", { rebuilt: false, basis: "live-stale" }), rs("c", "live")]);
+  const src2 = fs.readFileSync(T("rtl-doctor-run.mjs"), "utf8");
+  expect("★ هـ5-ط2: rtl-doctor-run يعيد الفحص مرةً بعد إعادة بناء الورقة الحيّة حين يعود أساسه live-stale (وحده)، ويعدّ في الاتحاد ما أُعيد وما بقي قديمًا",
+    sr === "1000000" && fpV === "fp9" && fpN === null && m2.restale === 2 && m2.stale === 1 && m2.basis.join() === "live,live-stale" &&
+      /if \(live && staleRetry\(rec\.result\)\)/.test(src2) && /const r2 = await ask\(\)/.test(src2),
+    JSON.stringify([sr, fpV, fpN, m2.restale, m2.stale, m2.basis]));
+}
+
+// ★ (هـ5-ي3، ٢ رجب ١٤٤٨هـ — القرار 230) القاعدة 3 في «أمر الترجمة» (options.js) على RULES §3 البند 11: كل صيغةٍ عربية للميزات فيه (Connectors
+// وProjects وMemory، والمكونات الإضافية بمفردها) في سطر العربية، وكل اسمٍ يبقى بحروفه اللاتينية في سطر اللاتينية، ولا «عربي (English)» ولا صيغةٌ قديمة
+{
+  const RULES_MD = path.join(HERE, "..", "..", "..", "project", "RULES.md");
+  if (!fs.existsSync(RULES_MD)) skipped.push("القاعدة 3 في أمر الترجمة على RULES §3 البند 11 (لا project/ في هذه البنية)");
+  else {
+    const md = fs.readFileSync(RULES_MD, "utf8");
+    const i11 = md.slice(md.indexOf("11. **The DM-1 term verdicts"), md.indexOf("## 4."));
+    const cpm = i11.match(/Connectors «([^»]+)», Projects «([^»]+)» and Memory «([^»]+)» with no pair/);
+    const plg = i11.match(/plugins «([^»]+)» \(singular «([^»]+)»/);
+    const latSeg = (i11.match(/Names in Latin letters with no Arabic pair:\*\* (.+?); a quoted label/) || [])[1] || "";
+    const latin = latSeg.replace(/\([^)]*\)/g, "").split(/,| and /).map((x) => x.trim()).filter(Boolean);
+    const osrc = fs.readFileSync(path.join(EXT, "options.js"), "utf8");
+    const r3 = (osrc.match(/"3\) [^"]*",\s*\n\s*"   [^"]*",\s*\n\s*"   [^"]*",\s*\n\s*"   [^"]*",/) || [""])[0];
+    const lines = r3.split("\n").map((l) => l.trim().replace(/^"|",?$/g, ""));
+    const arLine = lines[1] || "", laLine = lines[2] || "";
+    const arForms = cpm && plg ? [cpm[1], cpm[2], cpm[3], plg[1], "«" + plg[2] + "»"] : [];
+    const AR = "\u0621-\u064A";
+    const pair = new RegExp("[" + AR + "]\\s*\\([A-Za-z]");
+    const ok = !!cpm && !!plg && latin.join() === "Artifacts,Skills,Code,Cowork" && arForms.every((f) => arLine.includes(f)) &&
+      latin.every((n) => new RegExp("(^|[^A-Za-z])" + n + "([^A-Za-z]|$)").test(laLine)) && !latin.some((n) => arLine.includes(n)) &&
+      !/المُخرَجات|المهارات|العمل المشترك/.test(r3) && !/البرمجة/.test(arLine) && !pair.test(r3) && !/الموصّلات/.test(r3);
+    expect("★ هـ5-ي3 (القرار 230): القاعدة 3 في «أمر الترجمة» على RULES §3 البند 11 — الصيغ العربية والأسماء اللاتينية والمفرد، بلا زوجٍ ولا صيغةٍ قديمة",
+      ok, JSON.stringify({ cpm: cpm && cpm.slice(1), plg: plg && plg.slice(1), latin, arLine, laLine }));
+  }
+}
+// ★ (هـ5-ي3، F-31) صنفُ الإخفاق «ورقةٌ حيّة لا تقرأ أوراق <style> نطاقٍ يكتب CSS واجهته فيها»: التطبيق يختار أوراق رأسه وحده (head > style، فلا شيء
+// من المتن ولا المحادثة)، والمحرّك يستثني أوراقنا الموسومة ويضمّ المضمَّنة بترتيبها، والعامل يقبل المضمَّنة من نطاقٍ اختارها ويرفضها من غيره
+{
+  const box = {}; box.globalThis = box; box.self = box;
+  vm.runInNewContext(fs.readFileSync(path.join(EXT, "cml-const.js"), "utf8"), box);
+  const C = box.CMLConst, app = C.domain("app").meta, sup = C.domain("support").meta;
+  const sel = String(app.liveInline || ""), parts = sel.split(",").map((x) => x.trim());
+  const eng = fs.readFileSync(path.join(EXT, "engine.js"), "utf8"), sw = fs.readFileSync(path.join(EXT, "sw.js"), "utf8");
+  expect("★ هـ5-ي3 (F-31): التطبيق يقرأ أوراق <style> في رأسه وحده في الورقة الحيّة، والمحرّك يستثني أوراقنا ويحدّ البناء، والعامل يرفض المضمَّنة من نطاقٍ لم يخترها",
+    sel === "head > style" && parts.every((x) => /^head\s*>/.test(x)) && !sup.liveInline &&
+      /ln\.hasAttribute\("data-cml"\)\) return false;/.test(eng) && /LIVE_MAX_WAIT_MS = 3000/.test(eng) && /LIVE_MEMO_MAX = 3/.test(eng) &&
+      /if \(!dom\.meta\.liveInline\) return null;/.test(sw),
+    JSON.stringify({ sel, sup: sup.liveInline }));
 }
 
 const bad = results.filter((r) => !r.ok);

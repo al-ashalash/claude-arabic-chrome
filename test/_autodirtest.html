@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>autodir test</title>
+<!--
+  ★ (هـ1-ب4، ٢٥ جمادى الآخرة ١٤٤٨هـ — صنف فحص الاتجاه 520fc923e7ba في وثائق المطوّرين) تسميةٌ يضع عليها الموقعُ نفسُه dir="auto" ونصُّها عقدةٌ واحدة
+  (تسميات الشريط الجانبي: span[data-cds=OverflowTooltip][dir=auto]) بالمحرّك الحقيقي في نطاقٍ اصطناعي (zq):
+   ١) ترجمتها تبدأ بكلمةٍ لاتينية («API الملفات»): تُسبق بعلامة RLM فتُحسم RTL (كانت LTR بأول حرفٍ قويٍّ لاتيني)؛
+   ٢) ولا تُمسّ: ترجمةٌ أولُ قويٍّ فيها عربي، ولا عنصرٌ بلا dir="auto"، ولا عنصرٌ فيه غيرُ عقدة النص؛
+   ٣) والإطفاء يعيد النصّ حرفًا بحرف، وdir="auto" للموقع كما هو.
+  العقد: document.title = "autodir N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:820px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#nav span{display:block}</style>
+<h1>اختبار تسميات dir="auto" من الموقع</h1>
+<nav id="nav">
+  <span id="a1" data-cds="OverflowTooltip" dir="auto">Files API</span>
+  <span id="a2" data-cds="OverflowTooltip" dir="auto">Compaction</span>
+  <span id="a3">Files API</span>
+  <span id="a4" dir="auto">Files API<b>!</b></span>
+</nav>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<script>window.__jsErrors = 0; window.onerror = function () { window.__jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script>
+var MOCK = makeChromeMock({ session: false });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "zq", meta: { scan: "none", live: false, chat: false, hydrate: "none" },
+  default: "ar", langs: [{ code: "ar" }], dicts: { ar: { dir: "rtl", strings: { "Files API": "API الملفات", "Compaction": "الضغط" }, patterns: [], plurals: {} } } };
+</script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function waitFor(cond, then, ms) { var t0 = Date.now(); (function poll() { if (cond() || Date.now() - t0 > (ms || 3000)) then(); else setTimeout(poll, 50); })(); }
+function el(id) { return document.getElementById(id); }
+function dirOf(id) { return getComputedStyle(el(id)).direction; }
+var RLM = String.fromCharCode(0x200F), html = document.documentElement;
+function lead(id) { var t = el(id).firstChild.nodeValue; return t.charAt(0) === RLM ? "RLM" : "-"; }
+waitFor(function () { return html.getAttribute("dir") === "rtl" && /الملفات/.test(el("a1").textContent) && /الضغط/.test(el("a2").textContent); }, function () {
+  check("★ (هـ1-ب4) تسميةٌ بـdir=\"auto\" من الموقع ترجمتها تبدأ بكلمةٍ لاتينية: مسبوقةٌ بـRLM ومحسومةٌ RTL", "RLM|rtl|auto", lead("a1") + "|" + dirOf("a1") + "|" + el("a1").getAttribute("dir"));
+  check("★ (هـ1-ب4) ولا تُمسّ: ترجمةٌ أولُ قويٍّ فيها عربي، وعنصرٌ بلا dir=\"auto\"، وعنصرٌ فيه غيرُ عقدة النص", "-|rtl,-|rtl,-",
+    lead("a2") + "|" + dirOf("a2") + "," + lead("a3") + "|" + dirOf("a3") + "," + lead("a4"));
+  MOCK.localStore.cml_enabled = false; MOCK.fireChanged({ cml_enabled: { newValue: false } }, "local");
+  waitFor(function () { return !html.hasAttribute("data-cml"); }, function () {
+    check("★ (هـ1-ب4) والإطفاء يعيد النصّ حرفًا بحرف (بلا RLM)، وdir=\"auto\" للموقع كما هو", "Files API|auto|ltr", el("a1").textContent + "|" + el("a1").getAttribute("dir") + "|" + dirOf("a1"));
+    check("لا أخطاء JS في الصفحة", "0", String(window.__jsErrors));
+    document.title = "autodir " + pass + "/" + total;
+    var h = document.createElement("p"); h.className = pass === total ? "ok" : "bad";
+    h.textContent = "AUTODIR: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+    document.body.appendChild(h);
+  });
+}, 4000);
+</script>

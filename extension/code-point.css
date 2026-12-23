@@ -11,8 +11,8 @@
 /* ١) كتل الشيفرة جزيرةُ LTR كاملة: في RTL يبدأ تمرير سطر الشيفرة من آخره، وتغطّي الأزرار العائمة الثلاثة
    (الإبلاغ عن شيفرةٍ خاطئة، والنسخ، واسأل المساعد) أولَ الأمر («ttps://claude.ai/install.sh»). base.css يقفل
    pre وcode وحدهما؛ والكتلة كلّها — بشريط أزرارها ورأس اسم الملف — تبقى على هيئتها الأصلية */
-html[data-cml="on"][dir="rtl"] #content .code-block,
-html[data-cml="on"][dir="rtl"] #content [data-component-part="code-block-root"] {
+html[data-cml="on"][data-cml-flip] #content .code-block,
+html[data-cml="on"][data-cml-flip] #content [data-component-part="code-block-root"] {
   direction: ltr;
   --cml-island: ltr;
 }
@@ -31,21 +31,23 @@ html[data-cml="on"][data-cml-route="shell"] #content {
    - رمز «›» غير المُدار في الشريط العلوي (path يبدأ M6.5 2.75L12.75 9L6.5 15.25): سهم «Open Claude Code»، وفاصل
      مسار التنقّل على الجوال («Getting started ›»). والمُدار منه (rotate-90) سهمُ قائمةٍ منسدلة لأسفل: لا اتجاه له.
      (بـ:has في قاعدةٍ وحدها) */
-html[data-cml="on"][dir="rtl"] [data-component-part="pagination-chevron"],
-html[data-cml="on"][dir="rtl"] #toc-collapse-toggle svg {
+html[data-cml="on"][data-cml-flip] [data-component-part="pagination-chevron"],
+html[data-cml="on"][data-cml-flip] #toc-collapse-toggle svg {
   scale: -1 1;
 }
-html[data-cml="on"][dir="rtl"] #navbar svg:not([class*="rotate"]):has(> path[d^="M6.5 2.75L12.75 9L6.5 15.25"]) {
+html[data-cml="on"][data-cml-flip] #navbar svg:not([class*="rotate"]):has(> path[d^="M6.5 2.75L12.75 9L6.5 15.25"]) {
   scale: -1 1;
 }
 /* ★ والرمز الذي يُدار حين يُفتح يُعكس **حاويتُه** لا هو: العكس على الحاوية يقع بعد الدوران. مثلث الأكورديون
    ▾ يُدار -90° مطويًّا فيصير ▸، ومعكوسًا ◂، ومفتوحًا ▾ كما هو؛ وعلى الرمز نفسه كان المفتوح سيشير إلى أعلى.
    ومثله سهم مجموعات التنقّل (›) في حاويةٍ لا شيء فيها غيره، يُدار حين تنفتح المجموعة — في الشريط الجانبي وفي درج
-   التنقّل على الجوال معًا: الدرج يرسم #navigation-items نفسها خارج #sidebar (فحص الاتجاه ٣) */
-html[data-cml="on"][dir="rtl"] [data-component-part="accordion-caret-right"] {
+   التنقّل على الجوال معًا: الدرج يرسم #navigation-items نفسها خارج #sidebar (فحص الاتجاه ٣)
+   ★ (هـ9، ١٤ رجب ١٤٤٨هـ) والموقع يرسم رموزه اليوم من ورقةٍ واحدة (‎<use href="#…-ChevronRight">‎) لا بـ‎path‎، فكان سهم المجموعة المطويّة يشير
+   إلى اسمها لا إلى ما ينفتح؛ والصيغتان معًا. والمثلث يُعكس في أكورديونٍ عربي وحده (‎:dir(rtl)‎): متن الوثائق إنجليزيٌّ من اليسار، فكان يشير إلى خارجه */
+html[data-cml="on"][data-cml-flip] [data-component-part="accordion-caret-right"]:dir(rtl) {
   scale: -1 1;
 }
-html[data-cml="on"][dir="rtl"] :is(#sidebar, #navigation-items) div:has(> svg:only-child > path[d^="M6.5 2.75L12.75 9L6.5 15.25"]) {
+html[data-cml="on"][data-cml-flip] :is(#sidebar, #navigation-items) div:has(> svg:only-child > :is(path[d^="M6.5 2.75L12.75 9L6.5 15.25"], use[href$="-ChevronRight"])) {
   scale: -1 1;
 }
 
@@ -55,10 +57,25 @@ html[data-cml="on"][dir="rtl"] :is(#sidebar, #navigation-items) div:has(> svg:on
    النص 20px من كل جهة): 16px من الجهتين على عرض 390، ومن اليسار على 1366 (فحص الاتجاه ٦). والآن يُخفى سببُ الفيض وحده:
    المرساة تظهر عند التحويم وحده، وعلى الشاشات دون 1024 لا تحويم؛ والعنوان رابطٌ إلى نفسه على حاله. (:dir في قاعدةٍ وحدها)
    ★ (التحقق النهائي، ١٧ ربيع الآخر ١٤٤٨هـ) ومثلها مرساة كل إصدارٍ في سجلّ الإصدارات (مكوّن ‎.update‎: ‎div > div > a‎ بالصنف نفسه
-   «Navigate to changelog»): بعد رفع القصّ عاد فيضُ 20px على عرض 390 في ‎/docs/en/changelog‎ (405 مرساة؛ فحص الاتجاه: 5 عالية) */
+   «Navigate to changelog»): بعد رفع القصّ عاد فيضُ 20px على عرض 390 في ‎/docs/en/changelog‎ (405 مرساة؛ فحص الاتجاه: 5 عالية)
+   ★ (هـ5-ح، ٢٧ جمادى الآخرة ١٤٤٨هـ، م3-3 §٧) وحُذف محدِّدا هذا القسم (المرساة في ‎div‎ أول العنوان، ومرساة ‎.update > div > div > a‎): بنيتاهما
+   زالتا من الموقع، فجزؤهما البنيوي بلا ‎:dir()‎ ولا سمة القلب يطابق 0 في 24 صفحةً بعرضها من Claude Code (منها changelog بـ453 إصدارًا مرساتُه
+   اليوم ‎.update > div > a.anchor-link‎، وhooks بمراسي عناوينه ‎a.anchor-link‎ التي تخفيها القاعدة التالية) — مقيسٌ حيًّا بالإضافة الحقيقية
+   بعرضَي 1366 و390؛ ولا تمسّ بصمة القفل (لا [data-cml-font]) */
+/* ★ (مراجعة م3-2، قِيس حيًّا) غيّر الموقع بنية المرساة: صارت ‎a.anchor-link‎ ابنًا للعنوان نفسه (‎position:absolute; margin-left:-2.5rem‎)
+   بلا ‎div‎ قبلها، فلم يطابق المحدِّد أعلاه شيئًا (0 من 168 في hooks) وعاد الفيض: 20px في الصفحة المقلوبة عند 800 و390 (والموقع بلا الإضافة
+   لا يُمرَّر أفقيًّا: الفيض إلى اليسار في LTR لا يُمرَّر)، و28 مع «حجم الخط» 120٪ لأن تكبير العنوان يكبّر المرساة. والعلاج نفسه: تُخفى دون 1024
+   حيث لا تحويم. وقِيس: 800 و390 بلا فيضٍ بالافتراضي ومع 120٪، و1366 كما كانت */
+/* ★ (هـ5-ح2، ٢٧ جمادى الآخرة ١٤٤٨هـ، مقيسٌ حيًّا في ‎/docs/en/changelog‎) ومرساة كل إصدارٍ في سجلّ الإصدارات ببنية اليوم:
+   ‎.update > div > a.anchor-link‎ (453 إصدارًا). الموقع لا يخفيها بعرضٍ: ورقته تضعها ‎position:absolute; margin-left:-2.5rem; opacity:0‎
+   وتُظهرها بالتحويم (‎@media (hover:hover)‎) وبالتركيز وحدهما؛ ففي LTR تتدلّى دون 1024 خارج الحافة اليسرى (−20 إلى 20 عند 390)
+   ولا يُمرَّر إليها. والمسار «هيكل فقط» يُبقي #content جزيرة LTR فتبقى المرساة يسارًا، واليسار في الصفحة RTL جهةٌ تُمرَّر: 410 عند 390
+   و1043 عند 1023، ولا فيض من 1024 فما فوق (1024 و1366 كالموقع). فتُخفى دون 1024 كمرساة العناوين أعلاه، وعند 1366 على حالها كالموقع */
 @media (max-width: 1023.98px) {
-  html[data-cml="on"][dir="rtl"] #content :is(h1, h2, h3, h4, h5, h6):dir(ltr) > div:first-child > a[href^="#"],
-  html[data-cml="on"][dir="rtl"] #content .update:dir(ltr) > div:first-child > div > a[href^="#"] {
+  html[data-cml="on"][data-cml-flip] #content :is(h1, h2, h3, h4, h5, h6) > a.anchor-link {
+    display: none;
+  }
+  html[data-cml="on"][data-cml-flip] #content .update > div > a.anchor-link {
     display: none;
   }
 }
@@ -66,7 +83,7 @@ html[data-cml="on"][dir="rtl"] :is(#sidebar, #navigation-items) div:has(> svg:on
 /* ٥) رابط «ما الجديد» (a.digest-feature-link في صفحات الأسابيع): الموقع يضع بعده سهم «→» (‎::after‎) ويزيحه يمينًا عند
    التحويم. الرابط المعرَّب اتجاهه RTL (dirSel)، فسهمه ← في آخره ويُزاح يسارًا؛ والإنجليزي بجواره على حاله LTR —
    وإزاحتُه يمينًا ولو قلبتها الورقة المولَّدة (القلب بسمة الصفحة لا باتجاه العنصر). (:dir في قواعدها وحدها) */
-html[data-cml="on"][dir="rtl"] #content .digest-feature-link:dir(rtl)::after {
+html[data-cml="on"][data-cml-flip] #content .digest-feature-link:dir(rtl)::after {
   content: "\2190";
 }
 
@@ -115,15 +132,17 @@ html[data-cml-rtl] .pl-needs-label { margin-right: 0; margin-inline-end: 6px; }
 
 @layer cml-point {
   /* ١٠) محاذاة خلايا الجداول السطرية في المتن (text-align:left في style — من صيغة Markdown ‎:---‎): خليّةٌ عُرِّبت
-     فاتجاهها الفعلي RTL (المحرّك يضع dir لكل كتلة) تُحاذى إلى بدايتها؛ والإنجليزية LTR تبقى يسارًا. (:dir وحده) */
-  html[data-cml="on"] #content :is([style*="text-align:left"], [style*="text-align: left"]):dir(rtl) {
+     فاتجاهها الفعلي RTL (المحرّك يضع dir لكل كتلة) تُحاذى إلى بدايتها؛ والإنجليزية LTR تبقى يسارًا.
+     ★ (هـ5-د2، ٢٦ جمادى الآخرة ١٤٤٨هـ، R29N §٤) ومعلَّقةٌ على سمة القلب: المحرّك لا يضع dir للكتل إلا حين يقلب، وفي صفحةٍ جعلها الموقع
+     من اليمين بنفسه كانت تنطبق على خلاياه كلها (62 خلية في settings) */
+  html[data-cml="on"][data-cml-flip] #content :is([style*="text-align:left"], [style*="text-align: left"]):dir(rtl) {
     text-align: start !important;
   }
   /* وإزاحة سهم رابط «ما الجديد» عند التحويم بحسب اتجاه الرابط نفسه (انظر ٥) */
-  html[data-cml="on"][dir="rtl"] #content .digest-feature-link:dir(rtl):hover::after {
+  html[data-cml="on"][data-cml-flip] #content .digest-feature-link:dir(rtl):hover::after {
     transform: translateX(-3px) !important;
   }
-  html[data-cml="on"][dir="rtl"] #content .digest-feature-link:dir(ltr):hover::after {
+  html[data-cml="on"][data-cml-flip] #content .digest-feature-link:dir(ltr):hover::after {
     transform: translateX(3px) !important;
   }
 }
@@ -135,7 +154,7 @@ html[data-cml-rtl] .pl-needs-label { margin-right: 0; margin-inline-end: 6px; }
    ★ (ر24-ب4، ١٢ جمادى الأولى ١٤٤٨هـ) وكانت تسمية الجهاز وحدها تُردّ RTL (كانت معرَّبةً يوم كُتبت القاعدة)، واليوم في المخطط ثلاث تسمياتٍ
    إنجليزية لا ترجمة لها في الحزمة، فكانت القاعدة تقلب ترتيب أيقونة كلٍّ منها ونصّها داخل الجزيرة (فحص أمانة الجزر، الصنف dc369114969b:
    6 من 50 حفيدًا). فأُسقطت: الجزيرة كلها على هيئتها الأصلية، وتسميةٌ تُعرَّب بعدُ يُقرأ نصّها العربي صحيحًا داخل صندوقها كما هو */
-html[data-cml="on"][dir="rtl"] #content .ssc-canvas {
+html[data-cml="on"][data-cml-flip] #content .ssc-canvas {
   direction: ltr;
   --cml-island: ltr;
 }
@@ -212,16 +231,13 @@ html[data-cml="on"][dir="rtl"] #content .ssc-canvas {
 } /* نهاية علاج القطع بعدد الأسطر */
 
 /* ── مرآة --cml-ff: مولَّدة من لقطة sitecss-code/ بـ «node web/code/toolchain/fonts.mjs clamp-css»، فلا تُحرَّر باليد. ──
-   تعريف متغيّرٍ لا يقرؤه إلا علاج القطع (المعلَّق على السمة)، فلا أثر له في الرسم: 78 قاعدة بترتيب أوراق الموقع وطبقاته (properties، theme، base، components، utilities)؛ ثم 48 محدِّدًا لما تحت الجذور يعلن له الموقع خطًّا قد يحمل وجهنا. */
+   تعريف متغيّرٍ لا يقرؤه إلا علاج القطع (المعلَّق على السمة)، فلا أثر له في الرسم: 68 قاعدة بترتيب أوراق الموقع وطبقاته (properties، theme، base، components، utilities)؛ ثم 42 محدِّدًا لما تحت الجذور يعلن له الموقع خطًّا قد يحمل وجهنا. */
 @layer cml-point {
 @layer cml-ua, properties, theme, base, components, utilities;
-@layer components{@layer components;}
 @layer cml-ua{:where(code,kbd,samp,pre,tt,xmp,listing,plaintext,textarea){--cml-ff:monospace}:where(math){--cml-ff:math}}
-.papermono_89c757f2-module__6aS5zq__className{--cml-ff:paperMono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace}
-.inter_1d81deff-module__CYM0aG__className{--cml-ff:Inter, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif}
 @layer base{
- html,:host{--cml-ff:var(--default-font-family,ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji")}
- code,kbd,samp,pre{--cml-ff:var(--default-mono-font-family,ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace)}
+ html,:host{--cml-ff:var(--default-font-family,ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji")}
+ code,kbd,samp,pre{--cml-ff:var(--default-mono-font-family,ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace)}
  button,input,select,optgroup,textarea{--cml-ff:inherit}
  h1,h2,h3,h4,h5,h6{--cml-ff:var(--font-family-headings-custom,var(--font-inter)), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif}
  body{--cml-ff:var(--font-family-body-custom,var(--font-inter)), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif}
@@ -235,19 +251,8 @@ html[data-cml="on"][dir="rtl"] #content .ssc-canvas {
  .prose :where(kbd):not(:where([class~=not-prose],[class~=not-prose] *)){--cml-ff:inherit}
  .prose :where(pre code):not(:where([class~=not-prose],[class~=not-prose] *)){--cml-ff:inherit}
  .prose :where(h1 small,h2 small,h3 small,h4 small):not(:where([class~=not-prose],[class~=not-prose] *)){--cml-ff:var(--font-paper-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
- @layer components{
-  .c15t-ui-button-Lo5cc{--cml-ff:var(--button-font)}
-  .c15t-ui-title-D6JTo{--cml-ff:inherit}
-  .c15t-ui-meta-G2S5Z{--cml-ff:inherit}
-  .c15t-ui-root-Pd0rf{--cml-ff:inherit}
-  .c15t-ui-trigger-U8k4E{--cml-ff:inherit}
-  .c15t-ui-root-hE9Kz{--cml-ff:var(--consent-banner-font-family)}
-  .c15t-ui-root-SIREQ{--cml-ff:var(--consent-dialog-font-family)}
-  .c15t-ui-text-Q2Rdp{--cml-ff:var(--c15t-font-family,system-ui,sans-serif)}
-  .c15t-ui-widget-tTKyY{--cml-ff:var(--consent-widget-font-family)}
-  .c15t-ui-accordionTitle-oVDJ5{--cml-ff:inherit}
-  .c15t-ui-placeholder-eDKsb{--cml-ff:var(--frame-font-family)}
- }
+ :where([data-layout-item=toc-content][data-look=mono]) [data-layout-item=toc-title]{--cml-ff:var(--font-family-mono-custom,var(--font-paper-mono)), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
+ :where([data-layout-item=toc-content][data-look=mono]) [data-layout-item=toc-item]>[data-layout-item=toc-item-link]{--cml-ff:var(--font-family-mono-custom,var(--font-paper-mono)), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
 }
 @layer utilities{
  .latex-style{--cml-ff:Latin Modern}
@@ -272,11 +277,12 @@ code[data-symbols=true]{--cml-ff:inherit}
 .katex .amsrm,.katex .mathbb,.katex .textbb{--cml-ff:KaTeX_AMS}
 .katex .mathcal{--cml-ff:KaTeX_Caligraphic}
 .katex .mathfrak,.katex .textfrak{--cml-ff:KaTeX_Fraktur}
+.katex .mathboldfrak,.katex .textboldfrak{--cml-ff:KaTeX_Fraktur}
 .katex .mathtt{--cml-ff:KaTeX_Typewriter}
 .katex .mathscr,.katex .textscr{--cml-ff:KaTeX_Script}
 .katex .mathsf,.katex .textsf{--cml-ff:KaTeX_SansSerif}
 .katex .mathboldsf,.katex .textboldsf{--cml-ff:KaTeX_SansSerif}
-.katex .mathitsf,.katex .textitsf{--cml-ff:KaTeX_SansSerif}
+.katex .mathitsf,.katex .mathsfit,.katex .textitsf{--cml-ff:KaTeX_SansSerif}
 .katex .mainrm{--cml-ff:KaTeX_Main}
 .katex .delimsizing.size1{--cml-ff:KaTeX_Size1}
 .katex .delimsizing.size2{--cml-ff:KaTeX_Size2}
@@ -303,8 +309,6 @@ body,input,#category-select,.dropdown-item,#table-of-contents{--cml-ff:"Anthropi
 .pl-prompt-box{--cml-ff:var(--pl-mono)}
 .pl-slot{--cml-ff:var(--pl-mono)}
 .pl-hint-chip{--cml-ff:var(--pl-mono)}
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .papermono_89c757f2-module__6aS5zq__className,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .inter_1d81deff-module__CYM0aG__className,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) code,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) kbd,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) samp,
@@ -316,12 +320,8 @@ html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-cla
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) h5,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) h6,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) :where(h1 small,h2 small,h3 small,h4 small):not(:where([class~=not-prose],[class~=not-prose] *)):is(.prose :where(h1 small,h2 small,h3 small,h4 small):not(:where([class~=not-prose],[class~=not-prose] *))),
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .c15t-ui-button-Lo5cc,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .c15t-ui-root-hE9Kz,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .c15t-ui-root-SIREQ,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .c15t-ui-text-Q2Rdp,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .c15t-ui-widget-tTKyY,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .c15t-ui-placeholder-eDKsb,
+html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) [data-layout-item=toc-title]:is(:where([data-layout-item=toc-content][data-look=mono]) [data-layout-item=toc-title]),
+html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) [data-layout-item=toc-item-link]:is(:where([data-layout-item=toc-content][data-look=mono]) [data-layout-item=toc-item]>[data-layout-item=toc-item-link]),
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .font-headingsFamily,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .font-mono,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .font-sans,

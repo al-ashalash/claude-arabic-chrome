@@ -10,19 +10,21 @@
    تستعيد قيم المنصة الأصلية لقواعدها غير المشروطة بالاتجاه (مأخوذةً من لقطة أوراقها)؛
    والكتل العربية تبقى على قواعد المنصة RTL كما هي.
    في @layer cml-point وبـ!important: المعلَنة أولًا — فتغلب مهمّات المنصة غير المطبَّقة،
-   وما يعيد المحرّك بثّه من قواعدها المشروطة (بتخصيصٍ مرتفع في cml-imp وخارجها). */
+   وما يعيد المحرّك بثّه من قواعدها المشروطة (بتخصيصٍ مرتفع في cml-imp وخارجها).
+   ★ (هـ5-د2، ٢٦ جمادى الآخرة ١٤٤٨هـ، R29N §٤) والقواعد الخمس معلَّقةٌ على سمة القلب (data-cml-flip) كقواعد الرأس منذ هـ5-ج: الجزر لا تكون
+   إلا في صفحةٍ قلبناها (المحرّك لا يحسم اتجاه الكتل إلا مع القلب)، وصفحةٌ جعلها الموقع من اليمين بنفسه، أو بقيت LTR بلا قلب، قواعدُها قواعدُ الموقع. */
 @layer cml-point {
   /* ★ start/end لا left/right (فحص الاتجاه الشامل ق٣): الغلاف LTR قد يحوي فقرةً عُرِّبت فاتجاهها RTL — والمحاذاة
      المنطقية تُحسم باتجاه كل عنصرٍ بنفسه، فلا تُحاذى العربية يسارًا (206 عناوين وفقرات قِيست) */
-  html[data-cml="on"] .intercom-interblocks-align-left:dir(ltr) { text-align: start !important; }
-  html[data-cml="on"] .intercom-interblocks-align-right:dir(ltr) { text-align: end !important; }
-  html[data-cml="on"] article :is(ol, ul):dir(ltr) { padding-left: 16px !important; padding-right: 0 !important; }
-  html[data-cml="on"] article li:dir(ltr) {
+  html[data-cml="on"][data-cml-flip] .intercom-interblocks-align-left:dir(ltr) { text-align: start !important; }
+  html[data-cml="on"][data-cml-flip] .intercom-interblocks-align-right:dir(ltr) { text-align: end !important; }
+  html[data-cml="on"][data-cml-flip] article :is(ol, ul):dir(ltr) { padding-left: 16px !important; padding-right: 0 !important; }
+  html[data-cml="on"][data-cml-flip] article li:dir(ltr) {
     direction: ltr !important; text-align: start !important;
     --cml-island: ltr;
     margin-left: 15px !important; margin-right: 0 !important;
   }
-  html[data-cml="on"] .intercom-interblocks-collapsible-section details > div:not(:first-child):dir(ltr) {
+  html[data-cml="on"][data-cml-flip] .intercom-interblocks-collapsible-section details > div:not(:first-child):dir(ltr) {
     margin-left: 16px !important; margin-right: 0 !important;
   }
 }
@@ -38,6 +40,17 @@
 @layer cml-point {
   html[data-cml="on"][data-cml-rtl] [class*="DocsArticleBody_body__"] table {
     margin-inline: 0 !important;
+  }
+}
+
+/* ★ (هـ3، ٢٥ جمادى الآخرة ١٤٤٨هـ، R27 §١ F2) عنوان صفحة المجموعة (DocsCollection_title) يضع عليه الموقع dir="auto"، فالعنوان اللاتيني كله الذي
+   يبقى كما هو («Claude» وأسماء المنتجات، لا نترجمه ولا نكتب فيه) يُحسم LTR فيقع يسار صندوقه والصفحة مقلوبة (قِيس حيًّا بالإضافة الحقيقية في
+   support.claude.com: «Claude» بفراغٍ أيسر 92 وأيمن 507 بعرض 1366، و0 و247 بعرض 390). فيُحاذى يمين صندوقه كالعناوين العربية، واتجاه نصّه كما
+   هو (LTR، فلا يتبدّل ترتيب حروفه ولا علامات ترقيمه)؛ والعنوان العربي يُحسم RTL فبدايته يمينه أصلًا ولا يتحرّك. وعناوين الصفحة الرئيسة والشريط
+   الجانبي بلا dir="auto" (يمينًا في القياس نفسه)، فلا تُمسّ */
+@layer cml-point {
+  html[data-cml="on"][data-cml-flip] h1[dir="auto"][class*="DocsCollection_title__"] {
+    text-align: right !important;
   }
 }
 
@@ -123,7 +136,7 @@
 } /* نهاية علاج القطع بعدد الأسطر */
 
 /* ── مرآة --cml-ff: مولَّدة من لقطة sitecss-intercom/ بـ «node web/code/toolchain/fonts.mjs clamp-css»، فلا تُحرَّر باليد. ──
-   تعريف متغيّرٍ لا يقرؤه إلا علاج القطع (المعلَّق على السمة)، فلا أثر له في الرسم: 72 قاعدة بترتيب أوراق الموقع وطبقاته؛ ثم 70 محدِّدًا لما تحت الجذور يعلن له الموقع خطًّا قد يحمل وجهنا. */
+   تعريف متغيّرٍ لا يقرؤه إلا علاج القطع (المعلَّق على السمة)، فلا أثر له في الرسم: 71 قاعدة بترتيب أوراق الموقع وطبقاته؛ ثم 70 محدِّدًا لما تحت الجذور يعلن له الموقع خطًّا قد يحمل وجهنا. */
 @layer cml-point {
 @layer cml-ua;
 @layer cml-ua{:where(code,kbd,samp,pre,tt,xmp,listing,plaintext,textarea){--cml-ff:monospace}:where(math){--cml-ff:math}}
@@ -138,7 +151,6 @@ body{--cml-ff:var(--font-family-secondary)}
 h1,h2{--cml-ff:var(--font-family-primary)}
 h3,h4,h5,h6,p{--cml-ff:var(--font-family-secondary)}
 code,pre{--cml-ff:monospace}
-.body__messenger__headerless-font-family{--cml-ff:system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol}
 .intercom-reaction-picker .intercom-reaction{--cml-ff:inherit}
 .section__ticket-portal .tickets-avatar{--cml-ff:system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol}
 .cookie-settings-modal__title{--cml-ff:var(--font-family-primary)}
@@ -147,15 +159,17 @@ code,pre{--cml-ff:monospace}
 .cookie-settings-modal__always-on{--cml-ff:var(--font-family-secondary)}
 .cookie-settings-modal__category-description{--cml-ff:var(--font-family-secondary)}
 .cookie-settings-modal__accept-all-button,.cookie-settings-modal__reject-button,.cookie-settings-modal__save-button{--cml-ff:inherit}
-.tokens_docsRoot__1XQPC{--cml-ff:var(--font-body)}
-.MarkdownViewModal_modal__woGP_{--cml-ff:var(--font-body)}
-.MarkdownViewModal_title__v35Z9{--cml-ff:var(--font-display)}
-.MarkdownViewModal_pre__RaVDY{--cml-ff:var(--font-mono)}
-.MarkdownViewModal_btn__wzh1b{--cml-ff:inherit}
 .DocsCollection_title__Fu6KK{--cml-ff:var(--font-display)}
 .DocsCollection_sectionTitle__0_BID{--cml-ff:var(--font-display)}
 .DocsCollection_articleDate__fodxN{--cml-ff:var(--font-body)}
 .DocsCollection_articleSummary__2dl4V{--cml-ff:var(--font-body)}
+.DocsSearchButton_button__XQInE{--cml-ff:var(--font-body)}
+.DocsSearchButton_key__iS91N{--cml-ff:var(--font-mono)}
+.DocsReactionPicker_prompt__jhEmS{--cml-ff:var(--font-body)}
+.MarkdownViewModal_modal__woGP_{--cml-ff:var(--font-body)}
+.MarkdownViewModal_title__v35Z9{--cml-ff:var(--font-display)}
+.MarkdownViewModal_pre__RaVDY{--cml-ff:var(--font-mono)}
+.MarkdownViewModal_btn__wzh1b{--cml-ff:inherit}
 .DocsActionBar_btn__jbxkw{--cml-ff:inherit}
 .DocsActionBar_menuItem__gqnIR{--cml-ff:var(--font-body)}
 .DocsArticleBody_body__BYuoi .intercom-interblocks-heading h1,.DocsArticleBody_body__BYuoi h1{--cml-ff:var(--font-display)}
@@ -200,9 +214,7 @@ code,pre{--cml-ff:monospace}
 .DocsEmptyState_eyebrow__eaTkJ{--cml-ff:var(--font-mono)}
 .DocsEmptyState_heading__7hFFl{--cml-ff:var(--font-display)}
 .DocsSearch_cardTitle__3T7oN{--cml-ff:var(--font-display)}
-.DocsSearchButton_button__XQInE{--cml-ff:var(--font-body)}
-.DocsSearchButton_key__iS91N{--cml-ff:var(--font-mono)}
-.DocsReactionPicker_prompt__jhEmS{--cml-ff:var(--font-body)}
+.tokens_docsRoot__1XQPC{--cml-ff:var(--font-body)}
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .font-primary,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .font-secondary,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) h1,
@@ -217,14 +229,16 @@ html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-cla
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .cookie-settings-modal__category-header,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .cookie-settings-modal__always-on,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .cookie-settings-modal__category-description,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .tokens_docsRoot__1XQPC,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .MarkdownViewModal_modal__woGP_,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .MarkdownViewModal_title__v35Z9,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .MarkdownViewModal_pre__RaVDY,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsCollection_title__Fu6KK,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsCollection_sectionTitle__0_BID,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsCollection_articleDate__fodxN,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsCollection_articleSummary__2dl4V,
+html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsSearchButton_button__XQInE,
+html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsSearchButton_key__iS91N,
+html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsReactionPicker_prompt__jhEmS,
+html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .MarkdownViewModal_modal__woGP_,
+html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .MarkdownViewModal_title__v35Z9,
+html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .MarkdownViewModal_pre__RaVDY,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsActionBar_menuItem__gqnIR,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) h1:is(.DocsArticleBody_body__BYuoi .intercom-interblocks-heading h1),
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) h1:is(.DocsArticleBody_body__BYuoi h1),
@@ -266,9 +280,7 @@ html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-cla
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsEmptyState_eyebrow__eaTkJ,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsEmptyState_heading__7hFFl,
 html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsSearch_cardTitle__3T7oN,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsSearchButton_button__XQInE,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsSearchButton_key__iS91N,
-html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .DocsReactionPicker_prompt__jhEmS {
+html[data-cml="on"][data-cml-font] :is([class*="line-clamp-"], [style*="line-clamp"]) .tokens_docsRoot__1XQPC {
   font-family: "cml-ar-compact", "cml-ar-today", var(--cml-ff) !important;
 }
 @media(max-width:819px){

@@ -1,0 +1,178 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>confirm test</title>
+<!--
+  اختبار التأكيد داخل الصفحة (4.0.0، م5-2؛ القرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §١ البند ٧ و§٦-١):
+  صفحة الإعدادات الحقيقية وعامل الخدمة الحقيقي في إطار، بقشرة _options-harness.js نفسها.
+   ١) نداءات confirm() الستة صارت لوحاتٍ تحت أزرارها، ونصّ كلٍّ منها هو نصّ الحوار في v4.0.0 قبل م5-2 حرفًا بحرف: النصوص الستة في EXPECT
+      أُخذت من الصفحة قبل المرحلة نفسها (ما سلّمته إلى window.confirm في السيناريوهات نفسها)، ويطابقها هنا نصّ اللوحة المرسوم (textContent).
+   ٢) لا نداء لـ window.confirm في الصفحة ولا في options.js.
+   ٣) لوحة المفاتيح: التركيز إلى «إلغاء» داخل اللوحة، وEscape يلغي ويعيد التركيز إلى الزر، و«إلغاء» كذلك، ولا يجري الفعل إلا بالضغطة الثانية،
+      ثم يجري كما كان؛ وتأكيدٌ ثانٍ يغلق الأول؛ وإلغاء الاستيراد يقول «أُلغي الاستيراد.» كما كان.
+  العقد: document.title = "confirm N/N". المفاتيح المحلية cml_ui_tab وcml_ui_domain تُمحى قبل الاختبار وبعده.
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top;white-space:pre-wrap}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe{width:1000px;height:700px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار التأكيد داخل الصفحة (م5-2)</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<pre id="cap" hidden></pre>
+<div id="frames"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>var TEST_NAME = "confirm";</script>
+<script src="_options-harness.js"></script>
+<script>
+// نصوص الحوار الستة كما سلّمتها صفحة الإعدادات في v4.0.0 قبل م5-2 إلى window.confirm، في السيناريوهات أدناه نفسها
+var EXPECT = {
+  recon: "سيُحذف من تصحيحاتك ما يطابق نصّ القاموس حرفًا بحرف — «مركز المساعدة»: تصحيح واحد.\n\nلن يتغيّر شيء فيما تراه على الشاشة — القاموس يعطي النصّ نفسه.\nوالفائدة أن ترى أي تحسين لاحق في هذه النصوص.\n\nأتتابع؟",
+  import: "سيُستورد تصحيح واحد:\n  «مركز المساعدة»: تصحيح واحد\n\nأول التصحيحات:\n  Zzq imported line  ←  سطرٌ مستورد\n\n⚠ ملف الترجمة يغيّر نصوص الأزرار والتسميات — فلا تستورد إلا من مصدر تثق به.\n\nأتتابع؟",
+  clearAll: "سيُحذف من هذا الجهاز كل ما صحّحته في «مركز المساعدة»:\n  «مركز المساعدة»: تصحيحان\n\nويشمل ذلك تصحيحاتِ الواجهة والقواعد الذكية وتصحيحاتِ الفقرات في المقالات.\nولا يمكن التراجع؛ فإن شئت فصدّر نسخةً أولًا من «تصدير تصحيحاتك فقط».\n\nأتتابع؟",
+  syncWipe: "سيُمحى كل ما رفعته هذه الإضافة إلى مساحة مزامنة حسابك، للمواقع كلها.\n\nنسخُ أجهزتك المحلية لا تُمسّ. وما دامت المزامنة مفعّلةً على جهازٍ ما فسيُرفع من جديد عند أول تعديل فيه.\n\nأتتابع؟",
+  resetSite: "سيُحذف من هذا الجهاز كل ما يخصّ «مركز المساعدة» وحده:\nمفتاح تشغيله واختيار محرّكه، وتصحيحاتك وقواعدك الذكية وتصحيحات الفقرات فيه، ونتائج فحصه وورقة اتجاهه.\n\nوتبقى المواقع الأخرى والإعدادات العامة كما هي.\nوما رُفع منه إلى مساحة مزامنة حسابك يبقى هناك، ويعود إلى هذا الجهاز ما دامت المزامنة مفعّلة.\n\nلا يمكن التراجع. أتتابع؟",
+  resetAll: "سيُحذف من هذا الجهاز وحده كل شيء في المواقع كلها («تطبيق Claude» و«مركز المساعدة» و«مركز الخصوصية» و«الوثائق القانونية» و«أكاديمية Claude» و«وثائق المطوّرين» و«وثائق Claude Code»): الإعدادات العامة، وتشغيل كل موقعٍ ومحرّكه، وتصحيحاتك وقواعدك الذكية وتصحيحات الفقرات، ونتائج الفحص.\n\nوما رُفع سابقًا إلى مساحة مزامنة حسابك في جوجل يبقى هناك كما هو،\nويعود إلى هذا الجهاز كاملًا متى أعدتَ تفعيل المزامنة.\nولمحوه معه: ألغِ هذه الرسالة، وعلّم «وامسح أيضًا ما رُفع إلى حسابك في جوجل».\n\nلا يمكن التراجع. أتتابع؟"
+};
+var KEYS = ["recon", "import", "clearAll", "syncWipe", "resetSite", "resetAll"];
+function fnv(x) { var h = 0x811c9dc5; for (var i = 0; i < x.length; i++) { h ^= x.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
+function clearKeys() { try { localStorage.removeItem("cml_ui_tab"); localStorage.removeItem("cml_ui_domain"); } catch (e) {} }
+var SAME_EN = "A guide for internal champions driving adoption", SAME_AR = "دليل للمناصرين الداخليين الذين يقودون التبنّي";
+function seed() {
+  return { "cml_overrides.support": { ar: { [SAME_EN]: SAME_AR, "Zzq only here": "هنا وحده" } } };
+}
+function importFile(E, obj) {
+  var dt = new E.w.DataTransfer();
+  dt.items.add(new E.w.File([JSON.stringify(obj)], "t.json", { type: "application/json" }));
+  var inp = E.$("importTransFile"); inp.files = dt.files; inp.dispatchEvent(new E.w.Event("change"));
+}
+function panel(E) { return E.w.document.querySelector(".cfm"); }
+function key(E, el, k) {
+  el.dispatchEvent(new E.w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+  return sleep(60);
+}
+(async function () {
+  var got = {};
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    var JS = await fetch(EXT + "options.js").then(function (r) { return r.text(); });
+
+    // ══ ١) النصوص الستة بالضغطة نفسها التي كانت تفتح الحوار (القشرة تؤكّد اللوحة وتسجّل نصّها) ══
+    try { localStorage.setItem("cml_ui_domain", "support"); } catch (e) {}
+    var E = await makeFrame("options.html", seed());
+    var W = E.w;
+    async function capture(k, fire, done) {
+      var n = E.confirms.length;
+      await fire();
+      await until(function () { return E.confirms.length > n; }, 4000);
+      got[k] = E.confirms.length > n ? E.confirms[E.confirms.length - 1] : "(لا تأكيد)";
+      if (done) await until(done, 4000);
+    }
+    await until(function () { return !E.$("reconBox").classList.contains("hidden"); }, 5000);
+    E.$("tab-dictionary").click(); await sleep(60);
+    await capture("recon", function () { E.$("reconDropSame").click(); },
+      function () { return !((E.store["cml_overrides.support"] || {}).ar || {})[SAME_EN]; });
+    await capture("import", function () { importFile(E, { domain: "support", terms: [{ en: "Zzq imported line", ar: "سطرٌ مستورد" }] }); },
+      function () { return ((E.store["cml_overrides.support"] || {}).ar || {})["Zzq imported line"]; });
+    await sleep(200);
+    await capture("clearAll", function () { E.$("clearAllOv").click(); },
+      function () { return !Object.keys((E.store["cml_overrides.support"] || {}).ar || {}).length; });
+    E.$("tab-sync").click(); await sleep(60);
+    await capture("syncWipe", function () { E.$("syncWipeBtn").disabled = false; E.$("syncWipeBtn").click(); });
+    await sleep(300);
+    await capture("resetSite", function () { E.$("resetSiteSel").value = "support"; E.$("resetSite").click(); },
+      function () { return E.$("dangerStatus").textContent.indexOf("أُعيد ضبط") === 0; });
+    await sleep(300);
+    await capture("resetAll", function () { E.$("resetAll").click(); },
+      function () { return E.$("dangerStatus").textContent.indexOf("أُعيد ضبط كل شيء") === 0; });
+    document.getElementById("cap").textContent = JSON.stringify(got);
+    KEYS.forEach(function (k) {
+      var g = got[k] || "", x = EXPECT ? EXPECT[k] : "";
+      check("★ نصّ التأكيد «" + k + "» هو نصّ حوار v4.0.0 قبل م5-2 حرفًا بحرف (الطول والبصمة، ثم النصّ كله)",
+        x.length + "/" + fnv(x) + "/true", g.length + "/" + fnv(g) + "/" + (g === x));
+    });
+    check("★ ولم يُنادَ window.confirm قطّ، ولا نداء له في options.js", "0/0/0",
+      E.nativeConfirms + "/" + (JS.match(/(^|[^.\w$])confirm\s*\(/g) || []).length + "/" + (JS.match(/window\.confirm|\.confirm\s*\(/g) || []).length);
+    check("الأفعال الستة جرت بعد التأكيد كما كانت (المطابقة حُذفت، والمستورد كُتب ثم حُذف، وأُعيد الضبط)", "true/true",
+      !((E.store["cml_overrides.support"] || {}).ar || {})[SAME_EN] + "/" + (E.$("dangerStatus").textContent.indexOf("أُعيد ضبط كل شيء") === 0));
+    check("لا أخطاء جافاسكربت في الإطار الأول", 0, jsErrors);
+
+    // ══ ٣) لوحة المفاتيح والتركيز، والفعل بالضغطة الثانية وحدها ══
+    try { localStorage.setItem("cml_ui_domain", "support"); } catch (e) {}
+    var F = await makeFrame("options.html", seed());
+    F.autoConfirm = false;
+    var D = F.w.document;
+    F.$("tab-sync").click(); await sleep(60);
+    F.$("resetAll").focus(); F.$("resetAll").click(); await sleep(80);
+    var p = panel(F);
+    var row = F.$("resetAll").closest(".row");
+    check("★ «إعادة ضبط كل شيء»: لوحةٌ واحدة تحت صفّ الزر بنصّ الحوار، وزرّاها الفعل بلون الخطر و«إلغاء»", "true/true/true/btn-danger/إلغاء",
+      !!p + "/" + (!!p && row.nextElementSibling === p) + "/" + (!!p && p.querySelector(".cfm-msg").textContent === (EXPECT ? EXPECT.resetAll : "")) + "/" +
+      (p && p.querySelector(".cfm-yes").className.indexOf("btn-danger") >= 0 ? "btn-danger" : "") + "/" + (p && p.querySelector(".cfm-no").textContent));
+    check("★ التركيز يذهب إلى «إلغاء» داخل اللوحة، واللوحة alertdialog موصوفةٌ بنصّها", "true/alertdialog/true",
+      (!!p && D.activeElement === p.querySelector(".cfm-no")) + "/" + (p && p.getAttribute("role")) + "/" +
+      (!!p && !!p.getAttribute("aria-describedby") && D.getElementById(p.getAttribute("aria-describedby")) === p.querySelector(".cfm-msg")));
+    check("★ ولم يجرِ شيءٌ قبل الضغطة الثانية: لا سطر حال، والتخزين كما هو", "/true",
+      F.$("dangerStatus").textContent + "/" + !!((F.store["cml_overrides.support"] || {}).ar || {})[SAME_EN]);
+    await key(F, D.activeElement, "Escape");
+    check("★ Escape يلغي: تُزال اللوحة، ويعود التركيز إلى الزر، ولا يجري شيء", "false/true//true",
+      !!panel(F) + "/" + (D.activeElement === F.$("resetAll")) + "/" + F.$("dangerStatus").textContent + "/" + !!((F.store["cml_overrides.support"] || {}).ar || {})[SAME_EN]);
+    F.$("resetAll").click(); await sleep(80);
+    panel(F).querySelector(".cfm-no").click(); await sleep(80);
+    check("★ «إلغاء» يلغي كذلك ويعيد التركيز إلى الزر", "false/true/", !!panel(F) + "/" + (D.activeElement === F.$("resetAll")) + "/" + F.$("dangerStatus").textContent);
+    F.$("resetSite").click(); await sleep(80);
+    var p1 = panel(F);
+    F.$("resetAll").click(); await sleep(80);
+    check("★ تأكيدٌ ثانٍ يغلق الأول: لوحةٌ واحدة في الصفحة، تحت الزر الأخير", "1/false/true",
+      D.querySelectorAll(".cfm").length + "/" + D.contains(p1) + "/" + (F.$("resetAll").closest(".row").nextElementSibling === panel(F)));
+    var yes = panel(F).querySelector(".cfm-yes");
+    check("وزرّ الفعل يسمّي فعله", "نعم، أعد ضبط كل شيء", yes.textContent);
+    yes.click();
+    await until(function () { return F.$("dangerStatus").textContent.indexOf("أُعيد ضبط كل شيء") === 0; }, 5000);
+    check("★ الضغطة الثانية تُجري الفعل كما كان: «أُعيد ضبط كل شيء» وتُمحى التصحيحات، وتُزال اللوحة", "true/false/false",
+      (F.$("dangerStatus").textContent.indexOf("أُعيد ضبط كل شيء") === 0) + "/" + !!((F.store["cml_overrides.support"] || {}).ar || {})[SAME_EN] + "/" + !!panel(F));
+    // إلغاء الاستيراد يقول ما كان يقوله
+    F.$("tab-dictionary").click(); await sleep(60);
+    importFile(F, { domain: "support", terms: [{ en: "Zzq cancelled line", ar: "سطرٌ ملغى" }] });
+    await until(function () { return !!panel(F); }, 4000);
+    var pi = panel(F);
+    check("★ تأكيد الاستيراد تحت زرّه في بطاقة «استيراد التصحيحات وتصديرها»، والتركيز إلى «إلغاء»", "true/true",
+      (!!pi && F.$("scanActions").nextElementSibling === pi) + "/" + (!!pi && D.activeElement === pi.querySelector(".cfm-no")));
+    await key(F, D.activeElement, "Escape");
+    check("★ وEscape يلغيه بسطر «أُلغي الاستيراد.» ولا يُكتب شيء", "أُلغي الاستيراد./false/false",
+      F.$("xferStatus").textContent + "/" + !!((F.store["cml_overrides.support"] || {}).ar || {})["Zzq cancelled line"] + "/" + !!panel(F));
+    // (مراجعة م5-2) حوار المتصفح كان يمنع تغيير ما بُني منه نصّه؛ واللوحة لا تمنعه، فتغيّرُه يلغيها: لا يجري فعلٌ يخالف نصّها ولا ما يراه المستخدم
+    // في الحقل، والتركيز يبقى حيث وضعه المستخدم (لا يُنقل إلى الزر). وكذلك تبديل الموقع والتبويب
+    F.$("tab-sync").click(); await sleep(60);
+    var st0 = F.$("dangerStatus").textContent;
+    F.$("resetAll").click(); await sleep(80);
+    var pw = panel(F), w0 = F.$("resetWipeSync").checked;
+    F.$("resetWipeSync").focus(); F.$("resetWipeSync").click(); await sleep(80);
+    check("★ (مراجعة م5-2) تغيير «وامسح أيضًا…» واللوحة مفتوحة يلغيها بلا فعل، ويبقى التركيز في الحقل", "true/false/true/true",
+      !!pw + "/" + !!panel(F) + "/" + (D.activeElement === F.$("resetWipeSync")) + "/" + (F.$("dangerStatus").textContent === st0 && F.$("resetWipeSync").checked !== w0));
+    F.$("resetWipeSync").click(); await sleep(60);
+    F.$("resetSiteSel").value = "support"; F.$("resetSiteSel").dispatchEvent(new F.w.Event("change")); await sleep(60);
+    F.$("resetSite").click(); await sleep(80);
+    var ps = panel(F);
+    F.$("resetSiteSel").focus(); F.$("resetSiteSel").value = "app"; F.$("resetSiteSel").dispatchEvent(new F.w.Event("change")); await sleep(80);
+    check("★ (مراجعة م5-2) وتغيير موقع «إعادة ضبط موقعٍ واحد» يلغي لوحته بلا فعل، ويبقى التركيز في القائمة", "true/false/true/true",
+      !!ps + "/" + !!panel(F) + "/" + (D.activeElement === F.$("resetSiteSel")) + "/" + (F.$("dangerStatus").textContent === st0));
+    F.$("resetSite").click(); await sleep(80);
+    var pd = panel(F);
+    F.$("domainSel").focus(); await pick(F, "app");
+    var fd = D.activeElement === F.$("domainSel"), pt = null;
+    F.$("tab-sync").click(); await sleep(60); F.$("resetAll").click(); await sleep(80); pt = panel(F);
+    F.$("tab-general").focus(); F.$("tab-general").click(); await sleep(80);
+    check("★ (مراجعة م5-2) وتبديل الموقع أو التبويب يلغي اللوحة بلا فعل ولا ينقل التركيز إلى زرّها", "true/true/true/false/true/" + st0,
+      !!pd + "/" + fd + "/" + !!pt + "/" + !!panel(F) + "/" + (D.activeElement === F.$("tab-general")) + "/" + F.$("dangerStatus").textContent);
+    check("ولم يُنادَ window.confirm في الإطار الثاني", 0, F.nativeConfirms);
+    check("لا أخطاء جافاسكربت في الصفحة", 0, jsErrors);
+  } catch (e) {
+    check("استثناء في الاختبار", "", String(e && e.stack || e));
+  }
+  clearKeys();
+  document.title = "confirm " + pass + "/" + total;
+})();
+</script>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>rtldoc frame</title>
+<!--
+  ★ (هـ5-ط، ٢٩ جمادى الآخرة ١٤٤٨هـ — القرار 212) إطارا «فحص الاتجاه» في غير التطبيق، صفحةً عليا لا إطارًا مضمَّنًا (الفحص يجري في الإطار الأعلى وحده):
+  يفتحها _rtldoctest.html بعد فحوصه بالتنقّل (?site=docs ثم ?site=support) وتحمل صفوفه في sessionStorage، والأخيرة تعرض الصفوف كلها وتكتب العنوان.
+   ١) ?site=docs: موقعٌ حيّ غير التطبيق (وثائق المطوّرين، scan "llms"): يعمل الفحص بطلبٍ لنطاقه، وقبل الورقة الحيّة أساسُه بصمات لقطته المشحونة
+      (rtl-coverage-docs.js)، وبعدها الحيّة نفسها؛ وطلبٌ لنطاقٍ آخر لا يجيبه. وكان الفحص لا يجري إلا حيث يجري فحص الحزم (SCAN_APP) فلا نتيجة هنا أصلًا.
+   ٢) ?site=support: موقعٌ بلا ورقة حيّة (مركز المساعدة، scan "none"): الأساس بصمات لقطته المشحونة (rtl-coverage-intercom.js)؛ وورقةٌ على مضيفٍ لا يقرأ
+      منه الفحص (مضيف أصول Intercom) لا تُجلب وتُعدّ ويُسمّى مضيفها (‎type="text/plain"‎: المتصفح لا يجلبها بنفسه، فلا شبكة في الاختبار).
+   ٣) (ت20-20، ١٣ رجب ١٤٤٨هـ — بلاغ المالك) ?site=legal: الوثائق القانونية بحارس مساراتها، وعنوان هذه الصفحة خارجها: لا تفحص، وتقول لماذا وأيَّ صفحةٍ
+      تُفتح بعد مهلةٍ يجيب فيها تبويبٌ غيرها، ولا تدهس نتيجته جاريةً ولا منتهية. وكانت تصمت فلا نتيجة ولا سبب.
+  العقد: document.title = "rtldoc N/N" في الصفحة الأخيرة وحدها.
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:start}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<link rel="stylesheet" href="assets/rtldoc/site-Zq7Dc1.css" media="(min-width: 1px)">
+<h1>«فحص الاتجاه» في المواقع الأخرى</h1>
+<p>Hello</p>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>
+var Q = new URLSearchParams(location.search), SITE = /^(support|legal)$/.test(Q.get("site")) ? Q.get("site") : "docs";
+var REQS = [];
+var MOCK = makeChromeMock({
+  session: false,
+  sendMessage: function (msg, cb) { if (msg && msg.type === "rtlcss") REQS.push({ msg: msg, cb: cb }); else if (cb) cb(null); },
+});
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+// صفّ النطاق نفسه بلا حارس المسار (صفحة الاختبار خارج مساراته) وبلا انتظار الترطيب؛ والوثائق القانونية بحارسها، فهو المختبَر فيها
+var META = Object.assign({}, CMLConst.domain(SITE).meta, { hydrate: "none" });
+if (SITE !== "legal") delete META.routes;
+window.CLAUDE_L10N = { domain: SITE, meta: META, default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: { "Hello": "مرحبا" }, patterns: [], plurals: {} } } };
+// بصمات لقطة النطاق المشحونة، كما يحقنها مدخله في المانيفست (CMLConst.RTL_COVERAGE) قبل المحرّك
+document.write('<script src="../extension/' + CMLConst.RTL_COVERAGE[SITE] + '"><\/script>');
+</script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var CHAIN = "cml-rtldoc-chain";
+var tb = document.querySelector("#tbl tbody"), rows = [];
+try { rows = JSON.parse(sessionStorage.getItem(CHAIN) || "[]"); } catch (e) { rows = []; }
+function check(name, expect, got) {
+  rows.push([name, String(expect), String(got), String(expect) === String(got)]);
+}
+function render() {
+  var pass = 0;
+  rows.forEach(function (r) {
+    if (r[3]) pass++;
+    var tr = document.createElement("tr");
+    [r[0], r[1], r[2]].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    var s = document.createElement("td"); s.className = r[3] ? "ok" : "bad"; s.textContent = r[3] ? "✓" : "✗"; tr.appendChild(s);
+    tb.appendChild(tr);
+  });
+  var h = document.createElement("p"); h.className = pass === rows.length ? "ok" : "bad";
+  h.textContent = "RTLDOC: " + pass + "/" + rows.length + (pass === rows.length ? " — all pass" : " — FAIL");
+  document.body.appendChild(h);
+  document.title = "rtldoc " + pass + "/" + rows.length;
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+var RES = "cml_rtldoc_result." + SITE, runN = 0;
+function doctor(d) {
+  delete MOCK.localStore[RES];
+  chrome.storage.local.set({ cml_rtldoc_request: { d: d || SITE, kind: "rtldoc", at: Date.now(), id: "zf" + SITE + (++runN) } });
+  return new Promise(function (res) {
+    var t0 = Date.now();
+    (function poll() {
+      var r = MOCK.localStore[RES];
+      if (r && r.status !== "running") return res(r);
+      if (Date.now() - t0 > 8000) return res(r || null);
+      setTimeout(poll, 100);
+    })();
+  });
+}
+function listOf(d) { return ((d && d.list) || []).map(function (x) { return x.sel + " " + x.prop; }).join(" | "); }
+function next() {
+  try { sessionStorage.setItem(CHAIN, JSON.stringify(rows)); } catch (e) {}
+  var NEXT = { docs: "support", support: "legal" }[SITE];
+  if (NEXT) { location.href = "_rtldocframe.html?site=" + NEXT + (Q.has("cdp") ? "&cdp" : ""); return; }
+  try { sessionStorage.removeItem(CHAIN); } catch (e) {}
+  render();
+}
+
+// ★ (ت20-20) الصفحة خارج مسارات الموقع. put: ما في التخزين حين يصل الطلب، وother: ما يكتبه تبويبٌ آخر بعده بـ300 مث
+async function outsideRun(d, put, other) {
+  if (put) MOCK.localStore[RES] = put; else MOCK.localStore[RES] = null;   // (صفحة الإعدادات تمسح النتيجة قبل الطلب)
+  chrome.storage.local.set({ cml_rtldoc_request: { d: d, kind: "rtldoc", at: Date.now(), id: "zo" + (++runN) } });
+  await wait(300);
+  if (other) { var w = {}; w[RES] = other; chrome.storage.local.set(w); }
+  await wait(1700);
+  var early = MOCK.localStore[RES];
+  await wait(1900);
+  return { early: early, late: MOCK.localStore[RES] };
+}
+async function mainLegal() {
+  await wait(400);
+  var a = await outsideRun("legal"), r = a.late || {};
+  check("★ (ت20-20) صفحةٌ من موقع الوثائق القانونية خارج مساراتها تجيب بسببها بعد المهلة لا قبلها، ولا تفحص", "null|error|true|false",
+    String(a.early) + "|" + r.status + "|" + r.outside + "|" + ("uncovered" in r));
+  check("★ (ت20-20) والسبب يقول إن الإضافة لا تعمل في هذه الصفحة، ويسمّي صفحةً تعمل فيها من صفّ الموقع", "true|true|true",
+    (String(r.error).indexOf("على صفحةٍ لا تعمل فيها الإضافة") > 0) + "|" + (String(r.error).indexOf("افتح " + CMLConst.openAt("legal") + " في تبويبٍ") > 0) + "|" +
+    (CMLShared.routeMode(CMLConst.domain("legal").meta.routes, CMLConst.openAt("legal").replace(/^[^\/]+/, "")) === "full"));
+  var b = await outsideRun("legal", null, { status: "running", fetched: 3, at: Date.now() });
+  check("★ (ت20-20) وتبويبٌ آخر يفحص الآن: لا تُدهس نتيجته الجارية", "running|3", (b.late || {}).status + "|" + (b.late || {}).fetched);
+  var c = await outsideRun("legal", null, { status: "done", uncovered: 5, at: Date.now() });
+  check("★ (ت20-20) وتبويبٌ آخر أنهى فحصه: لا تُدهس نتيجته", "done|5", (c.late || {}).status + "|" + (c.late || {}).uncovered);
+  var e = await outsideRun("docs");
+  check("(ت20-20) وطلبٌ لنطاقٍ آخر لا تجيبه", "null|false", String(e.late) + "|" + ("cml_rtldoc_result.docs" in MOCK.localStore));
+  check("لا أخطاء JS في إطار legal", "0", String(jsErrors));
+  next();
+}
+async function main() {
+  if (SITE === "legal") return mainLegal();
+  var txt = await (await fetch("assets/rtldoc/site-Zq7Dc1.css")).text();
+  var shippedKeys = (globalThis.CMLRtlCoverage && globalThis.CMLRtlCoverage.keys || []).length;
+  await wait(400);
+  var a = await doctor();
+  var nm = SITE === "docs" ? "وثائق المطوّرين، ورقةٌ حيّة" : "مركز المساعدة، بلا ورقةٍ حيّة";
+  check("★ (هـ5-ط) فحص الاتجاه يعمل في " + nm + " بطلبٍ لنطاقه، ونتيجته في مفتاح نطاقه وأساسه بصمات لقطته المشحونة (" + CMLConst.RTL_COVERAGE[SITE] + ")",
+    "true|done|snapshot|true|false", (shippedKeys >= 100) + "|" + (a && a.status) + "|" + (a && a.basis) + "|" + (a && a.shipped === shippedKeys) + "|" + ("cml_rtldoc_result" in MOCK.localStore));
+  // بصمات «اللقطة» من الورقة نفسها بلا القاعدة الجديدة، بالمحرّك نفسه (كما في _rtldoctest)
+  var snap = CMLRtl.buildLiveSheet([{ text: txt.replace(/\.zq-d-new\{[^}]*\}/, "").replace(".zq-d-part, #zq-d-part2{", ".zq-d-part{") }], {}, {});
+  globalThis.CMLRtlCoverage = { keys: snap.coverage };
+  var b = await doctor();
+  check("★ (هـ5-ط) " + nm + ": ببصمات اللقطة الثغرةُ الجديدة وحدها، كما في التطبيق", "snapshot|.zq-d-new padding-left | #zq-d-part2 margin-left|2",
+    (b && b.basis) + "|" + listOf(b) + "|" + (b && b.uncovered));
+
+  if (SITE === "docs") {
+    // الورقة الحيّة: يردّ «العامل» بالمحرّك نفسه على الورقة كاملةً
+    var rq = REQS.length ? REQS[0].msg.sheets[0] : null;
+    if (rq) {
+      var built = CMLRtl.buildLiveSheet([{ text: txt, base: rq.url, media: rq.media }], {}, {});
+      REQS[0].cb({ css: built.css });
+      await wait(200);
+      var c = await doctor();
+      check("★ (هـ5-ط) وثائق المطوّرين والورقة الحيّة مطبَّقة: الأساس «live» ببصمات الحيّة، ولا ثغرة", "live|done|live|" + built.coverage.length + "|0",
+        document.documentElement.getAttribute("data-cml-rtl") + "|" + (c && c.status) + "|" + (c && c.basis) + "|" + (c && c.shipped) + "|" + (c && c.uncovered));
+    } else check("★ (هـ5-ط) وثائق المطوّرين والورقة الحيّة مطبَّقة: الأساس «live» ببصمات الحيّة، ولا ثغرة", "live", "لا طلب بناءٍ حيّ");
+    delete MOCK.localStore[RES];
+    chrome.storage.local.set({ cml_rtldoc_request: { d: "app", kind: "rtldoc", at: Date.now(), id: "zfother" } });
+    await wait(1500);
+    check("★ (هـ5-ط) طلبٌ لنطاقٍ آخر (التطبيق) لا يجيبه فحص وثائق المطوّرين", "false|false", (RES in MOCK.localStore) + "|" + ("cml_rtldoc_result" in MOCK.localStore));
+  } else {
+    check("★ (هـ5-ط) مركز المساعدة بلا ورقةٍ حيّة: لا طلب بناءٍ حيّ واللقطة هي المطبَّقة", "0|v2", REQS.length + "|" + document.documentElement.getAttribute("data-cml-rtl"));
+    var ln = document.createElement("link"); ln.rel = "stylesheet"; ln.type = "text/plain"; ln.href = "https://static.intercomassets.com/_next/static/css/zq-skip.css";
+    document.head.appendChild(ln);
+    await wait(200);
+    var e = await doctor();
+    check("★ (هـ5-ط) ورقةٌ على مضيفٍ لا يقرأ منه الفحص لا تُجلب: تُعدّ ويُسمّى مضيفها، ولا إخفاق جلب", "done|1|static.intercomassets.com|0|1",
+      (e && e.status) + "|" + (e && e.skipped) + "|" + ((e && e.skippedHosts) || []).join(",") + "|" + (e && e.failed) + "|" + (e && e.files));
+    // ★ (هـ5-ل — القرار 253) أداة الرسائل Intercom: ورقةٌ في متن الصفحة (كما يكتبها سكربت تحميل الأداة) فيها قواعد لأصناف زرّها الخفيف، وبجوارها
+    // قاعدةٌ لصنفٍ من الموقع يبدأ بـintercom- (كأصناف مقالات مركز المساعدة)، وقائمةٌ تخلط صنف الأداة بعنصرٍ من الموقع، ومحدِّدٌ فيه مركّبٌ من الموقع قبل
+    // صنف الأداة، وصنف الأداة داخل ‎:not()‎ — أسماءٌ من صنع الاختبار (‎zq‎) لا نصٌّ منقول من موقع
+    var tpCss = ".intercom-lightweight-app-zqlaunch{right:20px}.intercom-lightweight-app-zqicon{left:0}" +
+      ".intercom-lightweight-app-zqbtn.intercom-zq-extended{padding:12px 16px 12px 12px}" +
+      ".intercom-zq-article-block{padding-left:7px}.intercom-lightweight-app-zqmix, .zq-site-nav{right:5px}" +
+      ".zq-site-head .intercom-lightweight-app-zqdesc{left:3px}.zq-site-x:not(.intercom-lightweight-app-zqnot){margin-right:2px}";
+    var tps = document.createElement("style"); tps.textContent = tpCss; document.body.appendChild(tps);
+    var t = await doctor();
+    var tp = (t && t.thirdParty) || {};
+    var tpl = (tp.list || []).map(function (x) { return x.sel + " " + x.prop + " " + x.src + " " + x.widget; }).sort().join(" | ");
+    check("★ (هـ5-ل) قواعد زرّ أداة الرسائل Intercom الخفيف في متن الصفحة تُعدّ على حدة (thirdParty) بعددها ولكل أداةٍ عددها، والقواعد نفسها بمصدرها",
+      "3|3|.intercom-lightweight-app-zqbtn.intercom-zq-extended padding inline:body intercom | .intercom-lightweight-app-zqicon left inline:body intercom | .intercom-lightweight-app-zqlaunch right inline:body intercom",
+      tp.count + "|" + (tp.by || {}).intercom + "|" + tpl);
+    check("★ (هـ5-ل) وهي خارج غير المغطّى: لا في القائمة ولا في العدّ ولا في عدّه لكل مصدر (6 = الثغرتان السابقتان + قواعد الموقع الأربع)",
+      "false|6|4", /\.intercom-lightweight-app-zq(?:launch|icon|btn)/.test(listOf(t)) + "|" + (t && t.uncovered) + "|" + ((t && t.uncoveredBySrc) || {})["inline:body"]);
+    var keep = ((t && t.list) || []).filter(function (x) { return /zq-site|intercom-zq-article/.test(x.sel); }).map(function (x) { return x.sel.replace(/\s+/g, " ") + " " + x.prop; }).sort().join(" | ");
+    check("★ (هـ5-ل) والمطابقة ضيّقة: صنفٌ من الموقع يبدأ بـintercom-، وقائمةٌ تخلط الأداة بعنصرٍ من الموقع، ومركّبٌ من الموقع قبل صنف الأداة، وصنف الأداة داخل ‎:not()‎ — كلها باقيةٌ في غير المغطّى",
+      ".intercom-lightweight-app-zqmix, .zq-site-nav right | .intercom-zq-article-block padding-left | .zq-site-head .intercom-lightweight-app-zqdesc left | .zq-site-x:not(.intercom-lightweight-app-zqnot) margin-right", keep);
+    check("★ (هـ5-ل) القائمة المعلنة (CMLConst.RTLDOC_THIRD_PARTY) أداةٌ واحدة ببادئةٍ واحدة، ولا تطابق أصنافًا من الموقع تبدأ بـintercom- ولا بادئةً أطول",
+      "intercom:intercom-lightweight-app|intercom,intercom|null,null,null,null",
+      CMLConst.RTLDOC_THIRD_PARTY.map(function (w) { return w.id + ":" + w.classPrefixes.join("+"); }).join(";") + "|" +
+      [".intercom-lightweight-app", ".intercom-lightweight-app-zq > .intercom-lightweight-app-zq-head"].map(CMLConst.rtlDocThirdParty).join(",") + "|" +
+      [".intercom-zq-interblocks-paragraph", ".intercom-launcher-zq", ".intercom-lightweight-application", "body[data-zq-up] .intercom-lightweight-app"].map(function (s) { return String(CMLConst.rtlDocThirdParty(s)); }).join(","));
+    // ★ (مراجعة هـ5-ل) محاولات كسر المطابقة: صنفٌ واحد من الموقع بنقطةٍ مهروبة (كان يُقرأ صنفين فيُعدّ للأداة)، وصنف الأداة بحروفٍ كبيرة،
+    // و‎:is()‎ و‎:where()‎ بصنف الأداة مع صنفٍ من الموقع، ونسلٌ من الموقع تحت صنف الأداة، وأخٌ من الموقع بعده — كلها تبقى مفحوصة؛ والهروب داخل الاقتباس لا يمنع
+    check("★ (مراجعة هـ5-ل) الهروب والحروف الكبيرة و‎:is()‎/‎:where()‎ والنسل والأخ من الموقع تُبقي القاعدة مفحوصة",
+      "null,null,null,null,null,null,null|intercom",
+      [".zq-site\\.intercom-lightweight-app-zqlaunch", ".Intercom-Lightweight-App-zqlaunch", ":is(.intercom-lightweight-app-zqlaunch, .zq-site-nav)",
+        ":where(.intercom-lightweight-app-zqlaunch, .zq-site-nav)", ".intercom-lightweight-app-zqlaunch .zq-site-x", ".intercom-lightweight-app-zqlaunch > div",
+        ".intercom-lightweight-app-zqlaunch ~ .zq-site-x"].map(function (s) { return String(CMLConst.rtlDocThirdParty(s)); }).join(",") + "|" +
+      CMLConst.rtlDocThirdParty('.intercom-lightweight-app-zqlaunch[data-zq="a\\"b, .zq-site"]'));
+    var ids = CMLConst.DOMAINS.map(function (d) { return d.id; });
+    check("★ (هـ5-ط) قدرة فحص الاتجاه لكل موقعٍ له ورقة اتجاه (C.caps)، ولا لبوابة Anthropic",
+      "app,support,privacy,legal,academy,docs,code,com|portal",
+      ids.filter(function (d) { return CMLConst.caps(d).rtlDoc.on; }).join(",") + "|" + ids.filter(function (d) { return !CMLConst.caps(d).rtlDoc.on; }).join(","));
+  }
+  check("لا أخطاء JS في إطار " + SITE, "0", String(jsErrors));
+  next();
+}
+main().catch(function (e) { check("استثناء في إطار " + SITE, "none", String(e && e.message || e)); next(); });
+</script>

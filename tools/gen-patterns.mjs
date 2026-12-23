@@ -41,14 +41,14 @@ const INPUTS = inArgs.length ? inArgs : DOMAIN !== "app"
 const { makePattern, makePatternBounded, sortBySpecificity, toolRes, patternApply } = globalThis.CMLShared;
 // ★ (ت14-هـ0ب، القرار 142) أشكال الالتقاط المضيَّقة (pattern-shapes.mjs): ‎{x, number}‎ عددٌ و‎{x, date}‎ تاريخ، والحقل ‎"m": [أسماء]‎ لمتغيّرٍ تعرض
 // الصفحة قيمته تاريخًا إنجليزيًّا («Until Dec 5, 2026») فيُكتب ‎$<اليوم> %M<الشهر>$<السنة>‎، والفقرات (سطرٌ فارغ) تُولَّد فقرةً فقرةً كما تعرضها الصفحة
-const { normalizeIcuArgs, narrowPattern, splitParagraphs } = await import(new URL("./pattern-shapes.mjs", import.meta.url).href);
+const { normalizeIcuArgs, narrowPattern, splitParagraphs, PLANS, PLAN_SHAPE, planShape } = await import(new URL("./pattern-shapes.mjs", import.meta.url).href);
 // ★ (بوابة الشمول ١٤٤٨هـ) ما يرفضه makePattern لقصر ثابته أو لتصادمه مع مفتاحٍ حرفي يُجرَّب بالتقاطٍ محدود
 // (قيمةٌ لا جملة) بدل أن يبقى إنجليزيًّا بصمت؛ ‎--no-bounded‎ يعيد السلوك القديم
 const BOUNDED = !process.argv.includes("--no-bounded");
 
 const dict = JSON.parse(fs.readFileSync(AR, "utf8"));
 const dictKeys = Object.keys(dict.strings || {});
-const TRES = toolRes(dict.strings || {});
+const TRES = toolRes(dict.strings || {}, dict.patMaps, dict.plurals); // ★ (ت20-11-ج، (ك)) ص/م القاموس كما يعرضها المحرّك
 if (BASE_PATTERNS && fs.existsSync(BASE_PATTERNS)) {
   dict.patterns = JSON.parse(fs.readFileSync(BASE_PATTERNS, "utf8")).patterns || [];
   console.log(`base patterns (from backup): ${dict.patterns.length}`);
@@ -63,7 +63,7 @@ let replaced = 0;
 
 let seen = 0, keptEn = 0, guardRej = 0, corpusRej = 0, tmplRej = 0, dup = 0, added = 0, bounded = 0;
 let icuRej = 0, narrowed = 0, paraSplit = 0, paraLit = 0, paraBad = 0;
-const newPats = [], rejects = [];
+const newPats = [], frontPats = [], rejects = [];
 const VAR_IN = /\{[A-Za-z_$][\w$]*\}/;
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 for (const f of INPUTS) {
@@ -90,7 +90,7 @@ function handle(p, isPara) {
   {
     let en = p.en.trim(), ar = p.ar.trim();
     if (!ar || ar === en) { if (!isPara) keptEn++; return; }
-    if (/\$\d/.test(ar) || /%[MWPCT]\d/.test(ar)) { tmplRej++; rejects.push({ why: "template-symbol", en }); return; }
+    if (/\$\d/.test(ar) || /%[MWPCTR]\d/.test(ar)) { tmplRej++; rejects.push({ why: "template-symbol", en }); return; }
     // ★ (ت14-هـ0ب) ‎{x, number}‎ و‎{x, date}‎ ← ‎{x}‎ بالتقاطٍ مضيَّق؛ وما سواهما من ICU (الجمع والاختيار والوقت) لأداة ICU أو للمدخل اليدوي
     const nz = normalizeIcuArgs(en, ar);
     if (nz.why) { icuRej++; rejects.push({ why: nz.why, en }); return; }
@@ -101,7 +101,33 @@ function handle(p, isPara) {
       if (typeof n !== "string" || !en.includes("{" + n + "}")) { guardRej++; rejects.push({ why: "m-name", en }); return; }
       kinds[n] = "date";
     }
-    const narrow = (pp) => { if (!pp || !Object.keys(kinds).length) return pp; const np = narrowPattern(pp, kinds); if (np.why) return { why: np.why }; if (np !== pp) narrowed++; return np; };
+    // ★ (هـ2-ب3، ٢٥ جمادى الآخرة ١٤٤٨هـ) "r": متغيّرات وقتٍ تُعرَّب قيمتها بـ‎%R‎ (pattern-shapes TIME_SHAPE)، أسماءٌ من القالب نفسه وإلا رُفض الزوج.
+    // ونمطه (ومعه كل زوجٍ يحمل ‎"first": true‎، كنمط التاريخ ‎"m"‎ لإطارٍ له نمطٌ عامّ) يوضع قبل الأنماط القائمة ذات الطول الحرفي نفسه: هو أضيق من
+    // النمط العامّ لإطاره فيُجرَّب أولًا، وما لا يطابقه يبلغ العامَّ كما كان (لا يُضيَّق العامّ ولا يُحذف — يخدم التاريخ ورسائلَ أخرى بالإطار نفسه)
+    if (Array.isArray(p.r)) for (const n of p.r) {
+      if (typeof n !== "string" || !en.includes("{" + n + "}") || kinds[n]) { guardRej++; rejects.push({ why: "r-name", en }); return; }
+      kinds[n] = "time";
+    }
+    // ★ (هـ2-ب3) "w": متغيّرٌ تعرض الصفحة قيمته اسمَ يومٍ («Monday») فيُكتب ‎%W<n>‎ — لإطارٍ له توأمٌ قائمٌ باليوم فلا يسبقه نمط %R يترك اليوم خامًا
+    if (Array.isArray(p.w)) for (const n of p.w) {
+      if (typeof n !== "string" || !en.includes("{" + n + "}") || kinds[n]) { guardRej++; rejects.push({ why: "w-name", en }); return; }
+      kinds[n] = "wday";
+    }
+    // ★ (هـ5-و، ٢٧ جمادى الآخرة ١٤٤٨هـ) "plan": متغيّرٌ واحد تعرض الصفحة قيمته اسمَ خطة، يُضيَّق إلى الجدول المغلق (pattern-shapes PLANS) وتُنسخ قيمته
+    // كما هي. ويُسقط من الجدول لهذا النمط كل اسمٍ يطابق به مفتاحًا حرفيًّا قائمًا (الحرفيّ يسبق الأنماط فلا ظلّ ولا تكرار)، فلا يُرفض لتعارضه مع الحرفي
+    let planVar = null;
+    if (Array.isArray(p.plan)) {
+      const n = p.plan[0];
+      if (p.plan.length !== 1 || typeof n !== "string" || !en.includes("{" + n + "}") || kinds[n]) { guardRej++; rejects.push({ why: "plan-name", en }); return; }
+      kinds[n] = "plan"; planVar = n;
+    }
+    const front = p.first === true || (Array.isArray(p.r) && p.r.length > 0);
+    const planNarrow = (np) => {
+      if (!planVar || np.why || !np.re.includes(PLAN_SHAPE)) return np;
+      const keep = PLANS.filter((nm) => { const r = new RegExp(np.re.split(PLAN_SHAPE).join(planShape([nm]))); return !dictKeys.some((k) => r.test(k)); });
+      return keep.length ? Object.assign({}, np, { re: np.re.split(PLAN_SHAPE).join(planShape(keep)) }) : { why: "plan-all-literal" };
+    };
+    const narrow = (pp) => { if (!pp || !Object.keys(kinds).length) return pp; const np = planNarrow(narrowPattern(pp, kinds)); if (np.why) return { why: np.why }; if (np !== pp) narrowed++; return np; };
     // (ر12) متغيّرات %T: أسماءٌ من القالب نفسه، وإلا رُفض الزوج كله (makePattern يرفض الاسم الغريب)
     const opt = Array.isArray(p.t) && p.t.length ? { t: p.t } : undefined;
     // ★ (مراجعة دمج ت3، ٢٩ ربيع الآخر ١٤٤٨هـ) زوجٌ يطلب الالتقاط المحدود (bounded: true) يُبنى به مباشرة: قالبٌ لم يُرَ في صفحةٍ
@@ -112,7 +138,7 @@ function handle(p, isPara) {
     else if (!pat) why = p.bounded === true ? "bounded-requested" : "guard";
     else {
       if (existing.has(pat.re)) { if (p.override === true && byRe.has(pat.re) && byRe.get(pat.re).ar !== pat.ar) { byRe.get(pat.re).ar = pat.ar; replaced++; } else dup++; return; }
-      const re = new RegExp(pat.re), fill = /%[MWPT]\d/.test(pat.ar);
+      const re = new RegExp(pat.re), fill = /%[MWPTR]\d/.test(pat.ar);
       const clash = dictKeys.find((k) => (fill ? patternApply(re, pat.ar, k, TRES) !== null : re.test(k)));
       if (clash) why = "matches-literal: " + clash;
     }
@@ -126,13 +152,14 @@ function handle(p, isPara) {
       pat = bp; bounded++;
     }
     existing.add(pat.re);
-    newPats.push(pat);
+    (front ? frontPats : newPats).push(pat);
     added++;
   }
 }
 
 // ★ الفرز بالتخصيص — النسخة المشتركة (الترتيب دلالي: الأخص أولاً)
-dict.patterns = sortBySpecificity((dict.patterns || []).concat(newPats));
+// ★ (هـ2-ب3) أنماط "r" و"first" قبل القائمة: الفرز مستقرّ، فتسبق كلَّ نمطٍ بطولها الحرفي وتبقى رتبة ما سواها كما كانت
+dict.patterns = sortBySpecificity(frontPats.concat(dict.patterns || [], newPats));
 
 fs.writeFileSync(AR, JSON.stringify(dict, null, 2) + "\n", "utf8");
 fs.writeFileSync(`${G}/_patterns-rejected.json`, JSON.stringify(rejects, null, 1), "utf8");

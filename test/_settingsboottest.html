@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>settings boot test</title>
+<!--
+  اختبار قراءة الإقلاع الواحدة في المحرّك (4.0.0، م1):
+   ١) قراءةٌ واحدة من التخزين عند الإقلاع، فيها إعدادات 3.0.0 ومفاتيح المخطط الجديدة ومفاتيح البناءات القديمة التي تُحذف.
+   ٢) القيم الفاسدة تُحصر بمخططها قبل أن تبلغ المحرّك، وتظهر في ردّ cml-hello للنافذة.
+   ٣) في م1 لا يكتب المحرّك من قيم القراءة شيئًا في الصفحة: سمات <html> وأنماطه كما في 3.0.0، والتعريب كما هو.
+   ٤) مستمع التغيّر يحصر القيمة الواردة، والحذف يعيد الافتراضي، ولا يعيد التعريب ولا يكتب في التخزين.
+  العقد: document.title = "settingsboot N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<h1>اختبار قراءة الإقلاع</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="host"><p id="a">Hello</p><p id="s">Search</p></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script>
+var MOCK = makeChromeMock({ session: false });
+// إعداداتٌ من 3.0.0 ومعها قيم قراءةٍ فاسدة أو خارجة عن مداها، ومفتاحٌ من بناءات ما قبل النشر
+Object.assign(MOCK.localStore, {
+  cml_enabled: true, cml_rtl: true, cml_schema: 1,
+  cml_read_size: 300, cml_read_lh: 90, cml_read_para: "huge", cml_read_align: "justify", cml_read_word: "slight",
+  cml_read_width: 590, cml_read_font: "Amiri", cml_read_scope: "art", cml_composer_dir: "yes",
+  cml_theme: "dark", cml_presets: [{ name: "x", v: {} }],
+  cml_collect: 1,
+});
+var GETS = [];
+var realGet = MOCK.chrome.storage.local.get;
+MOCK.chrome.storage.local.get = function (keys, cb) { GETS.push(keys); return realGet.call(this, keys, cb); };
+var MSG = [];
+MOCK.chrome.runtime.onMessage = { addListener: function (fn) { MSG.push(fn); } };
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "support", meta: { scan: "none", live: false, chat: false, hydrate: "none", intercom: true },
+  default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: { "Hello": "مرحبا", "Search": "بحث" }, patterns: [], plurals: {} } } };
+</script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function noBidi(s) { return String(s).replace(new RegExp("[" + String.fromCharCode(0x2066) + "-" + String.fromCharCode(0x2069) + "]", "g"), ""); }
+function txt(id) { return noBidi(document.getElementById(id).textContent); }
+function hello() {
+  var out = null;
+  MSG.forEach(function (fn) { fn({ type: "cml-hello" }, {}, function (r) { out = r; }); });
+  return out;
+}
+function kv(k, v) { var o = {}; o[k] = { newValue: v }; return o; }
+var H = document.documentElement, J = JSON.stringify, C = CMLConst;
+function attrs(el) { return Array.from(el.attributes).map(function (a) { return a.name; }).sort().join(","); }
+
+(async function () {
+  await wait(500);
+  var keys = GETS[0] || [];
+  check("★ قراءةٌ واحدة من التخزين عند الإقلاع", "1", GETS.length);
+  check("★ فيها إعدادات 3.0.0 ومفاتيح المخطط الجديدة كلها التي يحتاجها المحرّك", "true/true",
+    ["cml_lang", "cml_enabled", "cml_site.support", "cml_overrides.support", "cml_rtl", "cml_chatrtl", "cml_rtl_engine",
+     "cml_engine_site.support", "cml_font", "cml_font_data"].every(function (k) { return keys.indexOf(k) >= 0; }) + "/" +
+    C.SETTINGS_BOOT_KEYS.every(function (k) { return keys.indexOf(k) >= 0; }));
+  check("★ ومفاتيح البناءات القديمة في القراءة نفسها، وتُحذف كما كانت", "true/true",
+    (keys.indexOf("cml_collect") >= 0) + "/" + (MOCK.localRemoved.indexOf("cml_collect") >= 0 && !("cml_collect" in MOCK.localStore)));
+  check("ولا تقرأ مظهر صفحتينا ولا الإعدادات المسبقة (لا شأن للمحرّك بهما)", "false/false",
+    (keys.indexOf("cml_theme") >= 0) + "/" + (keys.indexOf("cml_presets") >= 0));
+  var h = hello();
+  check("★ القيم الفاسدة محصورة قبل أن تبلغ المحرّك (ردّ cml-hello)",
+    '{"scope":"art","size":150,"lh":100,"para":"site","align":"justify","word":"slight","width":600,"font":"ui"}/false',
+    J(h && h.read) + "/" + (h && h.composerDir));
+  check("★ التعريب كما هو", "مرحبا/بحث", txt("a") + "/" + txt("s"));
+  var A0 = attrs(H), S0 = H.getAttribute("style"), B0 = document.body.getAttribute("style");
+  check("★ لا يكتب المحرّك من قيم القراءة شيئًا في الصفحة في م1: سمات <html> سمات 3.0.0 وحدها، ولا نمط سطري",
+    "data-cml,dir,lang/null/null", A0.replace(/data-cml-[a-z-]+,?/g, "").replace(/,$/, "") + "/" + S0 + "/" + B0);
+  check("★ ولا سمة باسم القراءة على <html>", "false", /read/.test(A0));
+
+  // ---- مستمع التغيّر ----
+  var w0 = MOCK.localWrites.length, g0 = GETS.length;
+  var tA = document.getElementById("a").firstChild;
+  MOCK.fireChanged(kv("cml_read_size", 125), "local");
+  await wait(50);
+  check("★ تغيّرٌ في حجم الخط يصل محصورًا ويبقى غيره", "125/justify/art", hello().read.size + "/" + hello().read.align + "/" + hello().read.scope);
+  MOCK.fireChanged(kv("cml_read_size", 1000), "local");
+  await wait(50);
+  check("★ وقيمةٌ خارج المدى تُحصر", "150", hello().read.size);
+  MOCK.fireChanged({ cml_read_align: { oldValue: "justify" } }, "local");
+  await wait(50);
+  check("★ والحذف («إعادة القراءة كلها» أو إعادة الضبط) يعيد الافتراضي «كما في الموقع»", "site/150", hello().read.align + "/" + hello().read.size);
+  MOCK.fireChanged(kv("cml_composer_dir", true), "local");
+  MOCK.fireChanged(kv("cml_read_font", "noto-naskh-arabic"), "local");
+  await wait(50);
+  check("مفتاح مربع الكتابة وخط القراءة من المستمع نفسه", "true/noto-naskh-arabic", hello().composerDir + "/" + hello().read.font);
+  MOCK.fireChanged(kv("cml_read_size", 110), "session");
+  await wait(50);
+  check("★ ولا يُقرأ إلا من مساحة local", "150", hello().read.size);
+  check("★ ولا يعيد التعريب (العقدة نفسها) ولا يقرأ التخزين ولا يكتب فيه", "true/0/0",
+    (document.getElementById("a").firstChild === tA) + "/" + (GETS.length - g0) + "/" + (MOCK.localWrites.length - w0));
+  check("★ وسمات <html> بعده كما قبله", A0, attrs(H));
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+  document.title = "settingsboot " + pass + "/" + total;
+  var p = document.createElement("p");
+  p.className = pass === total ? "ok" : "bad";
+  p.textContent = "SETTINGSBOOT: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(p);
+})();
+</script>

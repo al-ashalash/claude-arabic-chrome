@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>keys test</title>
+<!--
+  ★ (هـ1-أ، ١٠ جمادى الآخرة ١٤٤٨هـ — القرار 173، RULES §4) تسلسل مفاتيح الاختصار يبقى من اليسار إلى اليمين كما يُضغط في كل المواقع
+  (engine.js markKeys وbase.css)، بالمحرّك الحقيقي في نطاقٍ اصطناعي (zq)، على أشكال المفاتيح في المواقع (أصنافٌ على صيغها):
+   ١) صفّ نافذة «اختصارات لوحة المفاتيح» في claude.ai: اسمٌ ثم حاويةٌ مرنة فيها ‎<kbd>‎ بأصناف نظام التصميم (keycap) — الصفّ يوسم "row"
+      فتُقرأ المفاتيح «Ctrl Shift K» من اليسار، والاسم يمين المفاتيح (الصفّ مقلوبٌ كما اليوم)؛ ومثله مفاتيح ‎<span>‎ بصنف keycap،
+      ومفاتيحُ ملفوفةٌ بـ‎<span>‎ بينها فاصل «+» في عنصر، ومفاتيح لوحة الأوامر في مركز المساعدة (‎CommandPalette_kbd___b5ow‎)؛
+   ٢) تلميح القفز في قائمة الجلسات (‎[data-jump-hint-row]>kbd‎): مفتاحٌ واحد فيه «⌘» و«1» في صفٍّ مرن يبقى «⌘1»، ولا صفّ يوسم؛
+   ٣) ‎<kbd>‎ في جملةٍ عربية (متن Mintlify والوثائق): «اضغط Ctrl+K للبحث» — التسلسل يوسم start/end (وmid) فيُقرأ من اليسار،
+      والجملة RTL وأولها يمين التسلسل؛ وثلاثة مفاتيح بمسافاتٍ و«+»؛ ورمزٌ أول التسلسل («بـ⌘+K»)؛
+   ٤) ولا يوسم: مفتاحان بينهما كلمة («Esc ثم Enter»: ترتيب القراءة العربية)، والمفتاح المنفرد في جملة، وصفّ أزرارٍ في كلٍّ منها مفتاح
+      (صفٌّ مقلوب)، وحاويةٌ صنفُها يستهدف أحفادها (‎[&_kbd]:…‎)، وما في محتوى المستخدم، والمفاتيح المرسومة inline-block في جملة (حدٌّ معروف)؛
+   ٥) والمُدرَج بعد الإقلاع يوسم في دفعته (صفٌّ جديد، ومفتاحٌ يُضاف إلى صفٍّ قائم)؛
+   ٦) وإطفاء قلب الصفحة أو الإضافة يرفع العلامات كلها، وإعادته تعيدها.
+   ٧) ★ (هـ1-أ2، ١١ جمادى الآخرة ١٤٤٨هـ — القرار 175) ما يعكسه الموقع نفسه تحت RTL: صفّ نافذة الاختصارات في claude.ai ببنيته كما قرأها المالك
+      (‎div.contents > a[data-row]‎ ثم غلافٌ مرن ثم ‎span[data-cds="Shortcut"]‎ بصنف ‎[&:where(:root[dir=rtl]_:dir(rtl))]:flex-row-reverse‎ وقاعدته كما
+      في أوراق الموقع، ونسختها المعزَّزة كما تبثّها ورقة الاتجاه، ثم kbd و«+» وkbd و«+» وkbd) — كان LTR مع row-reverse فيُقرأ «O Shift Ctrl»،
+      فيوسم "row-rev" ويبقى RTL مع row-reverse: «Ctrl + Shift + O» من اليسار؛ وبلا علامة (قبل الوسم، وشكل 3.0.0) لا تقلبه base.css مرتين؛
+      وزرّ البحث في وثائق المطوّرين بالصنف نفسه وبدونه؛ ومفتاحٌ مرنٌ يعكسه الموقع (‎rtl:flex-row-reverse‎)؛ وصفٌّ وُسم ثم عكسه الموقع؛
+      والموقع كما هو بإطفاء قلب الصفحة وبإطفاء الإضافة (row وLTR وترتيب الشجرة).
+      (مراجعة هـ1-أ2) والمكوّن بصنف العكس في جزيرةٍ LTR: لا تنطبق قاعدة الموقع فيوسم صفًّا LTR ويبقى من اليسار.
+  العقد: document.title = "keys N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:820px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+kbd,.cap{border:1px solid #999;border-radius:4px;padding:0 4px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;width:420px;margin:6px 0}
+.caps{display:flex;gap:4px}
+/* ★ (هـ1-أ2) أصناف الموقع التي يحملها صفّ نافذة الاختصارات ومكوّن الاختصار، وقاعدة العكس كما في أوراقه (وأوراق وثائق المطوّرين) حرفًا بحرف */
+.contents{display:contents}.flex{display:flex}.inline-flex{display:inline-flex}.items-center{align-items:center}.items-baseline{align-items:baseline}
+.shrink-0{flex-shrink:0}.flex-wrap{flex-wrap:wrap}.min-w-0{min-width:0}.max-w-max{max-width:max-content}.text-start{text-align:start}
+.gap-\[0\.15em\]{gap:.15em}.ms-1{margin-inline-start:4px}.flex-\[9999_1_0\]{flex:9999 1 0}
+.\[\&\:where\(\:root\[dir\=rtl\]_\:dir\(rtl\)\)\]\:flex-row-reverse:where(:root[dir=rtl] :dir(rtl)){flex-direction:row-reverse}
+/* ونسختها المعزَّزة كما تبثّها ورقة الاتجاه (cml-rtl.js وrtl-docs.css: قواعد الموقع المشروطة بـRTL قصدُ المؤلف) — الإصلاح لا ينازعها flex-direction */
+html:not(#cml0#cml1#cml2#cml3) :where(.\[\&\:where\(\:root\[dir\=rtl\]_\:dir\(rtl\)\)\]\:flex-row-reverse:where(:root[dir=rtl] :dir(rtl))){flex-direction:row-reverse}
+/* وأداة Tailwind ‎rtl:‎ بصيغتها الثالثة (مفتاحٌ مرنٌ يعكسه الموقع، وصفٌّ يُعكس بعد وسمه) */
+:is([dir="rtl"] .rtl\:flex-row-reverse){flex-direction:row-reverse}</style>
+
+<h1>اختبار ترتيب مفاتيح الاختصار</h1>
+<div id="fx">
+  <!-- ١) نافذة الاختصارات في claude.ai -->
+  <div class="row" id="dlgRow"><span id="dlgLbl">تبديل الشريط الجانبي</span><div class="caps" id="dlgKeys"><kbd id="dk1" class="rounded-[var(--cds-keycap-radius,4px)] bg-[color:var(--cds-shortcut-cap-fill)]">Ctrl</kbd><kbd id="dk2" class="rounded-[var(--cds-keycap-radius,4px)] bg-[color:var(--cds-shortcut-cap-fill)]">Shift</kbd><kbd id="dk3" class="rounded-[var(--cds-keycap-radius,4px)] bg-[color:var(--cds-shortcut-cap-fill)]">K</kbd></div></div>
+  <div class="row" id="spRow"><span>محادثة جديدة</span><div class="caps" id="spKeys"><span id="sk1" class="cap rounded-[var(--cds-keycap-radius,4px)]">⌘</span><span id="sk2" class="cap rounded-[var(--cds-keycap-radius,4px)]">Shift</span><span id="sk3" class="cap rounded-[var(--cds-keycap-radius,4px)]">O</span></div></div>
+  <div class="row" id="wrRow"><span>بحث</span><span class="caps" id="wrKeys"><span id="wr1w"><kbd id="wr1">Ctrl</kbd></span><span>+</span><span id="wr2w"><kbd id="wr2">K</kbd></span></span></div>
+  <div class="row" id="cpRow"><span>لوحة الأوامر</span><span id="cpKeys" style="display:inline-flex"><span id="cp1" class="CommandPalette_kbd___b5ow">⌘</span><span id="cp2" class="CommandPalette_kbd___b5ow">K</span></span></div>
+  <!-- ٢) تلميح القفز في قائمة الجلسات -->
+  <div class="df-session-list"><div data-jump-hint-row="" id="jhRow" style="position:relative;height:28px;width:300px"><span data-row-label="iconless">محادثة سابقة</span><kbd id="jh" style="position:absolute;right:8px;top:4px;display:inline-flex;gap:2px"><span id="jh1">⌘</span><span id="jh2">1</span></kbd></div></div>
+  <!-- ٣) في جملة عربية (متن Mintlify والوثائق) -->
+  <div class="prose [&_kbd]:bg-stone-100" id="prose"><p id="mp"><span id="mpW">اضغط</span> <kbd id="m1">Ctrl</kbd>+<kbd id="m2">K</kbd> لفتح البحث.</p>
+  <p id="mp3">استعمل <kbd id="t1">Ctrl</kbd> + <kbd id="t2">Shift</kbd> + <kbd id="t3">P</kbd> لفتح لوحة الأوامر.</p>
+  <p id="mpS">افتح البحث بـ<kbd id="q1">⌘</kbd>+<kbd id="q2">K</kbd> في أي صفحة.</p>
+  <!-- ٤) ما لا يوسم -->
+  <p id="np"><kbd id="n1">Esc</kbd> ثم <kbd id="n2">Enter</kbd></p>
+  <p id="sp">اضغط <kbd id="s1">Esc</kbd> للإغلاق.</p>
+  <p id="ibp">اضغط <kbd id="ib1" style="display:inline-block">Ctrl</kbd>+<kbd id="ib2" style="display:inline-block">J</kbd> للتبديل.</p></div>
+  <div style="display:flex;gap:8px;width:300px" id="btnRow"><button id="b1"><kbd>Esc</kbd></button><button id="b2"><kbd>Enter</kbd></button></div>
+  <div data-zq-user="" id="userBox"><span id="uKeys" style="display:flex;gap:4px"><kbd>A</kbd><kbd>B</kbd></span></div>
+  <!-- ★ (مراجعة هـ1-أ) موضع الصفّ وأشكالٌ أخرى: «+» نصًّا بين المفاتيح، ومفتاحٌ منفرد بجانب الاسم، وصفٌّ في بند قائمةٍ مرن، وحاويةٌ أعرض من مفاتيحها
+       (مرنةٌ مرصوصةٌ إلى البداية وإلى النهاية، وخلية جدول)، وبندٌ فيه المفاتيح وحدها، وتسلسلان في جملةٍ بينهما «أو» -->
+  <div class="row" id="pxRow"><span id="pxL">بحث</span><span id="pxK"><kbd id="px1">Ctrl</kbd>+<kbd id="px2">Shift</kbd>+<kbd id="px3">K</kbd></span></div>
+  <div class="row" id="onRow"><span id="onL">إغلاق</span><kbd id="onK">Esc</kbd></div>
+  <ul style="width:400px;padding:0;list-style:none"><li id="liRow" style="display:flex;justify-content:space-between"><span id="liL">نسخ</span><span id="liK" style="display:flex;gap:4px"><kbd id="li1">⌘</kbd><kbd id="li2">C</kbd></span></li></ul>
+  <div id="wideBox" style="width:400px"><div id="wideK" style="display:flex;gap:4px"><kbd id="w1">Ctrl</kbd><kbd id="w2">K</kbd></div></div>
+  <div id="endBox" style="width:400px"><style>.jend{display:flex;justify-content:flex-end;gap:4px}</style><div id="endK" class="jend"><kbd id="e1">Ctrl</kbd><kbd id="e2">K</kbd></div></div>
+  <table style="width:400px;margin:0"><tr><td id="cellK"><kbd id="c1">Ctrl</kbd> + <kbd id="c2">C</kbd></td><td>نسخ</td></tr></table>
+  <ul style="width:400px"><li id="bulK"><kbd id="u1">Ctrl</kbd>+<kbd id="u2">V</kbd></li></ul>
+  <p id="orP">اضغط <kbd id="o1">Ctrl</kbd>+<kbd id="o2">K</kbd> أو <kbd id="o3">⌘</kbd>+<kbd id="o4">K</kbd></p>
+  <!-- ★ (هـ1-أ2، القرار 175) صفّ نافذة الاختصارات في claude.ai ببنيته الحقيقية، وزرّ البحث في وثائق المطوّرين بصنف العكس وبدونه، ومفتاحٌ مرنٌ يعكسه الموقع -->
+  <div class="contents" id="dfC"><a id="dfRow" class="w-full shrink-0 border-none text-start flex items-center gap-[var(--df-row-gap)] h-[var(--df-row-h)]" data-row="" data-roving-item="" data-row-main-button="" data-row-nav="" style="width:420px;height:32px"><span id="dfLbl" style="flex:1 1 auto">فتح محادثة جديدة</span><span id="dfWrap" class="flex h-[var(--df-row-h)] min-w-0 max-w-max flex-[9999_1_0] flex-wrap items-center overflow-clip before:h-full"><span id="dfSc" data-cds="Shortcut" data-variant="text" class="inline-flex shrink-0 items-baseline gap-[0.15em] text-caption [&amp;:where(:root[dir=rtl]_:dir(rtl))]:flex-row-reverse [--cds-shortcut-cap-ink:currentColor] ms-1"><kbd id="df1" class="font-inherit [font-variation-settings:inherit] [color:var(--cds-shortcut-cap-ink)]">Ctrl</kbd><span id="dfP1" class="mx-[-0.15em] [color:var(--cds-shortcut-cap-ink)]">+</span><kbd id="df2" class="font-inherit [font-variation-settings:inherit] [color:var(--cds-shortcut-cap-ink)]">Shift</kbd><span id="dfP2" class="mx-[-0.15em] [color:var(--cds-shortcut-cap-ink)]">+</span><kbd id="df3" class="font-inherit [font-variation-settings:inherit] [color:var(--cds-shortcut-cap-ink)]">O</kbd></span></span></a></div>
+  <button id="pdBtn" style="display:flex;gap:8px;width:300px;align-items:center"><span id="pdLbl">بحث</span><span id="pdSc" data-cds="Shortcut" class="inline-flex items-baseline gap-[0.15em] [&amp;:where(:root[dir=rtl]_:dir(rtl))]:flex-row-reverse"><kbd id="pd1">Ctrl</kbd><kbd id="pd2">K</kbd></span></button>
+  <button id="poBtn" style="display:flex;gap:8px;width:300px;align-items:center"><span id="poLbl">بحث</span><span id="poSc" data-cds="Shortcut" class="inline-flex items-baseline gap-[0.15em]"><kbd id="po1">Ctrl</kbd><kbd id="po2">K</kbd></span></button>
+  <div class="row" id="fkRow"><span id="fkLbl">المحادثة الأولى</span><kbd id="fk" class="rtl:flex-row-reverse" style="display:inline-flex;gap:2px"><span id="fk1">⌘</span><span id="fk2">1</span></kbd></div>
+  <!-- ★ (مراجعة هـ1-أ2) المكوّن بصنف العكس داخل جزيرةٍ LTR (‎dir="ltr"‎): قاعدة الموقع (‎:dir(rtl)‎) لا تنطبق، فلا يُعكس ولا يوسم row-rev، واستثناء صنف العكس من قاعدة ر7-ب لا يتركه RTL -->
+  <div dir="ltr" id="isBox" style="width:300px"><span id="isSc" data-cds="Shortcut" class="inline-flex items-baseline gap-[0.15em] [&amp;:where(:root[dir=rtl]_:dir(rtl))]:flex-row-reverse"><kbd id="is1">Ctrl</kbd><span id="isP">+</span><kbd id="is2">K</kbd></span></div>
+  <div id="later"></div>
+</div>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<link rel="stylesheet" href="../extension/base.css">
+<script>window.__jsErrors = 0; window.onerror = function () { window.__jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script>
+var MOCK = makeChromeMock({ session: false });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "zq", meta: { scan: "none", live: false, chat: false, hydrate: "none", skipSel: "[data-zq-user]" },
+  default: "ar", langs: [{ code: "ar" }], dicts: { ar: { dir: "rtl", strings: {}, patterns: [], plurals: {} } } };
+</script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function waitFor(cond, then, ms) { var t0 = Date.now(); (function poll() { if (cond() || Date.now() - t0 > (ms || 3000)) then(); else setTimeout(poll, 50); })(); }
+function $(id) { return document.getElementById(id); }
+function mk(id) { var e = $(id); return e && e.hasAttribute("data-cml-keys") ? e.getAttribute("data-cml-keys").replace(/^row-[rl]$/, "row") : "none"; }
+// (مراجعة هـ1-أ) العلامة كما هي، بمتغيّر موضع الصفّ ("row-r" المرصوص إلى البداية، "row-l" إلى النهاية)
+function mkRaw(id) { var e = $(id); return e && e.hasAttribute("data-cml-keys") ? e.getAttribute("data-cml-keys") : "none"; }
+function L(id) { return $(id).getBoundingClientRect().left; }
+function R(id) { return $(id).getBoundingClientRect().right; }
+// الترتيب المرئي من اليسار: «a<b<c» صحيح إن كان كل عنصرٍ يسار تاليه
+function ltrOrder(ids) { for (var i = 1; i < ids.length; i++) if (!(R(ids[i - 1]) <= L(ids[i]) + 0.5)) return "rtl"; return "ltr"; }
+function rangeRight(node) { var r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect().right; }
+function dir(id) { return getComputedStyle($(id)).direction; }
+waitFor(function () { return document.documentElement.getAttribute("dir") === "rtl" && mk("dlgKeys") === "row"; }, function () {
+  check("★ (هـ1-أ) الصفحة RTL والمحرّك يعمل", "rtl", document.documentElement.getAttribute("dir"));
+  // ١) نافذة الاختصارات
+  check("★ (هـ1-أ، القرار 173) نافذة الاختصارات في claude.ai: حاوية المفاتيح توسم صفًّا وتصير LTR", "row|ltr", mk("dlgKeys") + "|" + dir("dlgKeys"));
+  check("★ (هـ1-أ، القرار 173) نافذة الاختصارات: المفاتيح «Ctrl Shift K» من اليسار كما تُضغط", "ltr", ltrOrder(["dk1", "dk2", "dk3"]));
+  check("★ (هـ1-أ، القرار 173) نافذة الاختصارات: الصفّ مقلوبٌ كما اليوم — الاسم يمين المفاتيح، والصفّ نفسه RTL بلا علامة", "right|rtl|none",
+    (L("dlgLbl") >= R("dlgKeys") ? "right" : "left") + "|" + dir("dlgRow") + "|" + mk("dlgRow"));
+  check("★ (هـ1-أ) مفاتيح ‎<span>‎ بصنف keycap: كلٌّ منها يوسم cap، وحاويتها صفّ، والترتيب «⌘ Shift O» من اليسار", "cap,cap,cap|row|ltr",
+    [mk("sk1"), mk("sk2"), mk("sk3")].join(",") + "|" + mk("spKeys") + "|" + ltrOrder(["sk1", "sk2", "sk3"]));
+  check("★ (هـ1-أ) مفاتيح ملفوفة بـ‎<span>‎ بينها «+» في عنصر: الحاوية صفّ، والترتيب «Ctrl + K» من اليسار", "row|ltr",
+    mk("wrKeys") + "|" + ltrOrder(["wr1", "wr2"]));
+  check("★ (هـ1-أ) مفاتيح لوحة الأوامر في مركز المساعدة (‎…_kbd___b5ow‎): cap وصفّ، و«⌘K» من اليسار", "cap,cap|row|ltr",
+    mk("cp1") + "," + mk("cp2") + "|" + mk("cpKeys") + "|" + ltrOrder(["cp1", "cp2"]));
+  // ٢) تلميح القفز
+  check("★ (هـ1-أ) تلميح القفز (‎[data-jump-hint-row]>kbd‎): «⌘1» من اليسار داخل المفتاح، ولا علامة على الصفّ ولا المفتاح", "ltr|none|none",
+    ltrOrder(["jh1", "jh2"]) + "|" + mk("jhRow") + "|" + mk("jh"));
+  // ٣) في جملة
+  check("★ (هـ1-أ، القرار 173) ‎<kbd>‎ في جملةٍ عربية: التسلسل يوسم start/end، والحاوية لا تُقلب", "start|end|none|rtl",
+    mk("m1") + "|" + mk("m2") + "|" + mk("mp") + "|" + dir("mp"));
+  check("★ (هـ1-أ، القرار 173) ‎<kbd>‎ في جملةٍ عربية: «Ctrl+K» من اليسار، وأول الجملة («اضغط») يمين التسلسل", "ltr|right",
+    ltrOrder(["m1", "m2"]) + "|" + (L("mpW") >= R("m2") ? "right" : "left"));
+  check("★ (هـ1-أ) ثلاثة مفاتيح بمسافاتٍ و«+» في جملة: start/mid/end و«Ctrl + Shift + P» من اليسار، وأول الجملة يمينها", "start|mid|end|ltr|right",
+    mk("t1") + "|" + mk("t2") + "|" + mk("t3") + "|" + ltrOrder(["t1", "t2", "t3"]) + "|" + (rangeRight($("mp3").firstChild) >= R("t3") ? "right" : "left"));
+  check("★ (هـ1-أ) رمزٌ أول التسلسل في جملة («بـ⌘+K»): start/end و«⌘+K» من اليسار (علامة LRM تحسم الرمز والفاصل)", "start|end|ltr",
+    mk("q1") + "|" + mk("q2") + "|" + ltrOrder(["q1", "q2"]));
+  // ٤) ما لا يوسم
+  check("★ (هـ1-أ) مفتاحان بينهما كلمة («Esc ثم Enter»): لا علامة، وترتيب القراءة العربية (الأول يمينًا)", "none|none|right",
+    mk("n1") + "|" + mk("n2") + "|" + (L("n1") >= R("n2") ? "right" : "left"));
+  check("★ (هـ1-أ) المفتاح المنفرد في جملة لا يوسم، والمفتاح ‎<kbd>‎ نفسه LTR معزول (base.css)", "none|ltr|isolate",
+    mk("s1") + "|" + dir("s1") + "|" + getComputedStyle($("s1")).unicodeBidi);
+  check("★ (هـ1-أ) حدٌّ معروف: مفاتيح مرسومة inline-block في جملة لا توسم (محتواها المولَّد لا يدخل سطر الجملة)", "none|none", mk("ib1") + "|" + mk("ib2"));
+  check("★ (هـ1-أ) صفّ أزرارٍ في كلٍّ منها مفتاح يبقى مقلوبًا (الأول يمينًا) بلا علامة", "none|right",
+    mk("btnRow") + "|" + (L("b1") >= R("b2") ? "right" : "left"));
+  check("★ (هـ1-أ) حاويةٌ صنفُها يستهدف أحفادها (‎[&_kbd]:bg-stone-100‎) ليست مفتاحًا: لا علامة ولا LTR", "none|rtl", mk("prose") + "|" + dir("prose"));
+  check("★ (هـ1-أ) ما في محتوى المستخدم (skipSel) لا يوسم", "none", mk("uKeys"));
+  // ★ (مراجعة هـ1-أ) موضع الصفّ يبقى على قلب الصفحة، وأشكالٌ أخرى
+  function bx(id) { return $(id).getBoundingClientRect(); }
+  check("★ (مراجعة هـ1-أ) مفاتيح بينها «+» نصًّا في حاويةٍ بجانب الاسم: صفّ، و«Ctrl+Shift+K» من اليسار، والاسم يمينها", "row|ltr|right",
+    mk("pxK") + "|" + ltrOrder(["px1", "px2", "px3"]) + "|" + (L("pxL") >= R("pxK") ? "right" : "left"));
+  check("★ (مراجعة هـ1-أ) مفتاحٌ منفرد بجانب الاسم في صفٍّ مرن: لا علامة، والاسم يمينه", "none|none|right",
+    mk("onRow") + "|" + mk("onK") + "|" + (L("onL") >= R("onK") ? "right" : "left"));
+  check("★ (مراجعة هـ1-أ) صفّ مفاتيح في بند قائمةٍ مرن: الاسم يمينًا، والمفاتيح في الطرف الأيسر و«⌘ C» من اليسار", "right|left|ltr",
+    (L("liL") >= R("liK") ? "right" : "left") + "|" + (L("li1") - bx("liRow").left < 3 ? "left" : "other") + "|" + ltrOrder(["li1", "li2"]));
+  check("★ (مراجعة هـ1-أ) حاويةٌ مرنة أعرض من مفاتيحها (مرصوصةٌ إلى البداية): row-r، والمفاتيح في طرفها الأيمن كما تقلبها الصفحة، و«Ctrl K» من اليسار", "row-r|right|ltr",
+    mkRaw("wideK") + "|" + (bx("wideK").right - R("w2") < 3 ? "right" : "other") + "|" + ltrOrder(["w1", "w2"]));
+  check("★ (مراجعة هـ1-أ) حاويةٌ مرنة مرصوصةٌ إلى النهاية: row-l، والمفاتيح في طرفها الأيسر، و«Ctrl K» من اليسار", "row-l|left|ltr",
+    mkRaw("endK") + "|" + (L("e1") - bx("endK").left < 3 ? "left" : "other") + "|" + ltrOrder(["e1", "e2"]));
+  check("★ (مراجعة هـ1-أ) خلية جدولٍ فيها المفاتيح وحدها: row-r، والمفاتيح يمين الخلية كسائر الخلايا، و«Ctrl + C» من اليسار", "row-r|right|ltr",
+    mkRaw("cellK") + "|" + (bx("cellK").right - parseFloat(getComputedStyle($("cellK")).paddingRight) - R("c2") < 3 ? "right" : "other") + "|" + ltrOrder(["c1", "c2"]));
+  check("★ (مراجعة هـ1-أ) بند قائمةٍ فيه المفاتيح وحدها: لا يوسم صفًّا (تبقى علامته يمينًا)، بل start/end، و«Ctrl+V» من اليسار", "none|rtl|start|end|ltr",
+    mk("bulK") + "|" + dir("bulK") + "|" + mk("u1") + "|" + mk("u2") + "|" + ltrOrder(["u1", "u2"]));
+  check("★ (مراجعة هـ1-أ) تسلسلان في جملةٍ بينهما «أو»: كلٌّ من اليسار، والأول يمين الثاني (ترتيب القراءة العربية)", "ltr|ltr|right",
+    ltrOrder(["o1", "o2"]) + "|" + ltrOrder(["o3", "o4"]) + "|" + (L("o1") >= R("o4") ? "right" : "left"));
+  // ٧) ★ (هـ1-أ2، القرار 175) ما يعكسه الموقع نفسه تحت RTL
+  function fd(id) { return getComputedStyle($(id)).flexDirection; }
+  check("★ (هـ1-أ2، القرار 175) نافذة الاختصارات في claude.ai (بنيتها الحقيقية): المكوّن يوسم row-rev، ومحوره row-reverse من الموقع لا منّا، واتجاهه RTL",
+    "row-rev|row-reverse|rtl", mkRaw("dfSc") + "|" + fd("dfSc") + "|" + dir("dfSc"));
+  check("★ (هـ1-أ2، القرار 175) نافذة الاختصارات: «Ctrl + Shift + O» من اليسار كما تُضغط (مواضع x: Ctrl < + < Shift < + < O)", "ltr",
+    ltrOrder(["df1", "dfP1", "df2", "dfP2", "df3"]));
+  check("★ (هـ1-أ2) نافذة الاختصارات: الصفّ والغلاف مقلوبان بلا علامة، والاسم يمين المفاتيح", "rtl|rtl|none|none|right",
+    dir("dfRow") + "|" + dir("dfWrap") + "|" + mk("dfRow") + "|" + mk("dfWrap") + "|" + (L("dfLbl") >= R("dfSc") ? "right" : "left"));
+  check("★ (هـ1-أ2) زرّ البحث في وثائق المطوّرين بصنف العكس: row-rev و«Ctrl K» من اليسار، والمكوّن يسار التسمية", "row-rev|ltr|left",
+    mkRaw("pdSc") + "|" + ltrOrder(["pd1", "pd2"]) + "|" + (R("pdSc") <= L("pdLbl") ? "left" : "right"));
+  check("★ (هـ1-أ2) زرّ البحث بلا صنف العكس (شكل ر7-ب): صفٌّ LTR و«Ctrl K» من اليسار، والمكوّن يسار التسمية", "row|ltr|ltr|left",
+    mk("poSc") + "|" + dir("poSc") + "|" + ltrOrder(["po1", "po2"]) + "|" + (R("poSc") <= L("poLbl") ? "left" : "right"));
+  check("★ (هـ1-أ2) مفتاحٌ مرنٌ يعكسه الموقع (‎rtl:flex-row-reverse‎، فيه «⌘» و«1»): row-rev و«⌘1» من اليسار، ولا علامة على صفّه", "row-rev|ltr|none",
+    mkRaw("fk") + "|" + ltrOrder(["fk1", "fk2"]) + "|" + mk("fkRow"));
+  check("★ (مراجعة هـ1-أ2) المكوّن بصنف العكس في جزيرةٍ LTR: لا تنطبق قاعدة العكس، فيوسم صفًّا LTR (لا row-rev) و«Ctrl + K» من اليسار", "row|row|ltr|ltr",
+    mk("isSc") + "|" + fd("isSc") + "|" + dir("isSc") + "|" + ltrOrder(["is1", "isP", "is2"]));
+  // ٥) المُدرَج بعد الإقلاع
+  $("later").innerHTML = '<div class="row"><span>نسخ</span><div class="caps" id="lateKeys"><kbd id="lk1">Ctrl</kbd><kbd id="lk2">C</kbd></div></div>';
+  waitFor(function () { return mk("lateKeys") === "row"; }, function () {
+    check("★ (هـ1-أ) صفٌّ مُدرَج بعد الإقلاع يوسم في دفعته و«Ctrl C» من اليسار", "row|ltr", mk("lateKeys") + "|" + ltrOrder(["lk1", "lk2"]));
+    var only = document.createElement("div"); only.id = "growKeys"; only.className = "caps"; only.innerHTML = '<kbd id="g1">Alt</kbd>';
+    $("later").appendChild(only);
+    setTimeout(function () {
+      var k2 = document.createElement("kbd"); k2.id = "g2"; k2.textContent = "F4"; only.appendChild(k2);
+      waitFor(function () { return mk("growKeys") === "row"; }, function () {
+        check("★ (هـ1-أ) مفتاحٌ يُضاف إلى حاويةٍ فيها مفتاحٌ واحد: تصير صفًّا في دفعته و«Alt F4» من اليسار", "row|ltr", mk("growKeys") + "|" + ltrOrder(["g1", "g2"]));
+        // ★ (هـ1-أ2) المكوّن المعكوس يُدرَج ويُقاس في المهمة نفسها قبل أن يسمه المحرّك (شكل 3.0.0: قاعدة base.css وحدها)، ثم بعد وسمه
+        var pre = document.createElement("div"); pre.className = "row";
+        pre.innerHTML = '<span id="prL">بحث</span><span id="prSc" data-cds="Shortcut" class="inline-flex gap-[0.15em] [&amp;:where(:root[dir=rtl]_:dir(rtl))]:flex-row-reverse"><kbd id="pr1">Ctrl</kbd><span>+</span><kbd id="pr2">Shift</kbd><span>+</span><kbd id="pr3">O</kbd></span>';
+        $("later").appendChild(pre);
+        var preNow = mk("prSc") + "|" + dir("prSc") + "|" + ltrOrder(["pr1", "pr2", "pr3"]);
+        check("★ (هـ1-أ2، القرار 175) المكوّن المعكوس بلا علامة (قبل الوسم، وشكل 3.0.0): base.css لا تجعله LTR، فـ«Ctrl Shift O» من اليسار", "none|rtl|ltr", preNow);
+        // وصفٌّ وُسم row-r ثم عكسه الموقع (صنفٌ يُضاف بعد الترطيب): يصير row-rev في الزيارة التالية (مفتاحٌ يُضاف إليه)، والترتيب من اليسار
+        var lateRev = document.createElement("div"); lateRev.id = "lrK"; lateRev.style.display = "flex"; lateRev.innerHTML = '<kbd id="lr1">Ctrl</kbd><kbd id="lr2">Alt</kbd>';
+        $("later").appendChild(lateRev);
+        waitFor(function () { return mk("prSc") === "row-rev" && mk("lrK") === "row"; }, function () {
+          check("★ (هـ1-أ2) والمكوّن نفسه بعد وسمه: row-rev و«Ctrl Shift O» من اليسار", "row-rev|ltr", mkRaw("prSc") + "|" + ltrOrder(["pr1", "pr2", "pr3"]));
+          lateRev.className = "rtl:flex-row-reverse";
+          var k3 = document.createElement("kbd"); k3.id = "lr3"; k3.textContent = "Del"; lateRev.appendChild(k3);
+          waitFor(function () { return mk("lrK") === "row-rev"; }, function () {
+            check("★ (هـ1-أ2) صفٌّ وُسم ثم عكسه الموقع: row-rev في الزيارة التالية و«Ctrl Alt Del» من اليسار", "row-rev|ltr", mkRaw("lrK") + "|" + ltrOrder(["lr1", "lr2", "lr3"]));
+        // ٦) الإطفاء والإعادة
+        MOCK.localStore.cml_rtl = false; MOCK.fireChanged({ cml_rtl: { newValue: false } }, "local");
+        waitFor(function () { return document.querySelectorAll("[data-cml-keys]").length === 0; }, function () {
+          check("★ (هـ1-أ) إطفاء قلب الصفحة يرفع العلامات كلها", 0, document.querySelectorAll("[data-cml-keys]").length);
+          check("★ (هـ1-أ2) وبإطفاء قلب الصفحة نافذة الاختصارات كما يرسمها الموقع: row وLTR و«Ctrl + Shift + O» من اليسار", "row|ltr|ltr",
+            fd("dfSc") + "|" + dir("dfSc") + "|" + ltrOrder(["df1", "dfP1", "df2", "dfP2", "df3"]));
+          MOCK.localStore.cml_rtl = true; MOCK.fireChanged({ cml_rtl: { newValue: true } }, "local");
+          waitFor(function () { return mk("dlgKeys") === "row" && mk("m1") === "start"; }, function () {
+            check("★ (هـ1-أ) وإعادته تعيدها والترتيب من اليسار", "row|start|ltr", mk("dlgKeys") + "|" + mk("m1") + "|" + ltrOrder(["dk1", "dk2", "dk3"]));
+            MOCK.localStore.cml_enabled = false; MOCK.fireChanged({ cml_enabled: { newValue: false } }, "local");
+            waitFor(function () { return document.querySelectorAll("[data-cml-keys]").length === 0; }, function () {
+              check("★ (هـ1-أ) وإطفاء الإضافة يرفعها كلها", 0, document.querySelectorAll("[data-cml-keys]").length);
+              check("★ (هـ1-أ2) وبإطفاء الإضافة نافذة الاختصارات وزرّ البحث كما يرسمهما الموقع: بلا data-cml ولا dir، وrow وLTR، والترتيب من اليسار",
+                "none|none|row|ltr|ltr|ltr", (document.documentElement.getAttribute("data-cml") || "none") + "|" + (document.documentElement.getAttribute("dir") || "none") + "|" +
+                fd("dfSc") + "|" + dir("dfSc") + "|" + ltrOrder(["df1", "df2", "df3"]) + "|" + ltrOrder(["pd1", "pd2"]));
+              check("لا أخطاء JS", 0, window.__jsErrors);
+              document.title = "keys " + pass + "/" + total;
+            });
+          });
+        });
+          });
+        });
+      });
+    }, 150);
+  });
+});
+</script>

@@ -1,0 +1,332 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>readwidth test</title>
+<!--
+  حدّ عرض القراءة (4.0.0، م2-ب؛ القرار 158 والقرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §٤ «حدّ عرض القراءة (موسّع)»
+  و§١ البند ١١، والنموذج 02-reading): صفحة الإعدادات الحقيقية وعامل الخدمة الحقيقي في إطار بقشرة _options-harness.js، ومعها إطار محادثةٍ
+  مصنوعة بالمحرّك الحقيقي على تخزين القشرة نفسه. والنص في المحادثة مثالٌ كتبناه نحن، لا من محادثةٍ حقيقية.
+   ١) #readWidth بعد «تباعد الكلمات» وقبل سطر الإعادة، بتسميته حرفًا وسطره، ومعرّفاته الجديدة مرةً واحدة، ولا معرّف مكرّر.
+   ٢) المنزلق: بدايته «كما في الموقع» (المفتاح غائب)، ثم 1000 إلى 560 بكسل بخطوة 40 من المخطط وحده، والقيمة «720 بكسل»، والطرفان.
+   ٣) الكتابة بطريق القراءة نفسه: كل موضعٍ يكتب قيمته، وبدايته تحذف المفتاح، ورابط «كما في الموقع»، والحصر عرضٌ لا كتابة،
+      و«إعادة القراءة كلها» تحذفه و«تراجع» يعيده، وفي local وحده.
+   ٤) المحرّك: الغائب لا يكتب شيئًا، وضابطٌ آخر بلا حدّ العرض لا يمسّ عرض الجواب؛ و640 يضيّق الجواب ويوسّطه في عموده، ورسالة المستخدم
+      تضيق في موضعها، ومربع الكتابة بعرضه؛ والجدول العريض يُمرَّر داخل غلافه ولا يجرّ الصفحة؛ و1000 لا يغيّر شيئًا على العمود الافتراضي،
+      و880 يضيّق العمود الأوسع؛ و«تعمل في» المقالات وحدها ترفعه؛ ولا عقدة نصٍّ تتغيّر.
+   ٥) المعاينة الحيّة ترسمه نسبةً إلى عمود المحادثة الافتراضي (768)، موسَّطًا، وفي «المقالة» لا حدّ.
+   ٦) الإعدادات المسبقة تحفظه وتطبّقه بتأكيدٍ يسرده، وملف الإعدادات يحمله ويستعيده.
+  العقد: document.title = "readwidth N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe{width:1000px;height:700px;border:1px solid #999;display:block;margin-top:8px}
+#chatbox iframe{width:1000px;height:600px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار حدّ عرض القراءة (م2-ب)</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<div id="chatbox"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>var TEST_NAME = "readwidth";</script>
+<script src="_options-harness.js"></script>
+<script>
+var C = CMLConst;
+var IDS_M2B = ["readWidth", "readWidthHint", "readWidthSite", "readWidthVal"];
+var HINT = "يضيّق عمود النص على الشاشات العريضة، في المحادثة والمقالات.";   // (م3-2) بعد قياس أعمدة المقالات
+var SEED = { cml_enabled: true, cml_rtl: true, cml_chatrtl: true, cml_schema: 1 };
+function def(id) { return C.SETTINGS.filter(function (s) { return s.id === id; })[0]; }
+function J(x) { return JSON.stringify(x); }
+function clearKeys() { try { ["cml_ui_tab", "cml_theme", "cml_ui_domain", "cml_ui_more", "cml_ui_goto"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+function slide(E, id, v) { var el = E.$(id); el.focus(); el.value = String(v); el.dispatchEvent(new E.w.Event("input", { bubbles: true })); return sleep(40); }
+function shown(E, id) { var el = E.$(id); return !!el && !el.classList.contains("hidden") && el.getClientRects().length > 0; }
+function stText(E) { return E.$("readStatus").querySelector(".st-txt").textContent; }
+function r1(x) { return Math.round(x * 10) / 10; }
+function near(a, b, t) { return Math.abs(a - b) <= (t === undefined ? 0.6 : t); }
+function feed(E, id, text) {
+  var dt = new E.w.DataTransfer();
+  dt.items.add(new E.w.File([text], "f.json", { type: "application/json" }));
+  var inp = E.$(id); inp.files = dt.files; inp.dispatchEvent(new E.w.Event("change"));
+}
+function setLocal(E, o) { return new Promise(function (r) { E.w.chrome.storage.local.set(o, function () { setTimeout(r, 120); }); }); }
+function removeLocal(E, keys) { return new Promise(function (r) { E.w.chrome.storage.local.remove(keys, function () { setTimeout(r, 120); }); }); }
+// موضعٌ داخل عموده: المسافة من بدايته (اليمين) ومن نهايته (اليسار)
+function gaps(el, col) { var a = el.getBoundingClientRect(), b = col.getBoundingClientRect(); return [a.width, b.right - a.right, a.left - b.left]; }
+
+// إطار المحادثة المصنوعة: بنية العمود كما في لقطة أوراق الموقع (‎max-w-3xl mx-auto‎ ‏48rem، والجواب ‎.font-claude-response‎ و‎.standard-markdown‎
+// شبكةٌ بفجوة، والجدول ‎width:100%‎ في غلافٍ ‎.prose-scroll{overflow-x:auto}‎)، ورسالة المستخدم ومربع الكتابة، والمحرّك الحقيقي على تخزين القشرة
+function chatFrame(E) {
+  var box = document.getElementById("chatbox");
+  box.innerHTML = "";
+  window.__chatChrome = {
+    storage: E.mock.chrome.storage,
+    runtime: { id: "cmlreadwidth", lastError: undefined, getURL: function (p) { return EXT + (p || ""); }, sendMessage: function () {},
+               onMessage: { addListener: function () {} }, onConnect: { addListener: function () {} } },
+  };
+  var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="' + EXT + '"><style>' +
+    'body{margin:0}.max-w-3xl{max-width:48rem}.mx-auto{margin-inline:auto}' +
+    '.font-claude-response{line-height:1.5;margin-top:24px}.standard-markdown{display:grid;gap:10px}.font-claude-response-body{font-size:1rem;line-height:1.5;margin:0}' +
+    '.font-user-message{line-height:1.5}.font-user-message p{margin:0}.prose-scroll{overflow-x:auto}' +
+    '.prose-scroll table{width:100%;border-collapse:separate}.ProseMirror{line-height:1.5}fieldset{margin:0;padding:0;border:0}</style>' +
+    '<script>window.chrome = parent.__chatChrome; window.__mark = "boot";<\/script></head><body>' +
+    '<div class="max-w-3xl mx-auto" id="col">' +
+    '<div data-testid="user-message" id="um"><div class="font-user-message" id="umb"><p>رسالةٌ طويلة كتبناها مثالًا للاختبار، تمتدّ على عرض العمود كله ' +
+    'لنرى أن حدّ العرض يضيّقها في موضعها ولا يحرّكها إلى الوسط، كما تبقى فقاعة رسالتك حيث رسمها الموقع.</p></div></div>' +
+    '<div class="font-claude-response" id="resp"><div class="standard-markdown">' +
+    '<p class="font-claude-response-body" id="p1">فقرةٌ أولى كتبناها مثالًا للاختبار، وهي طويلةٌ بما يكفي لتملأ سطرها في العمود كله قبل أن يضيّقه الحدّ.</p>' +
+    '<div class="prose-scroll" id="tw"><table id="tb"><tr><td>خلية</td><td><span style="display:inline-block;width:900px">خليةٌ عريضة</span></td></tr></table></div>' +
+    '<p class="font-claude-response-body" id="p2">فقرةٌ ثانية بعد الجدول.</p></div></div>' +
+    '<div style="display:flex;flex-direction:column" id="fx"><div class="font-claude-response" id="resp2"><div class="standard-markdown">' +
+    '<p class="font-claude-response-body">جوابٌ قصير.</p></div></div></div>' +
+    '<fieldset><div class="font-user-message" id="compWrap"><div class="ProseMirror" contenteditable="true" id="comp"><p>مسودةٌ في مربع الكتابة.</p></div></div></fieldset>' +
+    '</div>' +
+    '<script src="cml-const.js"><\/script><script src="cml-shared.js"><\/script><script src="dictionary.js"><\/script><script src="engine.js"><\/script>' +
+    '</body></html>';
+  var ifr = document.createElement("iframe");
+  ifr.srcdoc = html;
+  box.appendChild(ifr);
+  return until(function () {
+    var w = ifr.contentWindow;
+    return w && w.document.readyState === "complete" && w.document.documentElement.getAttribute("data-cml") === "on";
+  }, 15000).then(function () { return sleep(200).then(function () { return ifr.contentWindow; }); });
+}
+function tok(cw) { return cw.document.documentElement.getAttribute("data-cml-read") || "-"; }
+function texts(root) {
+  var out = [], tw = root.ownerDocument.createTreeWalker(root, 4), t;
+  while ((t = tw.nextNode())) out.push(t);
+  return out;
+}
+
+(async function () {
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    var D = new DOMParser().parseFromString(OPTS_HTML, "text/html");
+
+    // ══ ١) الموضع والتسمية والمعرّفات ══
+    var box = D.getElementById("readWidth") && D.getElementById("readWidth").closest(".rng");
+    var prev = box && box.previousElementSibling, next = box && box.nextElementSibling;
+    check("★ «حدّ عرض القراءة» في «القراءة» بعد «تباعد الكلمات» وقبل سطر الإعادة (data-read width)", "readSection/width/true/true",
+      (box && box.closest("section").id) + "/" + (box && box.getAttribute("data-read")) + "/" + !!(prev && prev.querySelector("#readWord")) + "/" + !!(next && next.querySelector("#readReset")));
+    var lab = D.querySelector('label[for="readWidth"]');
+    check("★ التسمية بحروف التصميم مربوطةٌ بالمنزلق، وسطره تحته مربوطٌ بـ aria-describedby (في المحادثة والمقالات، م3-2)",
+      "حدّ عرض القراءة/" + HINT, (lab ? lab.textContent.trim() : "-") + "/" + D.getElementById(D.getElementById("readWidth").getAttribute("aria-describedby")).textContent.trim());
+    var all = [].map.call(D.querySelectorAll("[id]"), function (e) { return e.id; });
+    var once = IDS_M2B.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length !== 1; });
+    // (م2-ج) زادت أربعة معرّفاتٍ لمفتاح مربع الكتابة (يفحصها _composertest)، فالصفحة 267 وما سواها 263 كما تركتها م2-ب
+    // (م4) وخمسةٌ لـ«خط الواجهة» و«خط القراءة» (يفحصها _tabstest و_readsettest)، فالصفحة 272
+    // (هـ5-ل) وسطر رصف في «حول» (يفحصه _optionstest و_tabstest)، فالصفحة 273
+    // (م10-أ) وجملتا الخصوصية وسطر Muse في «حول» (يفحصها _optionstest و_tabstest)، فالصفحة 276
+    var M2C = ["composerRow", "composerLabel", "composerHint", "composerDir", "uiFontHead", "readFontRow", "readFontLabel", "readFontHint", "readFont", "rasfLine", "matchesLine", "cfgFileLine", "museLine", "duetLine"];   // (ح-د) وسطر Claude Duet في «حول»، فالصفحة 275 بعد م12
+    // (م12) وحذف تخطيطُ الإعدادات (ب) معرّفَي التبويب المحذوف وحدهما (tab-checks وpanel-checks)، فالصفحة 261 بلا الثلاثة عشر
+    check("★ معرّفات م2-ب الأربعة كلٌّ مرةً واحدة، ولا معرّف مكرّر، والصفحة 259 معرّفًا قبلها و263 بعدها، و261 بعد م12", "4//true/261",
+      IDS_M2B.length + "/" + once.join(",") + "/" + (all.length === new Set(all).size) + "/" + all.filter(function (i) { return M2C.indexOf(i) < 0; }).length);
+
+    var E = await makeFrame("options.html", SEED);
+    var w = E.w, RU = w.CMLPageUI.read, sw = def("width");
+    E.$("tab-reading").click();
+    await sleep(80);
+
+    // ══ ٢) المنزلق ══
+    var el = E.$("readWidth");
+    var STOPS = [0]; for (var x = 1000; x >= 560; x -= 40) STOPS.push(x);
+    check("★ المخطط: 560 إلى 1000 بخطوة 40، وخارج المدى 0 «كما في الموقع» افتراضيًّا، ومواضع المنزلق منه: «كما في الموقع» ثم 1000 نزولًا إلى 560",
+      "560,1000,40,0,0/" + STOPS.join(","), [sw.min, sw.max, sw.step, sw.off, sw.d].join(",") + "/" + RU.stops(sw).join(","));
+    check("★ المنزلق أصيلٌ بمواضعه الثلاثة عشر، وبدايته «كما في الموقع» عند اليمين (rtl)", "range,0,12,1,0/rtl",
+      [el.type, el.min, el.max, el.step, el.value].join(",") + "/" + w.getComputedStyle(el).direction);
+    check("★ الطرفان «كما في الموقع» و«560 بكسل» بلا علامةٍ على المسار، والافتراضي يُقرأ «كما في الموقع» ورابط الإعادة مخفي",
+      "كما في الموقع|560 بكسل/0/كما في الموقع/كما في الموقع/false",
+      [].map.call(el.closest(".rng").querySelectorAll(".ticks span"), function (s) { return s.textContent; }).join("|") + "/" +
+      el.closest(".trk").querySelectorAll("s.mk").length + "/" + el.getAttribute("aria-valuetext") + "/" + E.$("readWidthVal").textContent + "/" + shown(E, "readWidthSite"));
+    check("★ فتح الصفحة لا يكتب cml_read_width ولا يحذفه", "false/0/0",
+      ("cml_read_width" in E.store) + "/" + E.mock.localWrites.filter(function (o) { return "cml_read_width" in o; }).length + "/" +
+      E.removes.filter(function (k) { return k === "cml_read_width"; }).length);
+
+    // ══ ٣) الكتابة والإعادة ══
+    await slide(E, "readWidth", 8);
+    check("★ الموضع الثامن يكتب 720 في local، والقيمة تُقرأ «720 بكسل» في الشارة وaria-valuetext، ورابط «كما في الموقع» بجانبها",
+      "720/720 بكسل/720 بكسل/true", E.store.cml_read_width + "/" + el.getAttribute("aria-valuetext") + "/" + E.$("readWidthVal").textContent + "/" + shown(E, "readWidthSite"));
+    var got = [];
+    for (var i = 1; i <= 12; i++) { await slide(E, "readWidth", i); got.push(E.store.cml_read_width); }
+    check("★ كل موضعٍ يكتب قيمته بالترتيب: 1000 ثم 960 … 560", STOPS.slice(1).join(","), got.join(","));
+    await slide(E, "readWidth", 0);
+    check("★ بداية المنزلق «كما في الموقع» تحذف المفتاح ولا تكتب 0", "false/true/كما في الموقع",
+      ("cml_read_width" in E.store) + "/" + (E.removes.indexOf("cml_read_width") >= 0) + "/" + el.getAttribute("aria-valuetext"));
+    await slide(E, "readWidth", 10);
+    E.$("readWidthSite").click();
+    await sleep(60);
+    check("★ «كما في الموقع» بجانب القيمة يحذف المفتاح ويعيد المنزلق إلى بدايته والتركيز إليه", "640/false/0/false/readWidth",
+      got[9] + "/" + ("cml_read_width" in E.store) + "/" + el.value + "/" + shown(E, "readWidthSite") + "/" + (w.document.activeElement && w.document.activeElement.id));
+    E.mock.chrome.storage.local.set({ cml_read_width: 700 }); await sleep(60);
+    var c1 = el.value + "/" + E.$("readWidthVal").textContent;
+    E.mock.chrome.storage.local.set({ cml_read_width: 1500 }); await sleep(60);
+    var c2 = el.value + "/" + E.$("readWidthVal").textContent;
+    E.mock.chrome.storage.local.set({ cml_read_width: 100 }); await sleep(60);
+    var c3 = el.value + "/" + E.$("readWidthVal").textContent;
+    E.mock.chrome.storage.local.set({ cml_read_width: "wide" }); await sleep(60);
+    var c4 = el.value + "/" + E.$("readWidthVal").textContent + "/" + E.store.cml_read_width;
+    check("★ الحصر بالمخطط عرضٌ لا كتابة: 700 ← 720، و1500 ← 1000، و100 ← 560، والفاسد «كما في الموقع»",
+      "8/720 بكسل|1/1000 بكسل|12/560 بكسل|0/كما في الموقع/wide", [c1, c2, c3, c4].join("|"));
+    E.mock.chrome.storage.local.remove(["cml_read_width"]); await sleep(60);
+    await slide(E, "readWidth", 9);
+    await slide(E, "readSize", 120);
+    E.$("readReset").click();
+    await sleep(80);
+    check("★ «إعادة القراءة كلها» تحذف cml_read_width مع غيره وتعيد المنزلق إلى بدايته", "false/false/0/كما في الموقع",
+      ("cml_read_width" in E.store) + "/" + ("cml_read_size" in E.store) + "/" + el.value + "/" + E.$("readWidthVal").textContent);
+    E.$("readUndo").click();
+    await sleep(80);
+    check("★ و«تراجع» يعيده كما كان", "680/120/9/680 بكسل", E.store.cml_read_width + "/" + E.store.cml_read_size + "/" + el.value + "/" + E.$("readWidthVal").textContent);
+    var syncW = Object.keys(E.mock.syncStore || {}).filter(function (k) { return /^cml_read_width/.test(k); }).length +
+      (E.mock.syncWrites || []).filter(function (o) { return "cml_read_width" in o; }).length;
+    check("★ في chrome.storage.local وحده: لا cml_read_width في sync ولا كتابة", "0", syncW);
+    E.$("readReset").click(); await sleep(80);
+
+    // ══ ٤) المحرّك في محادثةٍ مصنوعة ══
+    var cw = await chatFrame(E), cd = cw.document;
+    function $c(id) { return cd.getElementById(id); }
+    var COL = $c("col"), T0 = texts(COL), D0 = T0.map(function (t) { return t.data; }).join("|");
+    var A0 = gaps($c("resp"), COL), U0 = gaps($c("um"), COL), CP0 = $c("comp").getBoundingClientRect().width, CS0 = cw.getComputedStyle($c("resp"));
+    var base = [CS0.maxInlineSize, CS0.marginInlineStart, CS0.marginInlineEnd].join(",");
+    check("★ المفتاح غائب: لا ورقة قراءةٍ ولا سمة، والجواب بعرض العمود 768 بلا هامشٍ أفقي (ما يراه 3.0.0)", "-/false/768/none,0px,0px",
+      tok(cw) + "/" + !!$c("cml-read") + "/" + r1(A0[0]) + "/" + base);
+    cw.__mark = "live";
+    await slide(E, "readSize", 120);
+    await until(function () { return tok(cw) === "size"; }, 3000);
+    var CS1 = cw.getComputedStyle($c("resp"));
+    check("★ ضابطٌ آخر بلا حدّ العرض لا يمسّ العرض ولا الهامش: قواعد الحدّ خلف رمزها وحده", "size/none,0px,0px/" + r1(A0[0]) + "/" + r1(A0[1]),
+      tok(cw) + "/" + [CS1.maxInlineSize, CS1.marginInlineStart, CS1.marginInlineEnd].join(",") + "/" + r1(gaps($c("resp"), COL)[0]) + "/" + r1(gaps($c("resp"), COL)[1]));
+    // (مراجعة م2-ب) ورقة من لم يلمس الحدّ هي ورقة ما قبل م2-ب: لا قاعدة توسيطٍ فيها، وقاعدة الحدّ الوحيدة ‎max-inline-size‎ كما كانت
+    var SH1 = [].slice.call($c("cml-read").sheet.cssRules).map(function (x) { return x.cssText; });
+    check("★ المفتاح غائب وضابطٌ آخر مفعَّل: لا قاعدة توسيطٍ في الورقة (ورقة ما قبل م2-ب حرفًا بحرف)", "0/1",
+      SH1.filter(function (x) { return /margin-inline/.test(x); }).length + "/" + SH1.filter(function (x) { return /max-inline-size/.test(x); }).length);
+    E.$("readSizeSite").click(); await sleep(40);
+    await until(function () { return tok(cw) === "-"; }, 3000);
+    var Q0 = gaps($c("resp2"), COL);
+    await slide(E, "readWidth", 10);   // 640
+    await until(function () { return tok(cw) === "width"; }, 3000);
+    var A1 = gaps($c("resp"), COL), U1 = gaps($c("um"), COL);
+    check("★ 640 يضيّق الجواب ويوسّطه في عموده: 64 بكسل في كل جهة (لا 128 في جهةٍ واحدة)", "640/64/64/live",
+      r1(A1[0]) + "/" + r1(A1[1]) + "/" + r1(A1[2]) + "/" + cw.__mark);
+    var Q1 = gaps($c("resp2"), COL), SH2 = [].slice.call($c("cml-read").sheet.cssRules).map(function (x) { return x.cssText; });
+    check("★ (مراجعة م2-ب) جوابٌ قصير في أبٍ مرن (flex) يبقى بعرض الحدّ موسَّطًا، لا كتلةً بعرض محتواه في الوسط", "768,0,0|640/64/64/1",
+      Q0.map(r1).join(",") + "|" + r1(Q1[0]) + "/" + r1(Q1[1]) + "/" + r1(Q1[2]) + "/" +
+      SH2.filter(function (x) { return /margin-inline/.test(x); }).length);
+    check("★ ورسالة المستخدم تضيق في موضعها ولا تُوسَّط (بدايتها اليمنى كما رسمها الموقع)، ومربع الكتابة بعرضه", "640/" + r1(U0[1]) + "/" + r1(CP0),
+      r1(U1[0]) + "/" + r1(U1[1]) + "/" + r1($c("comp").getBoundingClientRect().width));
+    var tw = $c("tw"), tr = tw.getBoundingClientRect(), ar = $c("resp").getBoundingClientRect();
+    check("★ الجدول العريض يتبع عرض الجواب ويُمرَّر داخل غلاف الموقع: لا يفيض عن الجواب ولا يجرّ الصفحة أفقيًّا",
+      "true/true/true/false", (tr.width <= 640.5) + "/" + (tw.scrollWidth > tw.clientWidth + 100) + "/" + (tr.left >= ar.left - 0.5 && tr.right <= ar.right + 0.5) + "/" +
+      (cd.documentElement.scrollWidth > cd.documentElement.clientWidth + 1));
+    await slide(E, "readWidth", 1);   // 1000
+    await until(function () { return /--cml-read-w:1000px/.test(($c("cml-read") || {}).textContent || ""); }, 3000);
+    var A2 = gaps($c("resp"), COL);
+    check("★ 1000 على العمود الافتراضي (768) لا يوسّع ولا يحرّك: الجواب كما رسمه الموقع", A0.map(r1).join(","), A2.map(r1).join(","));
+    COL.style.maxWidth = "none";
+    await slide(E, "readWidth", 4);   // 880
+    await until(function () { return /--cml-read-w:880px/.test(($c("cml-read") || {}).textContent || ""); }, 3000);
+    var A3 = gaps($c("resp"), COL), cwid = COL.getBoundingClientRect().width;
+    check("★ وعلى عمودٍ أوسع (عرضا الموقع الأوسعان) 880 يضيّق ويوسّط", "880/true", r1(A3[0]) + "/" + (near(A3[1], A3[2]) && near(A3[1], (cwid - 880) / 2)));
+    COL.style.maxWidth = "";
+    // ★ (البند 7 في المواصفة) عرضا فحص الاتجاه (rtl-audit: 1366 و390): المحادثة خلف تسجيل الدخول فلا يبلغها الفحص الحيّ، فيُقاس هنا
+    // بالقيمتين الطرفين أن الحدّ لا يجرّ الصفحة أفقيًّا ولا يُخرج الجواب عن عموده، وعلى 390 لا يضيّق شيئًا (كل قيمه فوق عرض العمود)
+    var IF = document.querySelector("#chatbox iframe"), AUD = [];
+    for (var wi of [1366, 390]) {
+      IF.style.width = wi + "px";
+      for (var ix of [10, 12, 1]) {
+        await slide(E, "readWidth", ix);
+        await until(function () { return new RegExp("--cml-read-w:" + RU.stops(sw)[ix] + "px").test(($c("cml-read") || {}).textContent || ""); }, 3000);
+        await sleep(30);
+        var g = gaps($c("resp"), COL), cwi = COL.getBoundingClientRect().width;
+        AUD.push(wi + ":" + RU.stops(sw)[ix] + "=" + (cd.documentElement.scrollWidth > cd.documentElement.clientWidth + 1 ? "overflow" : "ok") + "," +
+          (g[1] >= -0.5 && g[2] >= -0.5 ? "in" : "out") + "," + r1(Math.min(g[0], cwi) === g[0] ? g[0] : -1));
+      }
+    }
+    IF.style.width = "";
+    check("★ عرضا فحص الاتجاه 1366 و390 بالقيم 640 و560 و1000: لا تمرير أفقي، والجواب داخل عموده، وعلى 390 بعرض العمود كله",
+      "1366:640=ok,in,640|1366:560=ok,in,560|1366:1000=ok,in,768|390:640=ok,in,390|390:560=ok,in,390|390:1000=ok,in,390", AUD.join("|"));
+    await sleep(60);
+    E.$("readScopeChat").click(); await sleep(40);
+    await until(function () { return tok(cw) === "-"; }, 3000);
+    var A4 = gaps($c("resp"), COL);
+    check("★ «تعمل في» المقالات وحدها ترفع الحدّ عن المحادثة، وإعادة المربع تعيده", "art/-/" + A0.map(r1).join(","),
+      E.store.cml_read_scope + "/" + tok(cw) + "/" + A4.map(r1).join(","));
+    E.$("readScopeChat").click(); await sleep(40);
+    await until(function () { return tok(cw) === "width"; }, 3000);
+    var back = tok(cw);
+    E.$("readReset").click(); await sleep(60);
+    await until(function () { return tok(cw) === "-"; }, 3000);
+    var T1 = texts(COL);
+    check("★ «إعادة القراءة كلها» تعيد الجواب كما رسمه الموقع، ولا عقدة نصٍّ تغيّرت", "width/-/false/" + A0.map(r1).join(",") + "/true/true",
+      back + "/" + tok(cw) + "/" + !!$c("cml-read") + "/" + gaps($c("resp"), COL).map(r1).join(",") + "/" +
+      (T1.length === T0.length && T1.every(function (t, i) { return t === T0[i]; })) + "/" + (T1.map(function (t) { return t.data; }).join("|") === D0));
+
+    // ══ ٥) المعاينة الحيّة ══
+    var PB = E.$("previewBox"), PR = PB.querySelector(".pv-read");
+    function inner() { var c = w.getComputedStyle(PB); return PB.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); }
+    function pvg() { var a = PR.getBoundingClientRect(), b = PB.getBoundingClientRect(), c = w.getComputedStyle(PB);
+      return [a.width, b.right - parseFloat(c.borderRightWidth) - parseFloat(c.paddingRight) - a.right, a.left - b.left - parseFloat(c.borderLeftWidth) - parseFloat(c.paddingLeft)]; }
+    E.$("previewKind").querySelector('input[value="chat"]').closest("label").click(); await sleep(60);
+    var P0 = pvg(), IN = inner();
+    await slide(E, "readWidth", 10);   // 640
+    var P1 = pvg();
+    check("★ المعاينة ترسم 640 نسبةً إلى عمود المحادثة الافتراضي (640/768 من عرض العيّنة) موسَّطةً، كما يرسمها المحرّك", "width/chat/true/true/true",
+      PB.getAttribute("data-pv-read") + "/" + PB.getAttribute("data-kind") + "/" + near(P1[0], IN * 640 / 768, 1) + "/" + near(P1[1], P1[2], 1) + "/" + near(P0[0], IN, 0.6));
+    await slide(E, "readWidth", 1);   // 1000
+    check("★ و1000 لا يضيّق العيّنة، كما لا يضيّق العمود الافتراضي", "width/true", PB.getAttribute("data-pv-read") + "/" + near(pvg()[0], IN, 0.6));
+    await slide(E, "readWidth", 10);
+    E.$("previewKind").querySelector('input[value="art"]').closest("label").click(); await sleep(60);
+    var P2 = pvg();
+    check("★ (م3-2) وفي هيئة «المقالة» الحدّ نفسه موسَّطًا كما تبلغه المقالات بعد قياس أعمدتها", "width/art/true/true",
+      (PB.getAttribute("data-pv-read") || "-") + "/" + PB.getAttribute("data-kind") + "/" + near(P2[0], IN * 640 / 768, 1) + "/" + near(P2[1], P2[2], 1));
+    E.$("previewKind").querySelector('input[value="chat"]').closest("label").click(); await sleep(60);
+    var pvRules = [].slice.call(w.document.querySelector('style[data-cml="preview"]').sheet.cssRules).map(function (r) { return r.style ? r.style.cssText : ""; });
+    check("★ وقواعد المعاينة لحدّ العرض تصريحات المحرّك نفسها (التضييق والتوسيط)", "true/true",
+      (pvRules.indexOf("max-inline-size: var(--cml-read-w);") >= 0) + "/" + (function () {   // (مراجعة م2-ب) تصريح التوسيط من CONST.READ_RULES نفسه، لا نصٌّ مكتوبٌ هنا
+        var d = w.document.createElement("div"); d.style.cssText = w.CMLConst.READ_RULES.filter(function (x) { return x[1] === "rootMid"; })[0][2];
+        return /^margin-inline: max\(/.test(d.style.cssText) && pvRules.indexOf(d.style.cssText) >= 0;
+      })());
+    E.$("readReset").click(); await sleep(80);
+    check("والإعادة تعيد العيّنة بعرضها", "-/true", (PB.getAttribute("data-pv-read") || "-") + "/" + near(pvg()[0], IN, 0.6));
+
+    // ══ ٦) الإعدادات المسبقة وملف الإعدادات ══
+    await setLocal(E, { cml_read_width: 720 });
+    E.$("presetSave").click(); await sleep(80);
+    E.$("presetName").value = "عمودي";
+    E.$("presetNameGo").click();
+    await until(function () { return E.store.cml_presets; }, 3000);
+    await sleep(80);
+    check("★ الإعداد المسبق يحفظ حدّ العرض مع قيم القراءة", "720", (E.store.cml_presets[0] || { v: {} }).v.width);
+    await removeLocal(E, ["cml_read_width"]);
+    var sel = E.$("presetSel"), cf0 = E.confirms.length;
+    sel.value = ""; sel.dispatchEvent(new w.Event("change"));
+    sel.value = "عمودي"; sel.dispatchEvent(new w.Event("change"));
+    await until(function () { return E.store.cml_read_width === 720; }, 3000);
+    check("★ وتطبيقه بتأكيدٍ يسرده «كما في الموقع ← 720 بكسل» ثم يكتبه، والمنزلق يتبعه", "سيُطبَّق «عمودي» على القراءة، فيتغيّر:\n  حدّ عرض القراءة: كما في الموقع ← 720 بكسل\n\nأتتابع؟/720/8",
+      E.confirms.slice(cf0).join("|") + "/" + E.store.cml_read_width + "/" + el.value);
+    var n = E.blobs.length;
+    E.$("cfgExport").click();
+    await until(function () { return E.blobs.length > n; }, 4000);
+    var F = JSON.parse(await blobText(E));
+    check("★ ملف الإعدادات يحمل cml_read_width بقيمته، وحدّ العرض في الإعداد المسبق معه", "720/720",
+      F.settings.cml_read_width + "/" + (F.settings.cml_presets[0] || { v: {} }).v.width);
+    var G = JSON.parse(J(F)); G.settings.cml_read_width = 680;
+    cf0 = E.confirms.length;
+    feed(E, "cfgImportFile", J(G));
+    await until(function () { return E.store.cml_read_width === 680; }, 4000);
+    check("★ واستعادته تكتب 680 بعد تأكيدٍ يسرد «720 بكسل ← 680 بكسل»", "680/true", E.store.cml_read_width + "/" + /حدّ عرض القراءة: 720 بكسل ← 680 بكسل/.test(E.confirms.slice(cf0).join("|")));
+    G.settings.cml_read_width = 0;
+    feed(E, "cfgImportFile", J(G));
+    await until(function () { return !("cml_read_width" in E.store); }, 4000);
+    check("★ وملفٌّ فيه «كما في الموقع» (0) يحذف المفتاح ولا يكتب 0، والمنزلق إلى بدايته", "false/0/كما في الموقع",
+      ("cml_read_width" in E.store) + "/" + el.value + "/" + el.getAttribute("aria-valuetext"));
+
+    check("★ لا أخطاء JavaScript", "0", jsErrors);
+  } catch (e) {
+    check("لا استثناء في الاختبار", "-", String(e && e.stack || e));
+  }
+  clearKeys();
+  document.title = "readwidth " + pass + "/" + total;
+})();
+</script>

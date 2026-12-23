@@ -71,7 +71,9 @@ const PAGES = {
   "claude.ai": {
     "/new": '<!doctype html><html lang="en"><head><link rel="stylesheet" href="/site.css">' +
       '<style>@font-face{font-family:"anthropic-sans";src:local("Arial"),local("DejaVu Sans"),local("Liberation Sans");font-weight:300 800;unicode-range:U+0000-00FF}' +
-      'button{font-family:"anthropic-sans",system-ui}</style></head><body><button id="t1">New chat</button><div id="t2">Settings</div><div class="prose"><p id="msg">Settings</p><svg width="1" height="1"><style>.zq-chat{margin-left:3px}</style></svg></div></body></html>',
+      'button{font-family:"anthropic-sans",system-ui}</style></head><body><button id="t1">New chat</button><div id="t2">Settings</div><div class="prose"><p id="msg">Settings</p><svg width="1" height="1"><style>.zq-chat{margin-left:3px}</style></svg></div>' +
+      // ★ (م2-ج) مربع كتابة ProseMirror وصفٌّ في الشريط الجانبي (بنية APP_USER_NAMED) لمفتاح اتجاه مربع الكتابة والعناوين
+      '<div class="ProseMirror" contenteditable="true"><p id="cmpEn">Hello there.</p></div><div data-row-key="chat:1"><span data-row-label=""><span id="rowEn">Budget notes</span></span></div></body></html>',
     "/site.css": bigCss(),
   },
   "support.claude.com": {
@@ -111,15 +113,17 @@ const PAGES = {
 // إعلانٌ فيزيائي — تقلبه الورقة الحيّة وحدها بعد ضمّ المضمَّنة)، وإشارة الترطيب (next-route-announcer) بعد لحظة
 // ★ (ر27-ب، ٢٠ جمادى الأولى ١٤٤٨هـ) ببناء Mintlify الجديد (الفحص الحيّ ر27، D1): لا next-route-announcer؛ سكربتٌ مضمَّن في <head> يكتب
 // <html data-current-path> أثناء التحليل، ثم يعيد مكوّن المسار كتابتها في إيداع ترطيب الجذر (هنا بعد 1200 مث) — إشارة "attr" لصفّ Claude Code
+// ★ (هـ9، ١٤ رجب ١٤٤٨هـ) والموقع اليوم لا يعيد كتابة data-current-path، بل يكتب data-page-mode: سكربتٌ مضمَّن في المتن أثناء التحليل ثم إيداع الترطيب
 function codePage(title) {
   return '<!doctype html><html lang="en"><head><script>document.documentElement.setAttribute("data-current-path","/en/overview");</script>' +
     '<link rel="stylesheet" href="/docs/_next/static/chunks/zq.css"></head><body>' +
-    '<header id="navbar"><a id="cta" href="#">Open Claude Code</a></header><main id="content-container"><div id="content-area">' +
+    '<header id="navbar"><a id="cta" href="#">Open Claude Code</a></header><main id="content-container">' +
+    '<script>document.documentElement.setAttribute("data-page-mode","none");</script><div id="content-area">' +
     // (العنصر خارج #content: المتن يأخذ dir لكل كتلة بحسب نصّها، فالإنجليزي LTR يُبقي هامشه يسارًا بحق)
     '<h1 id="h">' + title + '</h1><div id="zq" class="zqcode">Zq</div><div id="content"><p>Zq body text</p></div></div>' +
     '<style data-custom-css-path="style.css">.zqcode{margin-left:7px}</style></main>' +
     '<div id="chat-content"><p id="ans">Overview</p></div>' +
-    '<script>setTimeout(function(){document.documentElement.setAttribute("data-current-path","/en/overview");},1200);</script></body></html>';
+    '<script>setTimeout(function(){document.documentElement.setAttribute("data-page-mode","none");},1200);</script></body></html>';
 }
 // ★ (ر29-د2، ١٤ جمادى الأولى ١٤٤٨هـ — مراجعة ر29-د F4) صفحةٌ غيّر الموقع اسم حاوية متنها (‎#content‎ ⇐ ‎#content-zq‎) وبقي الرأس والفهرس (‎#header‎
 // و‎#table-of-contents‎) يطابقان محدِّد المتن المركّب، وفي الرأس عنوانٌ يعرّبه القاموس المشحون: الصمّام يسأل عن الحاوية الرئيسة (meta.bodyMain) فيحجزها
@@ -360,7 +364,12 @@ try {
   check("★ الإعدادات: الأقسام نفسها في الاختيارات كلها (" + (IDS.length + 1) + ") ولا قسم مخفي", "true/false", sameSecs + "/" + (secAll.indexOf("مخفي") >= 0));
   // ★ الخط العربي (DESIGN-fonts §٣.٢، §٤.٢): البطاقة بعد «التشغيل»، والعامل الحقيقي كتب نسخة الافتراضي عند التثبيت
   // ★ (ر8-د، ١ جمادى الأولى ١٤٤٨هـ — N3) و«المواقع» بعد «التشغيل» مباشرةً (طلب المالك)، ثم «الخط العربي»
-  check("الإعدادات: «المواقع» بعد «التشغيل» مباشرةً، ثم بطاقة «الخط العربي»", "run,sites,font", secAll.split(",").slice(0, 3).join(","));
+  // ★ (م5-1، القرار 176: تصميم م0 المعتمد) تبويب «عام»: «التشغيل» و«مظهر الإعدادات» في عمودٍ و«المواقع» في الآخر، ثم «الخط العربي» في التبويب الذي يليه
+  // ★ (م5-3) و«القراءة» أول «الخط والقراءة» قبل «الخط العربي» (DESIGN-SPEC §٢ البند ٣)
+  // ★ (م7) و«اختصار لوحة المفاتيح» بين «التشغيل» و«مظهر الإعدادات» (DESIGN-SPEC §٢ البند ٣، النموذج 01)
+  // ★ (م12، القراران 237 و238) و«التشغيل» صارت «مفاتيح الاتجاه» أول «الاتجاه» بعد «الخط والقراءة»، فيُفحص موضعها بعد «المعاينة» وقبل «الاتجاه»
+  check("الإعدادات: «اختصار لوحة المفاتيح» ثم «مظهر الإعدادات» ثم «المواقع» في «عام»، ثم «القراءة» و«الخط العربي» و«المعاينة»، ثم «مفاتيح الاتجاه» ثم «الاتجاه»", "keys,theme,sites,read,font,preview,run,rtl",
+    secAll.split(",").slice(0, 8).join(","));
   const DEF = globalThis.CMLConst.fontResolve(undefined);
   const fdat = await until(opt.sessionId, "new Promise(function(r){chrome.storage.local.get(['cml_font_data'],function(s){var d=s.cml_font_data;r(d&&typeof d.b64==='string'?d.id+'/'+d.v+'/'+d.b64.length:'');});})", 8000);
   check("★ العامل الحقيقي كتب نسخة الخط الافتراضي عند التثبيت (onInstalled)", DEF.id + "/" + DEF.sha + "/" + Math.ceil(DEF.bytes / 3) * 4, fdat);
@@ -414,6 +423,38 @@ try {
     const layerFirst = await evalIn(app.sessionId,
       "(function(){for (var i=0;i<document.styleSheets.length;i++){var s=document.styleSheets[i];try{var r=s.cssRules;if(r&&r.length&&r[0].cssText.indexOf('@layer cml-point, cml-imp')===0)return true;}catch(e){}}return 'no-base-first';})()");
     check("التطبيق: إعلان الطبقات في ورقة الإضافة الأولى", "true", layerFirst);
+    // ★ (4.0.0، م2) ضوابط القراءة بالإضافة الحقيقية: الافتراضي «كما في الموقع» لا يكتب ورقةً ولا سمة؛ وقيمةٌ تكتبها صفحة الإعدادات في
+    // التخزين تبلغ المحادثة المفتوحة حيًّا (الورقة الواحدة والسمة بضابطها، وzoom على فقرة المحادثة)، ونصّها كما هو، وحذفها يرفعهما
+    const READ_STATE = "(document.getElementById('cml-read')?'sheet':'none')+'/'+document.documentElement.getAttribute('data-cml-read')";
+    check("★ التطبيق: ضوابط القراءة على افتراضها لا تكتب في الصفحة شيئًا (لا ورقة ولا سمة)", "none/null", await evalIn(app.sessionId, READ_STATE));
+    await evalIn(opt.sessionId, "new Promise(function(r){chrome.storage.local.set({cml_read_size:120},function(){r(1);});})");
+    const readOn = await until(app.sessionId, "!!document.getElementById('cml-read') && getComputedStyle(document.getElementById('msg')).zoom==='1.2'", 8000);
+    const readOnState = await evalIn(app.sessionId, READ_STATE + "+'/'+document.getElementById('msg').textContent");
+    await evalIn(opt.sessionId, "new Promise(function(r){chrome.storage.local.remove(['cml_read_size'],function(){r(1);});})");
+    const readOff = await until(app.sessionId, "!document.getElementById('cml-read') && !document.documentElement.hasAttribute('data-cml-read')", 8000);
+    check("★ التطبيق: حجم الخط من التخزين يبلغ المحادثة المفتوحة حيًّا ونصّها كما هو، وحذفه يرفع الورقة والسمة", "true/sheet/size/Settings/true",
+      !!readOn + "/" + readOnState + "/" + !!readOff);
+    // ★ (4.0.0، م2-ج) اتجاه مربع الكتابة وعناوين المحادثات بالإضافة الحقيقية: متوقّفًا (افتراضه) لا ورقة؛ والمفتاح من التخزين (ما تكتبه صفحة الإعدادات)
+    // يبلغ المحادثة المفتوحة حيًّا: ورقة cml-composer وunicode-bidi: plaintext لسطر المحرِّر واسم الصفّ؛ وحذفه يرفعها فيعود ما كان حرفًا
+    const CMP = "(document.getElementById('cml-composer')?'sheet':'none')+'/'+getComputedStyle(document.getElementById('cmpEn')).unicodeBidi+'/'+" +
+      "getComputedStyle(document.getElementById('rowEn')).unicodeBidi+'/'+getComputedStyle(document.getElementById('rowEn')).textAlign";
+    const cmp0 = await evalIn(app.sessionId, CMP);
+    await evalIn(opt.sessionId, "new Promise(function(r){chrome.storage.local.set({cml_composer_dir:true},function(){r(1);});})");
+    const cmpOn = await until(app.sessionId, "!!document.getElementById('cml-composer') && " + CMP, 8000);
+    await evalIn(opt.sessionId, "new Promise(function(r){chrome.storage.local.remove(['cml_composer_dir'],function(){r(1);});})");
+    const cmpOff = await until(app.sessionId, "!document.getElementById('cml-composer') && " + CMP, 8000);
+    check("★ التطبيق: مفتاح اتجاه مربع الكتابة متوقّفًا لا يكتب ورقة، ومفعَّلًا من التخزين يبلغ المحادثة المفتوحة حيًّا (plaintext وstart)، وحذفه يعيد ما كان",
+      "none/sheet/plaintext/plaintext/start/true", cmp0.split("/")[0] + "/" + cmpOn + "/" + (cmpOff === cmp0));
+    // ★ (م11-أ) ضوابط القراءة الست معًا من التخزين (ما تكتبه صفحة الإعدادات) تبلغ المحادثة المفتوحة حيًّا، ونصّها كما هو؛ و«إعادة القراءة كلها»
+    // (حذف مفاتيح القراءة السبعة) ترفع الورقة والسمة، ولا يبقى في style على <html> شيء
+    const READ7 = ["cml_read_size", "cml_read_lh", "cml_read_para", "cml_read_align", "cml_read_word", "cml_read_width", "cml_read_scope"];
+    await evalIn(opt.sessionId, "new Promise(function(r){chrome.storage.local.set({cml_read_size:115,cml_read_lh:130,cml_read_para:'wide',cml_read_align:'justify',cml_read_word:'slight',cml_read_width:640},function(){r(1);});})");
+    const all6 = await until(app.sessionId, "document.documentElement.getAttribute('data-cml-read')==='size lh para align word width' && !!document.getElementById('cml-read')", 8000);
+    const all6Txt = await evalIn(app.sessionId, "document.getElementById('msg').textContent");
+    await evalIn(opt.sessionId, "new Promise(function(r){chrome.storage.local.remove(" + JSON.stringify(READ7) + ",function(){r(1);});})");
+    const all6Off = await until(app.sessionId, "!document.getElementById('cml-read') && !document.documentElement.hasAttribute('data-cml-read')", 8000);
+    check("★ (م11-أ) التطبيق: ضوابط القراءة الست من التخزين تبلغ المحادثة المفتوحة حيًّا ونصّها كما هو، و«إعادة القراءة كلها» ترفعها كلها",
+      "true/Settings/true/null", !!all6 + "/" + all6Txt + "/" + !!all6Off + "/" + (await evalIn(app.sessionId, "String(document.documentElement.getAttribute('style'))")));
     // ★ (١٦ ربيع الآخر ١٤٤٨هـ) ورقة <style> داخل المحادثة (.prose) لا تدخل الورقة الحيّة: لا في المحقونة ولا في المخزَّنة لدى العامل
     const chatCss = await evalIn(opt.sessionId, "new Promise(function(r){chrome.storage.local.get(['cml_rtl_live'],function(s){var v=s.cml_rtl_live;r(!!v && typeof v.css==='string' ? String(v.css.indexOf('zq-chat')>=0) : 'none');});})");
     check("★ التطبيق: ورقةٌ داخل المحادثة (.prose) لا تُرسل ولا تُخزَّن", "false/false",
@@ -476,7 +517,7 @@ try {
     const cgate = await until(cod.sessionId, "document.getElementById('h').textContent !== 'Overview'", 8000);
     check("★ وثائق Claude Code: بعد إشارة الترطيب يُعرَّب الرأس، وجواب المساعد (#chat-content) لا يُمسّ", "true/Overview",
       !!cgate + "/" + (await evalIn(cod.sessionId, "document.getElementById('ans').textContent")));
-    // ★ (ر27-ب) والبوابة فتحتها إشارة "attr" بالقاموس المبنيّ (كتابة الموقع لـdata-current-path بعد التحليل) لا السقف (20 ث)
+    // ★ (ر27-ب) والبوابة فتحتها إشارة "attr" بالقاموس المبنيّ (كتابة الموقع لـdata-page-mode بعد التحليل) لا السقف
     const codeGate = await evalIn(opt.sessionId, `new Promise(function (r) {
       chrome.tabs.query({}, function (tabs) {
         var left = tabs.length, out = "none-answered";
@@ -489,7 +530,7 @@ try {
         });
       });
     })`);
-    check("★ (ر27-ب) وثائق Claude Code: بوابة النصوص فتحتها إشارة attr (كتابة الموقع لـdata-current-path بعد التحليل)، لا السقف", "open:attr", codeGate);
+    check("★ (ر27-ب) وثائق Claude Code: بوابة النصوص فتحتها إشارة attr (كتابة الموقع لـdata-page-mode بعد التحليل)، لا السقف", "open:attr", codeGate);
     const croot = await openPage("https://code.claude.com/docs");
     const cron = await until(croot.sessionId, "document.documentElement.getAttribute('data-cml')==='on'", 8000);
     check("★ وثائق Claude Code: ‎/docs‎ بعينه كامل (routes.exact)", "true/full", !!cron + "/" + (await evalIn(croot.sessionId, "document.documentElement.getAttribute('data-cml-route')")));
@@ -613,6 +654,15 @@ try {
       mfx.content_scripts.length + "/" + JSON.stringify(mfx.content_scripts.map((c) => c.matches)) + "/" +
       mfx.content_scripts.map((c) => { const d = CT.DOMAINS.find((x) => c.js.includes(x.dict)); return d ? d.id : "?"; }).join(",") + "/" +
       UPCOMING.join(",") + "/" + upHits + "/" + (mfx.permissions || []).join(",") + "/" + (mfx.host_permissions || []).length);
+    // ★ (4.0.0، م7؛ القرار 176 وجواب السؤال 105 (أ)) أوامر المانيفست في المتصفح نفسه: أمرٌ واحد «toggle-translation» بوصفه، بلا suggested_key
+    // فلا مفتاح مسبق (كروم يعيده بلا اختصار)، والإذن storage وحده؛ وصفحة الإعدادات تعرضه «غير معيَّن» من chrome.commands.getAll الحقيقي.
+    // وكروم يضيف من عنده _execute_action لكل إضافةٍ لها نافذة (action) بلا وصفٍ ولا مفتاح، وليس في البيان؛ فيُفحص أنه بلا مفتاحٍ كذلك
+    const cmds = await evalIn(opt.sessionId, "new Promise(function(r){chrome.commands.getAll(function(l){r(JSON.stringify((l||[]).map(function(c){return [c.name,c.description,c.shortcut];}).sort()));});})");
+    check("★ المانيفست: أمرٌ واحد «تشغيل التعريب وإيقافه» بلا suggested_key، فلا مفتاح له في كروم (ولا لـ _execute_action الذي يضيفه كروم)، والإذن storage وحده، وصفحة الإعدادات تقول «غير معيَّن»",
+      JSON.stringify({ "toggle-translation": { description: "تشغيل التعريب وإيقافه" } }) + "|" +
+      JSON.stringify([["_execute_action", "", ""], ["toggle-translation", "تشغيل التعريب وإيقافه", ""]]) + "|storage|none/غير معيَّن",
+      JSON.stringify(mfx.commands) + "|" + cmds + "|" + (mfx.permissions || []).join(",") + "|" +
+      (await evalIn(opt.sessionId, "var k=document.getElementById('keyShow'); k.getAttribute('data-key') + '/' + k.textContent")));
     const COM_STATE = "(function(){var h=document.documentElement;if(!h)return 'no-document';var n=0;document.fonts.forEach(function(f){if(/^U\\+600-6FF/i.test(f.unicodeRange))n++;});" +
       "return ['data-cml','dir','lang','data-cml-boot','data-cml-hold','data-cml-route','data-cml-font','data-cml-rtl'].map(function(a){return String(h.getAttribute(a));}).join('/')" +
       "+'|'+document.title+'|'+['cmNav','cmH1','cmFt'].map(function(i){return document.getElementById(i).textContent;}).join(',')+'|'+getComputedStyle(h).visibility+'|'+n" +
@@ -665,6 +715,17 @@ try {
     const priv = await openPage("https://privacy.claude.com/en/");
     const pon = await until(priv.sessionId, "document.documentElement.getAttribute('data-cml')==='on'", 8000);
     check("مركز الخصوصية: حُقن", "true", !!pon);
+    // ★ (م11-أ) الافتراضي لا يغيّر شيئًا بالإضافة المحزومة على كل مضيفٍ مشحون: لا ورقة قراءة ولا ورقة مربع الكتابة ولا ورقة خط القراءة
+    // (cml-read وcml-composer وcml-rfont)، ولا سمة القراءة ولا سمة خط القراءة على <html>، ولا حاوية متنٍ معلَّمة، ولا وجه cml-read؛
+    // والتخزين هنا افتراضيّ (حجم الخط ومربع الكتابة في التطبيق كُتبا ثم حُذفا أعلاه، فالتطبيق يفحص العودة أيضًا)
+    const FEAT = "(function(){var h=document.documentElement;if(!h)return 'no-document';var n=0;document.fonts.forEach(function(f){if(f.family.replace(/[\"']/g,'')==='cml-read')n++;});" +
+      "return ['cml-read','cml-composer','cml-rfont'].filter(function(i){return !!document.getElementById(i);}).length+'/'+['data-cml-read','data-cml-rfont'].filter(function(x){return h.hasAttribute(x);}).length+'/'+" +
+      "document.querySelectorAll('[data-cml-rbody]').length+'/'+n;})()";
+    const featPages = [["claude.ai", app], ["support", sup], ["docs", doc], ["code", cod], ["legal", lg], ["academy", ac], ["privacy", priv]];
+    const featGot = [];
+    for (const [n, pg] of featPages) featGot.push(n + ":" + (await evalIn(pg.sessionId, FEAT)));
+    check("★ (م11-أ) الافتراضي على كل مضيفٍ مشحون لا يكتب من المزايا شيئًا: لا ورقة قراءة ولا مربع كتابة ولا خط قراءة، ولا سمة ولا علامة متنٍ ولا وجه cml-read",
+      featPages.map(([n]) => n + ":0/0/0/0").join(","), featGot.join(","));
     // ٦) ما تسأله النافذة المنبثقة: نطاقُ كل تبويبٍ بمراسلة إطاره الأعلى (قرار المالك ق١)
     // (بلا إذن tabs لا يُرى عنوان التبويب — والنافذة لا تحتاجه: الجواب يحمل النطاق نفسه)
     const hello = await evalIn(opt.sessionId, `new Promise(function (r) {
@@ -734,6 +795,83 @@ try {
       "chrome.storage.session.set({cml_scan_request:{d:'docs',kind:'scan',at:Date.now(),id:'smoke-guard-'+Date.now()}},function(){" +
       "setTimeout(function(){chrome.storage.local.get(['cml_scan_result.docs'],function(s){r(JSON.stringify(s['cml_scan_result.docs']||null));});},3000);});});})");
     check("★ حارس المسار: تبويبُ لوحة المطوّرين (خارج /docs) لا يجيب فحص الوثائق", "null", guard);
+    // ★ (م7، المراجعة المستقلة) الاختصار نفسه في كروم الحقيقي: يُعيَّن له مفتاحٌ كما تعيّنه صفحة اختصارات الإضافات (developerPrivate فيها)، ثم يُضغط
+    // في تبويب claude.ai فيقلب العاملُ الحقيقي المفتاحَ الرئيس (false ثم true، كما تكتب النافذة) ويتبعه التبويب، ثم يُزال المفتاح فيعود بلا مفتاح
+    {
+      const sc = await openPage("chrome://extensions/shortcuts");
+      await wait(1000);
+      const bind = (k) => evalIn(sc.sessionId, "new Promise(function(r){chrome.developerPrivate.updateExtensionCommand({extensionId:" + JSON.stringify(id) +
+        ",commandName:'toggle-translation',keybinding:" + JSON.stringify(k) + "},function(){r(chrome.runtime.lastError?chrome.runtime.lastError.message:'ok');});})");
+      const b1 = await bind("Alt+Shift+Y");
+      const kt = await openPage("https://claude.ai/new");
+      await until(kt.sessionId, "document.documentElement.getAttribute('data-cml')==='on' && document.getElementById('t1').textContent!=='New chat'", 8000);
+      const EN = "new Promise(function(r){chrome.storage.local.get(['cml_enabled'],function(s){r(String(s.cml_enabled));});})";
+      const press = async () => {
+        await cdp.send("Target.activateTarget", { targetId: kt.targetId });
+        for (const type of ["rawKeyDown", "keyUp"]) {
+          await cdp.send("Input.dispatchKeyEvent", { type, modifiers: 1 | 8, key: "Y", code: "KeyY", windowsVirtualKeyCode: 89, nativeVirtualKeyCode: 89 }, kt.sessionId);
+        }
+      };
+      await press();
+      const off = await until(opt.sessionId, EN + ".then(function(v){return v==='false'?v:'';})", 5000);
+      const tOff = await until(kt.sessionId, "document.documentElement.getAttribute('data-cml')!=='on' && document.getElementById('t1').textContent", 5000);
+      await press();
+      const onv = await until(opt.sessionId, EN + ".then(function(v){return v==='true'?v:'';})", 5000);
+      const tOn = await until(kt.sessionId, "document.documentElement.getAttribute('data-cml')==='on' && document.getElementById('t1').textContent!=='New chat' && 'on'", 8000);
+      const b2 = await bind("");
+      const left = await evalIn(opt.sessionId, "new Promise(function(r){chrome.commands.getAll(function(l){r(l.filter(function(c){return c.name==='toggle-translation';})[0].shortcut||'none');});})");
+      check("★ الاختصار في كروم الحقيقي: مفتاحٌ يعيّنه المستخدم يوقف التعريب في التبويب المفتوح ثم يعيده (false ثم true كما تكتب النافذة)، ويُزال فيعود بلا مفتاح",
+        "ok/false/New chat/true/on/ok/none", [b1, off, tOff, onv, tOn, b2, left].join("/"));
+      await cdp.send("Target.closeTarget", { targetId: kt.targetId }).catch(() => {});
+      await cdp.send("Target.closeTarget", { targetId: sc.targetId }).catch(() => {});
+    }
+    // ★ (م9) إبطال سياق الإضافة تحت تبويبٍ مفتوح بطريق التحديث نفسه (loadUnpacked ثانيةً للمجلد نفسه)، **آخرًا**: صفحات الإضافة المفتوحة
+    // تُغلق به. تُعدّ نداءات chrome.* في العالم المعزول للنسخة القديمة (أغلفةٌ تُركَّب قبل الإبطال)، وتُلتقط الاستثناءات غير الملتقطة في
+    // التبويب كله؛ ثم تُضاف إلى الصفحة القديمة ورقةٌ (كانت تطلب بناءً حيًّا فيرمي) ونصٌّ جديد
+    {
+      const ct = await openPage("https://claude.ai/new");
+      const ctxs = [], exc = [];
+      cdp.on((m) => {
+        if (m.sessionId !== ct.sessionId) return;
+        if (m.method === "Runtime.executionContextCreated" && m.params.context.auxData && m.params.context.auxData.type === "isolated") ctxs.push(m.params.context);
+        if (m.method === "Runtime.exceptionThrown") exc.push(String((m.params.exceptionDetails.exception || {}).description || m.params.exceptionDetails.text || ""));
+      });
+      await cdp.send("Runtime.enable", {}, ct.sessionId);
+      await until(ct.sessionId, "document.documentElement.getAttribute('data-cml')==='on' && document.getElementById('t2').textContent!=='Settings'", 8000);
+      await wait(800);
+      const { frameTree } = await cdp.send("Page.getFrameTree", {}, ct.sessionId);
+      const extName = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json"), "utf8")).name;
+      const iso = ctxs.filter((c) => c.auxData.frameId === frameTree.frame.id && (String(c.origin || "").indexOf("chrome-extension://" + id) === 0 || c.name === extName)).pop();
+      const isoEval = async (expr) => {
+        const r = await cdp.send("Runtime.evaluate", { expression: expr, returnByValue: true, contextId: iso.id }, ct.sessionId);
+        return r.exceptionDetails ? "EXC" : r.result.value;
+      };
+      let armed = "no-ctx";
+      if (iso) armed = await isoEval("(function(){ var n = { c: 0 }; window.__m9n = n; var c = chrome;" +
+        "[[c.storage.local,'get'],[c.storage.local,'set'],[c.storage.local,'remove'],[c.storage.session,'get'],[c.storage.session,'set'],[c.runtime,'sendMessage'],[c.runtime,'connect']]" +
+        ".forEach(function(p){ var o = p[0], k = p[1]; if (!o || typeof o[k] !== 'function') return; var f = o[k]; o[k] = function(){ if (n.on) n.c++; return f.apply(this, arguments); }; });" +
+        "return typeof chrome.runtime.id === 'string' ? 'ok' : 'no-id'; })()");
+      if (iso) await isoEval("window.__m9n.on = true; 1");
+      const exc0 = exc.length;
+      await cdp.send("Extensions.loadUnpacked", { path: path.resolve(EXT) });
+      await wait(1500);
+      await evalIn(ct.sessionId, "(function(){ var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/site.css?m9'; document.head.appendChild(l);" +
+        " var d = document.createElement('div'); d.id = 'm9n'; d.textContent = 'Settings'; document.body.appendChild(d); return 1; })()");
+      await wait(2500);
+      const idGone = iso ? await isoEval("typeof chrome.runtime.id") : "no-ctx";
+      const calls = iso ? await isoEval("window.__m9n.c") : "no-ctx";
+      const kept = await evalIn(ct.sessionId, "document.documentElement.getAttribute('data-cml') + '/' + document.documentElement.getAttribute('dir') + '/' +" +
+        " (getComputedStyle(document.body).lineHeight !== 'normal') + '/' + (document.getElementById('m9n').textContent !== 'Settings')");
+      check("★ (م9) بعد تحديث الإضافة تحت تبويبٍ مفتوح: الصفحة القديمة على حالها (السمات وورقة المانيفست) وتعرّب الجديد مما في ذاكرتها",
+        "ok/undefined/on/rtl/true/true", [armed, idGone, kept].join("/"));
+      check("★ (م9) والنسخة القديمة لا تنادي chrome.* بعد الإبطال (ورقةٌ جديدة كانت تطلب بناءً حيًّا)، ولا خطأ غير ملتقط",
+        "0/0", calls + "/" + exc.slice(exc0).length);
+      const nt = await openPage("https://claude.ai/new");
+      check("★ (م9) وتبويبٌ جديد بعد التحديث تعرّبه النسخة الجديدة", "true",
+        !!(await until(nt.sessionId, "document.documentElement.getAttribute('data-cml')==='on' && document.getElementById('t2').textContent!=='Settings'", 8000)));
+      await cdp.send("Target.closeTarget", { targetId: nt.targetId }).catch(() => {});
+      await cdp.send("Target.closeTarget", { targetId: ct.targetId }).catch(() => {});
+    }
   }
 } catch (e) {
   failures++;

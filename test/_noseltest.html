@@ -143,12 +143,13 @@ new MutationObserver(function () { cmlFlips++; }).observe(H, { attributes: true,
 (async function () {
   // ١) الجدول
   var RM = function (d, p) { var m = CMLConst.domain(d).meta; return m.bodyRoutes ? CMLShared.routeMode(m.bodyRoutes, p) : "none"; };
-  check("★ الجدول: مسارات المتن — المقالات لا الرئيسة ولا المجموعات، والوثائق الخمس، ووثائق المطوّرين (لا رئيستها) وClaude Code (لا الجذر ولا سجلّ الإصدارات)",
-        "full,inactive,inactive|full,inactive|full,full,full,full,full,inactive|full,inactive,shell|full,inactive",
+  // ★ (هـ1-ب3) والمقدّمة ‎/docs/en/intro‎ صارت صفحةً رئيسة بلا متن (أعاد الموقع بناءها) فليست مسار متن كالرئيسة، وصفحة الشرح مسار متن كما كانت
+  check("★ الجدول: مسارات المتن — المقالات لا الرئيسة ولا المجموعات، والوثائق الخمس، ووثائق المطوّرين (لا رئيستها ولا مقدّمتها) وClaude Code (لا الجذر ولا سجلّ الإصدارات)",
+        "full,inactive,inactive|full,inactive|full,full,full,full,full,inactive|shell,full,inactive,shell|full,inactive",
         [RM("support", "/en/articles/123-zq"), RM("support", "/en/"), RM("support", "/en/collections/1-zq")].join(",") + "|" +
         [RM("privacy", "/en/articles/9-zq"), RM("privacy", "/en/")].join(",") + "|" +
         ["/legal/privacy", "/legal/non-user-privacy-policy", "/legal/cookies", "/legal/aup", "/legal/consumer-terms", "/legal/archive/zq"].map(function (p) { return RM("legal", p); }).join(",") + "|" +
-        [RM("docs", "/docs/en/intro"), RM("docs", "/settings/billing"), RM("docs", "/docs/en/home")].join(",") + "|" +
+        [RM("docs", "/docs/en/intro"), RM("docs", "/docs/en/about-claude/models/overview"), RM("docs", "/settings/billing"), RM("docs", "/docs/en/home")].join(",") + "|" +
         [RM("code", "/docs/en/overview"), RM("code", "/docs")].join(","));
   check("★ الجدول: لا صمّام في الأكاديمية ولا claude.ai ولا claude.com", "none/none/none",
         ["academy", "app", "com"].map(function (d) { return CMLConst.domain(d).meta.bodyRoutes ? "set" : "none"; }).join("/"));

@@ -18,11 +18,15 @@
 .ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
 .zq-isl,.zq-shell{display:block;width:400px;margin:8px 0;padding:4px;border:1px solid #999}
 .zq-isl>span,.zq-shell>span{display:inline-block;width:120px;height:20px;margin-right:6px;background:#eef}
-html.zq-shift #isl1>.k2{margin-left:30px}</style>
+html.zq-shift #isl1>.k2{margin-left:30px}
+.zq-isl details:not([open])>.zq-dc{position:absolute;clip-path:inset(100%)}
+html.zq-shift .zq-dc>.k2{margin-left:30px}</style>
 <h1>اختبار جامع فحص الاتجاه لجزر الورقة النقطية</h1>
 <div id="isl1" class="zq-isl"><span class="k1">Hello world</span><span class="k2">More text</span></div>
 <div id="isl2" class="zq-isl"><span class="k1">مرحبا بالعالم</span><span class="k2">نص عربي</span></div>
 <div id="isl3" class="zq-shell"><span class="k1">Shell</span><span class="k2">Route</span></div>
+<div id="isl4" class="zq-isl"><details><summary>Closed</summary><div class="zq-dc"><span class="k1">Hidden a</span><span class="k2">Hidden b</span></div></details></div>
+<div id="isl5" class="zq-isl"><details open><summary>Open</summary><div class="zq-dc"><span class="k1">Shown a</span><span class="k2">Shown b</span></div></details></div>
 <table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
 <script>
 var jsErrors = 0; window.onerror = function () { jsErrors++; };
@@ -79,6 +83,12 @@ async function main() {
     String(same) + "/" + (moved && moved.n) + "/" + (moved && moved.first && moved.first.dx));
   // والجزيرة العربية المُزاحة لا تُقارن في المعرَّب (لا أحفاد لها)، فلا حكم ولو تحرّكت
   check("والجزيرة التي فيها عربية لا تُقارن في المعرَّب: لا أحفاد لها فلا حكم", "null", String(GEO.islandDrift(byId(ref, "isl2"), byId(tr2, "isl2"), 2)));
+  // ★ (هـ1-ب4، ٢٥ جمادى الآخرة ١٤٤٨هـ) محتوى ‎<details>‎ المغلق (مقصوصًا مطلقًا كما في مرجع الواجهة البرمجية) لا يُرسم فلا يُجمع ولا يُعدّ ولو أُزيح؛
+  // والمفتوح يُجمع ويُعدّ كما كان. وعلى جامع الأساس كان المغلق يُعدّ (/0/1/1 بإزاحة 30)
+  var c4 = GEO.islandDrift(byId(ref, "isl4"), byId(tr2, "isl4"), 2), c5 = GEO.islandDrift(byId(ref, "isl5"), byId(tr2, "isl5"), 2);
+  check("★ (هـ1-ب4) جزيرةٌ فيها مُوسِّعٌ مغلق: ملخّصه وحده يُجمع ومحتواه المُزاح لا يُعدّ؛ والمُوسِّع المفتوح يُجمع ومحتواه المُزاح يُعدّ",
+    "/0,/0/0|null|/0/1/1:30", (byId(ref, "isl4") && byId(ref, "isl4").ik ? byId(ref, "isl4").ik.map(function (k) { return k[0]; }).join(",") : "") + "|" + String(c4) + "|" +
+    (c5 && c5.first ? c5.first.p + ":" + c5.first.dx : String(c5)));
   H.classList.remove("zq-shift"); H.removeAttribute("data-cml");
   check("لا أخطاء", "0", jsErrors);
 }

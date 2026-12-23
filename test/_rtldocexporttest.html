@@ -1,0 +1,314 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>rtldocexport test</title>
+<!--
+  ★ (هـ5-ك، القرار 251) زرُّ «تنزيل النتيجة كاملة (JSON)» في «فحص الاتجاه» يُرى متى كانت لموقعٍ في النطاق نتيجةٌ تامّة. كان داخل #rtlDocBox، والصندوق
+  يُخفى في نطاق المواقع كلها وفي موقعٍ بلا ثغرة، فلم يستطع المالك تنزيل نتيجة النسخة التجريبية 3 («ما تحمل معي ملف»). والآن: في نطاق المواقع كلها
+  بنتائج يُرى الزر ويُنزَّل ملفٌّ فيه كل موقعٍ له نتيجة تامّة ولا غيره؛ وفي موقعٍ واحد بلا ثغرة يُرى والصندوق مخفي؛ وفي موقعٍ بثغرات يُرى الصندوق
+  وقائمته كما كانا والزر بعده؛ وبلا نتيجة (أو بنتيجةٍ جارية أو متعذّرة وحدها) لا يُعرض، وضغطُه برمجيًّا يُرفض برسالته القائمة بلا ملف.
+  و«تنزيل أمر الترجمة» في نطاق المواقع كلها ظاهرٌ ومفعَّل كما كان (لا تغيير فيه).
+  بصفحة الإعدادات الحقيقية (options.html + options.js) في إطارٍ بقشرة chrome (_options-harness.js)، وبنتائج اصطناعية (محدِّدات «.zq-…»).
+  ★ (ت20-20، ١٣ رجب ١٤٤٨هـ — بلاغ المالك: «لم ينجح في موقع الوثائق القانونية») وطلبُ التبويب يسمّي صفحةً تعمل فيها الإضافة لا المضيف وحده، في سطر الشرح وفي
+  «لم يستجب»؛ وجوابُ تبويبٍ على صفحةٍ خارج مسارات الموقع (outside) يُعرض سببُه في الموقع وفي نطاق المواقع كلها، والنتيجة السابقة باقيةٌ معه.
+  ★ (هـ9، ١٤ رجب ١٤٤٨هـ — بلاغ المالك: غاب موقعُ الوثائق القانونية عن ملفه والرسالة «كاملة») وموقعٌ في النطاق بلا نتيجةٍ تامّة يُسمّى في الملف (notChecked:
+  الموقع، والصفحة التي تُفتح لفحصه، والسبب بنصّ الصفحة) وفي الرسالة؛ والملف التامّ ورسالته كما كانا بايتًا ببايت.
+  العقد: document.title = "rtldocexport N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe{width:900px;height:700px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار «تنزيل النتيجة كاملة (JSON)» في «فحص الاتجاه»: يُرى متى وُجدت نتيجة</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script>var TEST_NAME = "rtldocexport";</script>
+<script src="_options-harness.js"></script>
+<script>
+function clearKeys() { try { ["cml_ui_tab", "cml_theme", "cml_ui_domain", "cml_ui_more", "cml_ui_goto"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+(async function () {
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    POPUP_HTML = await fetch(EXT + "popup.html").then(function (r) { return r.text(); });
+    var K = "cml_rtldoc_result";
+    var DOC = (CMLConst.shipped ? CMLConst.shipped() : CMLConst.DOMAINS).map(function (d) { return d.id; })
+      .filter(function (d) { var c = CMLConst.caps(d); return !!(c && c.rtlDoc && c.rtlDoc.on); });
+    function done(extra) {
+      var r = { status: "done", files: 2, failed: 0, rules: 120, skipped: 0, skippedHosts: [], physical: 10, covered: 10, uncovered: 0, shown: 0,
+        list: [], unflippable: [], uncoveredBySrc: {}, inlinePhysical: 0, inlineChecked: 5, at: Date.now(), seconds: 1, basis: "live" };
+      for (var k in extra) r[k] = extra[k];
+      return r;
+    }
+    function btn(E) { return E.$("rtlDocExport"); }
+    function shown(E) { return visible(btn(E)) && !btn(E).disabled; }
+    async function blobJson(E, n) { await until(function () { return E.blobs.length >= n; }, 3000); var t = await blobText(E); try { return JSON.parse(t); } catch (e) { return null; } }
+
+    // ══ ١) نتائج تامّة في ثلاثة مواقع (بثغراتٍ في أحدها، وبلا ثغرةٍ في الآخرَين أحدهما بأوراقٍ لم تُقرأ)، ونتيجةٌ جارية في رابع ══
+    var seed = {};
+    seed[CMLConst.key(K, "support")] = done({ basis: "snapshot", physical: 6, covered: 0, uncovered: 6, shown: 6, uncoveredBySrc: { "inline:head": 6 },
+      list: [1, 2, 3, 4, 5, 6].map(function (i) { return { sel: ".zq-launcher-" + i, prop: "right", value: "20px", src: "inline:head" }; }) });
+    seed[CMLConst.key(K, "docs")] = done({});
+    seed[CMLConst.key(K, "academy")] = done({ skipped: 1, skippedHosts: ["zq.example"] });
+    seed[CMLConst.key(K, "code")] = { status: "running", fetched: 1, at: Date.now() };
+    var E = await makeFrame("options.html", seed);
+    await until(function () { return E.$("masterState").textContent.length > 0; });
+    E.$("tab-direction").click();
+    await pick(E, "all");
+    await until(function () { return E.$("rtlDocCount").textContent.indexOf("فحص الاتجاه في") === 0; }, 3000);
+    await sleep(150);
+    check("★ (هـ5-ك) نطاق المواقع كلها بنتائج: الزر ظاهرٌ مفعَّل، والصندوق مخفيٌّ كما كان (لا قائمة لمواقع عدّة)", "true/false",
+      shown(E) + "/" + visible(E.$("rtlDocBox")));
+    btn(E).click();
+    var f1 = await blobJson(E, 1);
+    var got1 = f1 && f1.domains ? Object.keys(f1.domains).sort().join(",") : "";
+    check("★ (هـ5-ك) والملف فيه كل موقعٍ له نتيجةٌ تامّة ولا غيره (الجارية خارجه)، بشكل ملف المالك", "rtl-doctor/academy,docs,support/6/false",
+      (f1 && f1._kind) + "/" + got1 + "/" + (f1 && f1.domains && f1.domains.support ? f1.domains.support.uncovered : "") + "/" +
+      !!(f1 && f1.domains && f1.domains.code));
+    var nc1 = (f1 && f1.notChecked) || [], rest1 = DOC.filter(function (d) { return ["support", "docs", "academy"].indexOf(d) < 0; });
+    check("(هـ9) وما ليس له نتيجةٌ تامّة مسمًّى في الملف كلُّه، والجاري منه بسببه، ولا تقول الرسالة «كاملة»", rest1.join(",") + "/جارٍ…/false",
+      nc1.map(function (x) { return x.domain; }).join(",") + "/" + (nc1.filter(function (x) { return x.domain === "code"; })[0] || {}).reason + "/" +
+      (E.$("rtlDocStatus").textContent.indexOf("كاملة") >= 0));
+
+    // ══ ٢) موقعٌ واحد بلا ثغرة: الزر ظاهر والصندوق مخفي، والملف لذلك الموقع وحده ══
+    await pick(E, "docs");
+    await until(function () { return E.$("rtlDocCount").textContent.indexOf("مضبوط") >= 0; }, 3000);
+    check("★ (هـ5-ك) موقعٌ واحد بلا ثغرة («مضبوط بالكامل»): الزر ظاهرٌ مفعَّل والصندوق مخفي", "true/false", shown(E) + "/" + visible(E.$("rtlDocBox")));
+    btn(E).click();
+    var f2 = await blobJson(E, 2);
+    check("★ (هـ5-ك) وملفُّه للموقع وحده بنتيجته", "docs/done/0", (f2 && f2.domain) + "/" + (f2 && f2.result && f2.result.status) + "/" + (f2 && f2.result && f2.result.uncovered));
+    check("(هـ5-ك) ورسالة التنزيل في سطر الحال كما كانت، ولا notChecked في ملف موقعٍ واحدٍ تامّ", "نُزّلت النتيجة كاملة ✓/false",
+      E.$("rtlDocStatus").textContent + "/" + !!(f2 && "notChecked" in f2));
+    await pick(E, "academy");
+    await until(function () { return E.$("rtlDocCount").textContent.indexOf("لا ثغرة فيما قُرئ") >= 0; }, 3000);
+    check("(هـ5-ك) وموقعٌ بلا ثغرةٍ فيما قُرئ (أوراقٌ على مضيفٍ لا يُقرأ منه): الزر ظاهر والصندوق مخفي", "true/false", shown(E) + "/" + visible(E.$("rtlDocBox")));
+
+    // ══ ٣) موقعٌ بثغرات: الصندوق وقائمته ونصّه كما كانت، والزر ظاهرٌ بعده ══
+    await pick(E, "support");
+    await until(function () { return E.$("rtlDocCount").textContent.indexOf("لم يُعكس بعد") >= 0; }, 3000);
+    var box = E.$("rtlDocBox");
+    check("★ (هـ5-ك) موقعٌ بثغرات: الصندوق ظاهرٌ بقائمته الست ونصّه، والزر ظاهرٌ بعد الصندوق خارجه", "true/6/true/true/false/true",
+      visible(box) + "/" + E.$("rtlDocList").children.length + "/" + (box.textContent.indexOf("فأرسل هذه النتيجة إلى صاحب المشروع") >= 0) + "/" + shown(E) + "/" +
+      box.contains(btn(E)) + "/" + !!(box.compareDocumentPosition(btn(E)) & 4));
+
+    // ══ ٤) موقعٌ نتيجته جارية وحدها: لا زر ══
+    await pick(E, "code");
+    await sleep(250);
+    check("(هـ5-ك) موقعٌ نتيجته جارية وحدها: لا زر", "false", shown(E));
+    // ★ (هـ5-ل، الصندوق العالق من هـ5-ك) الانتقال من موقعٍ بثغرات إلى موقعٍ يجري فحصه، ثم إلى موقعٍ له إشعارٌ بلا نتيجة: لا تبقى قائمة الموقع السابق
+    check("★ (هـ5-ل) من موقعٍ بثغرات إلى موقعٍ يجري فحصه: الصندوق مخفي، فلا تبقى قائمة الموقع السابق", "false", visible(E.$("rtlDocBox")));
+
+    // ══ ٥) بلا نتيجة: لا زر في نطاق المواقع كلها ولا في موقعٍ واحد، وضغطُه برمجيًّا يُرفض برسالته بلا ملف ══
+    var seed2 = {};
+    seed2[CMLConst.key(K, "privacy")] = { status: "error", error: "zq", at: Date.now() };
+    var E2 = await makeFrame("options.html", seed2);
+    await until(function () { return E2.$("masterState").textContent.length > 0; });
+    E2.$("tab-direction").click();
+    await pick(E2, "all");
+    await until(function () { return E2.$("rtlDocCount").textContent.indexOf("فحص الاتجاه في") === 0; }, 3000);
+    await sleep(150);
+    var allNo = shown(E2);
+    await pick(E2, "support");
+    await until(function () { return E2.$("rtlDocCount").textContent.indexOf("لم يُجرَ فحص بعد") >= 0; }, 3000);
+    var oneNo = shown(E2);
+    await pick(E2, "privacy");
+    await until(function () { return E2.$("rtlDocCount").textContent.indexOf("تعذّر الفحص") >= 0; }, 3000);
+    var errNo = shown(E2);
+    check("★ (هـ5-ك) بلا نتيجةٍ تامّة: لا زر في نطاق المواقع كلها ولا في موقعٍ لم يُفحص ولا في موقعٍ تعذّر فحصه", "false/false/false", allNo + "/" + oneNo + "/" + errNo);
+    await pick(E2, "all");
+    await sleep(150);
+    btn(E2).click();
+    await sleep(400);
+    check("(هـ5-ك) وضغطُه برمجيًّا بلا نتيجة يُرفض برسالته القائمة، ولا ملف", "true/0",
+      (E2.$("rtlDocStatus").textContent.indexOf("لا نتيجة للتنزيل") >= 0) + "/" + E2.blobs.length);
+
+    // ══ ٦) «تنزيل أمر الترجمة» في نطاق المواقع كلها: ظاهرٌ مفعَّل كما كان ══
+    E2.$("tab-dictionary").click();
+    await sleep(150);
+    check("(هـ5-ك) و«تنزيل أمر الترجمة» في نطاق المواقع كلها ظاهرٌ مفعَّل (لا تغيير فيه)", "true/false", visible(E2.$("scanExport")) + "/" + E2.$("scanExport").disabled);
+    check("(هـ5-ك) والمواقع ذات فحص الاتجاه في الجدول أكثر من موقع (فالنطاق «الكل» متعدّد فعلًا)", "true", DOC.length > 1);
+
+    // ══ ٧) (هـ5-ل — القرار 253) قواعد أداة الرسائل Intercom المتروكة عمدًا (thirdParty بشكل ما يكتبه الطبيب، _rtldocframe): لا تدخل العنوان ولا الصندوق،
+    //     وتُذكر في سطر التفاصيل بعددها واسم الأداة؛ موقعٌ بلا أوراقٍ متروكة، وموقعٌ بأوراقٍ لم تُقرأ، وموقعٌ فيه معها ثغرتان؛ والملف يحملها تحت مفتاحها ══
+    function tpRes(n) {
+      return { count: n, by: { intercom: n }, list: [1, 2, 3, 4, 5, 6].slice(0, n).map(function (i) {
+        return { sel: ".intercom-lightweight-app-zq" + i, prop: "right", value: "20px", src: "inline:body", widget: "intercom" }; }) };
+    }
+    function west(t) { return String(t).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }); }
+    var TPL = "وأُبقيت 6 قواعد لأداة الرسائل Intercom كما هي عمدًا، فهي أداة طرفٍ ثالث لا تعكسها الإضافة.";
+    var seed3 = {};
+    seed3[CMLConst.key(K, "academy")] = done({ basis: "live", physical: 16, covered: 10, uncovered: 0, thirdParty: tpRes(6) });
+    seed3[CMLConst.key(K, "support")] = done({ basis: "snapshot", physical: 6, covered: 0, uncovered: 0, skipped: 6, skippedHosts: ["static.intercomassets.com"], thirdParty: tpRes(6) });
+    seed3[CMLConst.key(K, "privacy")] = done({ basis: "snapshot", physical: 8, covered: 0, uncovered: 2, shown: 2, uncoveredBySrc: { "inline:body": 2 }, thirdParty: tpRes(6),
+      list: [{ sel: ".intercom-zq-article-block", prop: "padding-left", value: "7px", src: "inline:body" }, { sel: ".zq-site-head .intercom-lightweight-app-zqdesc", prop: "left", value: "3px", src: "inline:body" }] });
+    seed3[CMLConst.key(K, "docs")] = done({ thirdParty: { count: 0, by: {}, list: [] } });
+    var E3 = await makeFrame("options.html", seed3);
+    await until(function () { return E3.$("masterState").textContent.length > 0; });
+    E3.$("tab-direction").click();
+    await pick(E3, "academy");
+    await until(function () { return E3.$("rtlDocCount").textContent.indexOf("مضبوط") >= 0; }, 3000);
+    await sleep(150);
+    var stA = west(E3.$("rtlDocStatus").textContent);
+    check("★ (هـ5-ل) موقعٌ لم يبقَ فيه إلا قواعد الأداة: عنوانه عنوانُ الموقع بلا ثغرة، والصندوق مخفي، وسطر التفاصيل يذكرها بعددها واسمها",
+      "✓ الاتجاه مضبوط بالكامل/false/true", E3.$("rtlDocCount").textContent + "/" + visible(E3.$("rtlDocBox")) + "/" + (stA.indexOf(TPL) >= 0));
+    await pick(E3, "support");
+    await until(function () { return E3.$("rtlDocCount").textContent.indexOf("لا ثغرة فيما قُرئ") >= 0; }, 3000);
+    await sleep(150);
+    check("★ (هـ5-ل) وبأوراقٍ لم تُقرأ يبقى العنوان «✓ لا ثغرة فيما قُرئ» (هـ5-ط)، والجملة في سطر التفاصيل مع سطر المضيف",
+      "✓ لا ثغرة فيما قُرئ/false/true/true", E3.$("rtlDocCount").textContent + "/" + visible(E3.$("rtlDocBox")) + "/" +
+      (west(E3.$("rtlDocStatus").textContent).indexOf(TPL) >= 0) + "/" + (E3.$("rtlDocStatus").textContent.indexOf("static.intercomassets.com") >= 0));
+    await pick(E3, "privacy");
+    await until(function () { return E3.$("rtlDocCount").textContent.indexOf("لم يُعكس بعد") >= 0; }, 3000);
+    await sleep(150);
+    var rows3 = [].map.call(E3.$("rtlDocList").children, function (x) { return x.textContent; });
+    check("(هـ5-ل) وموقعٌ فيه معها ثغرتان: العنوان بالثغرتين وحدهما، والصندوق بقائمتهما بلا قواعد الأداة، والجملة في سطر التفاصيل",
+      "لم يُعكس بعد: قاعدتان/2/false/true", west(E3.$("rtlDocCount").textContent) + "/" + rows3.length + "/" + rows3.some(function (x) { return /intercom-lightweight-app-zq\d/.test(x); }) + "/" +
+      (west(E3.$("rtlDocStatus").textContent).indexOf(TPL) >= 0));
+    await pick(E3, "docs");
+    await until(function () { return E3.$("rtlDocCount").textContent.indexOf("مضبوط") >= 0; }, 3000);
+    await sleep(150);
+    check("(هـ5-ل) وبلا قواعد أداة (العدد 0) لا جملة", "false", E3.$("rtlDocStatus").textContent.indexOf("وأُبقيت") >= 0);
+    await pick(E3, "all");
+    await until(function () { return E3.$("rtlDocCount").textContent.indexOf("فحص الاتجاه في") === 0; }, 3000);
+    await sleep(150);
+    var sum3 = west(E3.$("rtlDocStatus").textContent);
+    var seg3 = sum3.split(" · ");
+    function segN(re) { return seg3.filter(function (x) { return re.test(x); }).length; }
+    check("★ (هـ5-ل) وفي نطاق المواقع كلها: الأكاديمية والوثائق «مضبوط بالكامل ✓» ومركز المساعدة «لا ثغرة فيما قُرئ ✓»، و«لم يُعكس بعد» لمركز الخصوصية بثغرتيه وحدهما",
+      "2/1/1/0", segN(/مضبوط بالكامل ✓$/) + "/" + segN(/لا ثغرة فيما قُرئ ✓$/) + "/" + segN(/لم يُعكس بعد: قاعدتان$/) + "/" + segN(/لم يُعكس بعد: 6/));
+    btn(E3).click();
+    var f3 = await blobJson(E3, 1);
+    var ac3 = f3 && f3.domains && f3.domains.academy;
+    check("★ (هـ5-ل) والملف يحمل القواعد تحت مفتاحها (thirdParty: عددها ولكل أداةٍ عددها والقواعد الست بمصدرها)، وغير المغطّى 0",
+      "6/6/6/inline:body/intercom/0", ac3 ? [ac3.thirdParty.count, ac3.thirdParty.by.intercom, ac3.thirdParty.list.length, ac3.thirdParty.list[0].src, ac3.thirdParty.list[0].widget, ac3.uncovered].join("/") : "");
+    // (والإشعار بلا نتيجة في الإطار الثالث: في الأول نتيجةُ Claude Code الجارية تستأنف فحصًا فيُرفض بدء غيره)
+    await pick(E3, "legal");
+    await until(function () { return E3.$("rtlDocCount").textContent.indexOf("لم يُجرَ فحص بعد") >= 0; }, 3000);
+    E3.$("startRtlDoc").click();
+    await until(function () { return E3.$("rtlDocCount").textContent.indexOf("أُرسل الطلب") >= 0; }, 3000);
+    await pick(E3, "privacy");
+    await until(function () { return visible(E3.$("rtlDocBox")); }, 3000);
+    var boxBack = visible(E3.$("rtlDocBox"));
+    await pick(E3, "legal");
+    await until(function () { return /أُرسل الطلب|لم يصل الطلب/.test(E3.$("rtlDocCount").textContent); }, 3000);
+    await sleep(150);
+    check("★ (هـ5-ل) ومن موقعٍ بثغرات إلى موقعٍ له إشعارٌ بلا نتيجة («أُرسل الطلب…»): الصندوق مخفي", "true/true/false",
+      boxBack + "/" + /أُرسل الطلب|لم يصل الطلب/.test(E3.$("rtlDocCount").textContent) + "/" + visible(E3.$("rtlDocBox")));
+
+    // ══ ٨) (ت20-20) الصفحة التي تُفتح للفحص: من صفّ الموقع، وتعمل فيها الإضافة ══
+    var paths = CMLConst.DOMAINS.filter(function (d) { return d.meta && d.meta.routes; }).map(function (d) {
+      var at = CMLConst.openAt(d.id), p = at.slice(d.host.length) || "/", r = d.meta.routes;
+      return at.indexOf(d.host) === 0 && (CMLShared.routeMode(r, p) === "full" || (r.full || []).some(function (x) { return x.indexOf(p + "/") === 0; })) ? "" : d.id;
+    }).filter(Boolean);
+    check("★ (ت20-20) الصفحة المسمّاة (CMLConst.openAt) من مسارات كل موقعٍ له مسارات، وفي الوثائق القانونية وثيقةٌ منها لا فهرسها، وفي غيرها العنوان المختصر كما هو",
+      "/www.anthropic.com/legal/privacy/legal", paths.join(",") + "/" + CMLConst.openAt("legal") + "/" +
+      CMLConst.DOMAINS.filter(function (d) { return CMLConst.openAt(d.id) !== CMLConst.siteLabel(d.id); }).map(function (d) { return d.id; }).join(","));
+    var seed4 = {};
+    seed4[CMLConst.key(K, "docs")] = done({ uncovered: 2, shown: 2, at: Date.now() - 86400e3 });
+    var E4 = await makeFrame("options.html", seed4);
+    await until(function () { return E4.$("masterState").textContent.length > 0; });
+    var realSI = E4.w.setInterval.bind(E4.w);
+    E4.w.setInterval = function (fn, ms) { return realSI(fn, ms === 1000 ? 60 : ms); };   // (استطلاع النتيجة كل ثانية، فمهلتُه عشرون: أسرع في الاختبار)
+    E4.$("tab-direction").click();
+    await pick(E4, "legal");
+    var wL = E4.$("rtlDocWarn").textContent;
+    await pick(E4, "docs");
+    var wD = E4.$("rtlDocWarn").textContent;
+    await pick(E4, "support");
+    var wS = E4.$("rtlDocWarn").textContent;
+    await pick(E4, "all");
+    var wA = E4.$("rtlDocWarn").textContent;
+    check("★ (ت20-20) سطر الشرح يسمّي صفحةً تعمل فيها الإضافة: وثيقةً للقانونية، ومسارَ الوثائق للمطوّرين، ومركز المساعدة كما كان، والكلُّ كذلك", "true/true/true/true",
+      (wL.indexOf("افتح تبويب www.anthropic.com/legal/privacy واتركه مفتوحًا") === 0) + "/" + (wD.indexOf("افتح تبويب platform.claude.com/docs واتركه") === 0) + "/" +
+      (wS.indexOf("افتح تبويب support.claude.com واتركه") === 0) + "/" + (wA.indexOf("، www.anthropic.com/legal/privacy، ") > 0 && wA.indexOf("، platform.claude.com/docs، ") > 0));
+    // لا تبويب يجيب: «لم يستجب» يسمّي الصفحة ويذكر الصفحة الخارجة سببًا
+    async function runRtl(d) {
+      await until(function () { return !E4.$("startRtlDoc").disabled; }, 4000);
+      await pick(E4, d);
+      E4.$("startRtlDoc").click();
+      await until(function () { return E4.$("startRtlDoc").disabled; }, 3000);
+    }
+    async function idle() { await until(function () { return !E4.$("startRtlDoc").disabled; }, 6000); await sleep(200); }
+    await runRtl("legal");
+    await until(function () { return E4.$("rtlDocStatus").textContent.indexOf("أُرسل الطلب") === 0; }, 2000);
+    var sentL = E4.$("rtlDocStatus").textContent;
+    await idle();
+    var noL = E4.$("rtlDocStatus").textContent;
+    check("★ (ت20-20) الوثائق القانونية بلا جواب: «لم يستجب» يذكر الصفحة الخارجة سببًا ويسمّي وثيقةً تُفتح، وسطرُ الإرسال يسمّيها كذلك", "لم يصل الطلب/true/true/true/true",
+      E4.$("rtlDocCount").textContent + "/" + (noL.indexOf("لم يستجب أي تبويبٍ من www.anthropic.com/legal. ") === 0) + "/" + (noL.indexOf("أو مفتوحٌ على صفحةٍ لا تعمل فيها الإضافة") > 0) + "/" +
+      (noL.indexOf("الحل: افتح www.anthropic.com/legal/privacy واضغط Ctrl+Shift+R") > 0) + "/" + (sentL.indexOf("www.anthropic.com/legal/privacy") > 0));
+    // تبويبٌ على صفحةٍ خارج المسارات يجيب بسببه (بشكل ما يكتبه المحرّك، _rtldocframe): بلا نتيجةٍ سابقة ثم بنتيجةٍ سابقة
+    var WHY = "التبويب المفتوح من zq.example على صفحةٍ لا تعمل فيها الإضافة، فلم يُفحص اتجاهها. افتح zq.example/ok في تبويبٍ واتركه مفتوحًا، ثم أعد الفحص.";
+    async function outside(d) {
+      await runRtl(d);
+      var w = {}; w[CMLConst.key(K, d)] = { status: "error", outside: true, at: Date.now(), error: WHY };
+      E4.w.chrome.storage.local.set(w);
+      await idle();
+    }
+    await outside("legal");
+    var rl = E4.store[CMLConst.key(K, "legal")] || {};
+    check("★ (ت20-20) جوابُ صفحةٍ خارج المسارات بلا نتيجةٍ سابقة: «تعذّر الفحص» وسببُه بنصّه، ولا زرّ تنزيل", "تعذّر الفحص/true/error/false",
+      E4.$("rtlDocCount").textContent + "/" + (E4.$("rtlDocStatus").textContent === WHY) + "/" + rl.status + "/" + shown(E4));
+    await outside("docs");
+    var rd4 = E4.store[CMLConst.key(K, "docs")] || {}, sd4 = E4.$("rtlDocStatus").textContent;
+    check("★ (ت20-20) وبنتيجةٍ سابقة تامّة: السبب معروض والنتيجة السابقة باقيةٌ كما هي تُنزَّل", "done/2/true/true/true",
+      rd4.status + "/" + rd4.uncovered + "/" + (sd4.indexOf(WHY) === 0) + "/" + (sd4.indexOf("ونتيجة الفحص السابق (") > 0) + "/" + shown(E4));
+    await pick(E4, "all");
+    await until(function () { return E4.$("rtlDocCount").textContent.indexOf("فحص الاتجاه في") === 0; }, 3000);
+    await sleep(150);
+    var sum4 = E4.$("rtlDocStatus").textContent.split(" · ");
+    check("★ (ت20-20) وفي نطاق المواقع كلها: السبب في صفّ الموقع، ومعه نتيجته السابقة إن كانت", "true/true",
+      sum4.some(function (x) { return x === "«الوثائق القانونية»: " + WHY; }) + "/" +
+      sum4.some(function (x) { return x.indexOf("«وثائق المطوّرين»: " + WHY + " والمعروض نتيجة الفحص السابق: لم يُعكس بعد") === 0; }));
+    // ★ (هـ9) «لم يستجب» في الجلسة نفسها (الإطار الرابع: القانونية بلا نتيجة، والوثائق بنتيجةٍ سابقة)
+    E4.w.chrome.storage.local.remove(CMLConst.key(K, "legal"));
+    await runRtl("legal");
+    await idle();
+    var said = E4.$("rtlDocStatus").textContent;
+    await pick(E4, "all");
+    await until(function () { return shown(E4); }, 3000);
+    var nb = E4.blobs.length;
+    btn(E4).click();
+    var f4 = await blobJson(E4, nb + 1), n4 = ((f4 && f4.notChecked) || []).filter(function (x) { return x.domain === "legal"; })[0] || {};
+    check("★ (هـ9) وموقعٌ لم يستجب تبويبُه: السبب جملةُ الصفحة نفسُها", "true/true", (said.indexOf("لم يستجب أي تبويبٍ") === 0) + "/" + (n4.reason === said));
+
+    // ══ ٩) (هـ9) الملف يسمّي ما لم يُفحص: التامّ كما كان بايتًا ببايت، ثم ينقصه موقع، ثم موقعٌ نتيجتُه خطأ صفحةٍ خارج المسارات، ثم «لم يستجب» ══
+    async function exportAll(seedX) {
+      var X = await makeFrame("options.html", seedX);
+      await until(function () { return X.$("masterState").textContent.length > 0; });
+      X.$("tab-direction").click();
+      await pick(X, "all");
+      await until(function () { return X.$("rtlDocCount").textContent.indexOf("فحص الاتجاه في") === 0 && shown(X); }, 3000);
+      await sleep(150);
+      btn(X).click();
+      await until(function () { return X.blobs.length >= 1; }, 3000);
+      return { text: await blobText(X), msg: X.$("rtlDocStatus").textContent };
+    }
+    var full = {}, want = { _app: "claude-mutarjim", _kind: "rtl-doctor", domains: {} };
+    DOC.forEach(function (d) { full[CMLConst.key(K, d)] = done({ at: 1700000000000 }); want.domains[d] = done({ at: 1700000000000 }); });
+    var x1 = await exportAll(full);
+    check("★ (هـ9) المواقع كلها بنتائج: الملف بايتًا ببايت كما كان، ورسالته حرفًا بحرف", "true/نُزّلت النتيجة كاملة ✓",
+      (x1.text === JSON.stringify(want, null, 2)) + "/" + x1.msg);
+    var part = {}; for (var kf in full) part[kf] = full[kf];
+    delete part[CMLConst.key(K, "legal")];
+    var x2 = await exportAll(part), f9 = JSON.parse(x2.text || "{}");
+    check("★ (هـ9) وينقصها موقعٌ لم يُفحص: يُسمّى في الملف بصفحته وسببه، والباقي بنتائجه", (DOC.length - 1) + "/[{\"domain\":\"legal\",\"open\":\"www.anthropic.com/legal/privacy\",\"reason\":\"لم يُجرَ فحص بعد\"}]",
+      Object.keys(f9.domains || {}).length + "/" + JSON.stringify(f9.notChecked));
+    check("★ (هـ9) والرسالة بعدد ما في الملف وباسم ما لم يُفحص، ولا تقول «كاملة»",
+      "نُزّل الملف وفيه نتيجة " + (DOC.length - 1) + " مواقع. ولم يُفحص «الوثائق القانونية»، وسبب ذلك مذكورٌ في الملف.", x2.msg);
+    part[CMLConst.key(K, "legal")] = { status: "error", outside: true, at: Date.now(), error: WHY };
+    var x3 = await exportAll(part), n3 = (JSON.parse(x3.text || "{}").notChecked || []);
+    check("★ (هـ9) وموقعٌ جوابُه من صفحةٍ خارج المسارات (outside): سببُه في الملف بنصّ الصفحة", "1/legal/تعذّر الفحص: " + WHY,
+      n3.length + "/" + (n3[0] || {}).domain + "/" + (n3[0] || {}).reason);
+    check("لا أخطاء جافاسكربت في الصفحة", 0, jsErrors);
+  } catch (e) {
+    check("استثناء في الاختبار", "", String(e && (e.stack || e.message) || e).slice(0, 400));
+  }
+  document.title = "rtldocexport " + pass + "/" + total;
+  clearKeys();
+})();
+</script>

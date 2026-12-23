@@ -7,7 +7,7 @@
 //
 // المفاتيح: bodySel (المتن) وbodyMain (حاوية المتن الرئيسة، ر29-د2) وdirSel (الاتجاه) وsiteLangSel (منتقي اللغة) وkeepSel (ما يُبقى بالإنجليزية).
 // وفي مسار متن (meta.bodyRoutes):
-//   - المتن وحاويته الرئيسة والاتجاه ومنتقي اللغة لازمةٌ في كل صفحة؛
+//   - المتن وحاويته الرئيسة والاتجاه ومنتقي اللغة لازمةٌ في كل صفحة (ومنتقي اللغة حيث يُرى في الصفحة اختيار لغة، هـ5-ط3: noLangChoice)؛
 //   - والإبقاء لازمٌ في النطاق لا في كل صفحة: محدِّد إبقاء وثائق المطوّرين لمرجع الواجهة البرمجية وحده (‎.stldocs-root …‎) فلا يطابق في صفحات
 //     الشرح، فيُخفق إن لم يطابق في صفحةٍ واحدة من صفحات المتن المفحوصة في النطاق.
 // ★ (ر29-د2، ١٤ جمادى الأولى ١٤٤٨هـ — مراجعة ر29-د F4) وbodyMain (حاوية المتن الرئيسة) مفتاحٌ لازمٌ بنفسه في كل صفحة متن: محدِّد المتن المركّب
@@ -45,11 +45,33 @@ export function tableGaps(domains) {
   return out;
 }
 
-// مصدر تعبيرٍ يُقيَّم في الصفحة: عدد ما يطابقه كل مفتاحٍ معرَّف (‎-1‎ لمحدِّدٍ لا يُحلَّل)، وnull لمفتاحٍ غائبٍ عن الجدول
+// ★ (هـ5-ط3، ١ رجب ١٤٤٨هـ — F-26) هل في الصفحة اختيار لغةٍ أصلًا، بمعزلٍ عن siteLangSel: عنصرٌ تفاعلي (زرٌّ أو قائمةٌ أو ما له قائمةٌ منبثقة)
+// نصُّه كلُّه قيمةٌ من siteLangOk (ما يعرضه المنتقي للغة المقبولة، كما يقرؤه الحارس: textContent بمسافاتٍ مطويّة)، أو خيارٌ في قائمة <select>
+// كذلك، أو تسميته (aria-label) تذكر اللغة. يُعيد عددًا لا نصًّا. حذف الموقع المنتقي من سياسة الاستخدام وحدها (هـ5-ط2) فصار siteLangSel يطابق 0
+// فيها وهي سليمة: غياب المنتقي يعني الإنجليزية في المحرّك (judgeSiteLang)، فلا يحجز الحارس الصفحة. فيُعذر المفتاح حيث لا اختيار لغة (0)، ويبقى
+// لازمًا حيث يُرى المنتقي بهذا المسبار والمحدِّد لا يطابقه (انجراف المحدِّد حقًّا)
+export const LANG_CHOICE_SEL = "button, select, [role='button'], [role='combobox'], [aria-haspopup]";
+export function langChoiceCount(doc, sel, ok) {
+  const els = doc.querySelectorAll(sel), norm = (t) => String(t || "").replace(/\s+/g, " ").trim();
+  let n = 0;
+  for (let i = 0; i < els.length; i++) {
+    const e = els[i];
+    if (ok.indexOf(norm(e.textContent)) >= 0) { n++; continue; }
+    if (String(e.tagName || "").toUpperCase() === "SELECT" && e.options && Array.prototype.some.call(e.options, (o) => ok.indexOf(norm(o.text)) >= 0)) { n++; continue; }
+    if (e.getAttribute && /\blanguage\b/i.test(e.getAttribute("aria-label") || "")) n++;
+  }
+  return n;
+}
+
+// مصدر تعبيرٍ يُقيَّم في الصفحة: عدد ما يطابقه كل مفتاحٍ معرَّف (‎-1‎ لمحدِّدٍ لا يُحلَّل)، وnull لمفتاحٍ غائبٍ عن الجدول.
+// ★ (هـ5-ط3) ومع siteLangSel وحده: langChoice، عدد ما يعرض اختيار لغةٍ في الصفحة (langChoiceCount؛ null إن تعذّر)
 export function selProbeSrc(meta) {
   const m = meta || {}, pairs = SEL_KEYS.map((k) => [k, typeof m[k] === "string" && m[k] ? m[k] : null]);
+  const ok = Array.isArray(m.siteLangOk) && m.siteLangOk.length ? m.siteLangOk : ["English"];
+  const lc = typeof m.siteLangSel === "string" && m.siteLangSel
+    ? `try{o.langChoice=(${langChoiceCount.toString()})(document,${JSON.stringify(LANG_CHOICE_SEL)},${JSON.stringify(ok)});}catch(e){o.langChoice=null;}` : "";
   return "(function(){var o={};" + pairs.map(([k, s]) => s === null ? `o[${JSON.stringify(k)}]=null;`
-    : `try{o[${JSON.stringify(k)}]=document.querySelectorAll(${JSON.stringify(s)}).length;}catch(e){o[${JSON.stringify(k)}]=-1;}`).join("") + "return o;})()";
+    : `try{o[${JSON.stringify(k)}]=document.querySelectorAll(${JSON.stringify(s)}).length;}catch(e){o[${JSON.stringify(k)}]=-1;}`).join("") + lc + "return o;})()";
 }
 
 // مسار متن: المسار كاملٌ في حارس النطاق (meta.routes) وفي مسارات المتن (meta.bodyRoutes). نطاقٌ بلا bodyRoutes لا مسار متن فيه
@@ -59,10 +81,32 @@ export function isBodyRoute(meta, pathname, routeMode) {
   return routeMode(m.routes, pathname) === "full" && routeMode(m.bodyRoutes, pathname) === "full";
 }
 
-// مفاتيح الصفحة الساقطة: لازمٌ معرَّفٌ عدُّه صفرٌ أو محدِّدٌ لا يُحلَّل
+// ★ (هـ5-ط3، F-26) صفحةٌ بلا اختيار لغة: siteLangSel يطابق 0 والمسبار المستقل 0 — الحارس يقرؤها إنجليزيةً ويمرّ (لا خلل). وlangChoice الغائب
+// (عدٌّ قديم، أو صفحةٌ في البوابة يُشترط فيها المنتقي: gateCounts) لا يُعذر به شيء
+export function noLangChoice(counts) { const c = counts || {}; return c.siteLangSel === 0 && c.langChoice === 0; }
+
+// مفاتيح الصفحة الساقطة: لازمٌ معرَّفٌ عدُّه صفرٌ أو محدِّدٌ لا يُحلَّل؛ وsiteLangSel لا يسقط في صفحةٍ بلا اختيار لغة (noLangChoice)
 export function pageMisses(counts) {
   const c = counts || {};
-  return PAGE_KEYS.filter((k) => c[k] !== null && c[k] !== undefined && !(c[k] > 0));
+  return PAGE_KEYS.filter((k) => c[k] !== null && c[k] !== undefined && !(c[k] > 0) && !(k === "siteLangSel" && noLangChoice(c)));
+}
+
+// ★ (هـ5-ط3) عدُّ صفحةٍ من صفحات البوابة (SEL_PAGES) كما يُحكم به: optional للعلم (null لا يُسقط)، وstrict يُشترط في الصفحة بلا عذر
+// (langChoice يُحذف فيلزم siteLangSel كما كان قبل هـ5-ط3): صفحةٌ معروفٌ أن فيها المنتقي تمسك انجراف المحدِّد ولو فات المسبارَ المستقلَّ شكلُه الجديد
+export function gateCounts(p, counts) {
+  const c2 = Object.assign({}, counts || {});
+  for (const k of (p && p.optional) || []) c2[k] = null;
+  if (((p && p.strict) || []).includes("siteLangSel")) delete c2.langChoice;
+  return c2;
+}
+
+// ★ (هـ5-ط3، F-26) ما يحدث حين يسقط المفتاح، لرسالة صنف الاتجاه (rtl-audit.mjs selFinding): الصمّام «nosel» يحكم بحاوية المتن (bodyMain، أو
+// bodySel بلا حاوية، engine.js noselTick)؛ وsiteLangSel لا يحجز شيئًا: لا يجد الحارس المنتقي فيقرأ الصفحة إنجليزيةً والإضافة عاملة (والمتن بحكمه: قطعته أو «none»
+// بالقرار 84)، فإن عُرضت الوثيقة بلغةٍ أخرى عُرِّبت خطأً. وكانت الرسالة «الصمّام يحجز الصفحة» لكل مفتاح، فقُرئت في هـ5-ط حجزًا لسياسة الاستخدام
+export function selWhy(key) {
+  const head = `محدِّد ${key} في جدول النطاقات لا يطابق شيئًا في مسار متن — تغيّرت بنية الموقع؟ `;
+  if (key === "siteLangSel") return head + "(والمنتقي في الصفحة: الحارس لا يجده فيقرؤها إنجليزيةً ولا يحجزها، فوثيقةٌ معروضةٌ بلغةٍ أخرى تُعرَّب خطأً)";
+  return head + "(الصمّام يحجز الصفحة «nosel»)";   // نصُّ ما قبل هـ5-ط3 كما هو لغير siteLangSel
 }
 
 // الحكم على تشغيلٍ كامل: rows = [{d, page, counts}] لصفحات المتن وحدها. يُعيد قائمة الساقط [{d, key, page}] (page: المسار، أو null للإبقاء
@@ -87,6 +131,10 @@ export function selVerdict(rows) {
 export function missLine(x) {
   const what = { bodySel: "المتن", bodyMain: "حاوية المتن الرئيسة", dirSel: "الاتجاه", siteLangSel: "منتقي اللغة", keepSel: "الإبقاء" }[x.key] || x.key;
   return `✗ ${x.d}: ‎${x.key}‎ (${what}) لا يطابق شيئًا ` + (x.page ? `في ‎${x.page}‎` : `في صفحات المتن المفحوصة كلها (${x.pages || 0})`);
+}
+// ★ (هـ5-ط3) سطر العلم لصفحةٍ بلا اختيار لغة (noLangChoice): ليس خللًا
+export function noLangLine(x) {
+  return `· ${x.d}: ‎siteLangSel‎ لا منتقي لغة في ‎${x.page}‎ (langChoice 0): الحارس يمرّ إنجليزيةً والإضافة عاملة؛ ليس خللًا (المتن بحكمه، القرار 84)`;
 }
 
 // ★ فقرةٌ «لاتينية» لفحص الاتجاه (rtl-audit.mjs، الصنف latin-rtl): نصٌّ إنجليزي حقيقي لا تسميةٌ قصيرة — ستّ كلماتٍ لاتينية فأكثر و30 حرفًا لاتينيًّا
@@ -114,9 +162,12 @@ export const SEL_PAGES = [
   { d: "support", url: S + "articles/13930452-manage-custom-roles-on-enterprise-plans" },
   { d: "privacy", url: P + "articles/9015913-how-to-get-support" },
   { d: "privacy", url: P + "articles/10023541-what-cookies-does-anthropic-use" },
-  { d: "legal", url: LG + "privacy" },
+  // ★ (هـ5-ط3، F-26) privacy فيها المنتقي: siteLangSel لازمٌ فيها بلا عذر (strict)؛ وaup بلا منتقي منذ نسختها النافذة في 8 ديسمبر 2026 (هـ5-ط2):
+  // يُعذر فيها إن لم يُرَ اختيار لغة (langChoice 0)، ويُخفق إن عاد المنتقي والمحدِّد لا يطابقه
+  { d: "legal", url: LG + "privacy", strict: ["siteLangSel"] },
   { d: "legal", url: LG + "aup" },
-  { d: "docs", url: D + "intro" },
+  // ★ (هـ1-ب3، ٢٤ جمادى الآخرة ١٤٤٨هـ) صفحة الشرح بدل المقدّمة: أعاد الموقع بناء ‎/docs/en/intro‎ صفحةً رئيسة بلا متن (وصارت في bodyRoutes.shell)
+  { d: "docs", url: D + "about-claude/models/overview" },
   { d: "docs", url: D + "api/messages" },
   { d: "code", url: CC + "overview" },
   { d: "code", url: CC + "hooks" },

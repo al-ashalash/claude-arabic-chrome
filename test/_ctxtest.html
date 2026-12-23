@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ctx test</title>
+<!--
+  م9: النسخة القديمة من نص المحتوى حين يبطل سياق الإضافة تحت التبويب المفتوح. ثلاثة إطاراتٍ بالمحرّك نفسه وبالسيناريو نفسه (_ctxframe.html):
+   A بهويّةٍ وسياقٍ صالح، وB بلا هويّة (القشور القديمة: لا كشف أصلًا)، وC بهويّةٍ يُبطَل سياقه بعد الإقلاع.
+   ١) السياق الصالح لا يتغيّر فيه شيء: نداءات A بترتيبها ومهله بمدّتها هي نداءات B ومهله.
+   ٢) بعد الإبطال في C: الكشف مرةً واحدة (قراءةٌ واحدة لـ runtime.id)، ولا نداء chrome.* بعده، ولا مهلة طلبٍ بعده، ولا خطأ غير ملتقط.
+   ٣) الحال (أ): السمات وورقتنا تبقى، والجديد يُعرَّب مما في الذاكرة.
+  العقد: document.title = "ctxtest N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:900px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+iframe{width:200px;height:80px}</style>
+<h1>اختبار إبطال السياق</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<iframe id="fA" src="_ctxframe.html?id=1"></iframe>
+<iframe id="fB" src="_ctxframe.html?id=0"></iframe>
+<iframe id="fC" src="_ctxframe.html?id=1&amp;c=1"></iframe>
+<script>
+var jsErrors = 0; window.onerror = function () { jsErrors++; };
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function loaded(f) { return new Promise(function (r) { if (f.contentDocument && f.contentDocument.readyState === "complete" && f.contentWindow.LOG) r(); else f.addEventListener("load", function () { r(); }, { once: true }); }); }
+function W(id) { return document.getElementById(id).contentWindow; }
+function count(arr, re) { return arr.filter(function (x) { return re.test(x); }).length; }
+
+async function main() {
+  await Promise.all(["fA", "fB", "fC"].map(function (id) { return loaded(document.getElementById(id)); }));
+  await wait(600);
+  var all = [W("fA"), W("fB"), W("fC")];
+  all.forEach(function (w) { w.PHASE = "s1"; w.addSheet("b"); });
+  await wait(700);
+  var readsAtKill = W("fC").IDREADS;
+  W("fC").kill();
+  all.forEach(function (w) { w.PHASE = "s2"; });
+  all.forEach(function (w) { w.addSheet("c"); });
+  await wait(700);
+  all.forEach(function (w) { w.addSheet("d"); w.addText("n1", "Settings"); });
+  await wait(900);
+  var A = W("fA"), B = W("fB"), C = W("fC");
+
+  // ١) السياق الصالح
+  check("★ السياق الصالح: نداءات chrome.* بترتيبها هي نفسها بهويّةٍ وبلا هويّة", B.LOG.join(","), A.LOG.join(","));
+  check("★ السياق الصالح: المهل بمدّتها هي نفسها بهويّةٍ وبلا هويّة", B.TIMERS.join(","), A.TIMERS.join(","));
+  check("السياق الصالح يطلب الورقة الحيّة في الإقلاع ولكل ورقةٍ جديدة (4 طلبات)", "4", count(A.LOG, /runtime\.sendMessage$/));
+  check("والهويّة تُقرأ قبل كل طلبٍ في السياق الصالح (والكشف لا يقع)", "true/true", (A.IDREADS > 0) + "/" + (A.IDREADS >= 4));
+  check("بلا هويّة (القشور القديمة) لا كشف أصلًا: لا خاصية id", "false", "id" in B.chrome.runtime);
+
+  // ٢) بعد الإبطال
+  check("قبل الإبطال طلب C كما طلب A (الإقلاع والورقة b)", "2", count(C.LOG, /^(boot|s1):runtime\.sendMessage$/));
+  check("★ بعد الإبطال: صفر نداءات chrome.*", "0", count(C.LOG, /^s2:/));
+  check("★ الكشف مرةً واحدة: قراءةٌ واحدة لـ runtime.id بعد الإبطال مهما تعدّدت مواضع الطلب", "1", C.IDREADS - readsAtKill);
+  check("★ بعد الكشف لا مهلة طلبٍ للورقة الحيّة (300) ولا إعادة (5000): مهلةٌ واحدة جُدولت قبل الكشف، وA جدول اثنتين",
+        "1/0/2", count(C.TIMERS, /^s2:300$/) + "/" + count(C.TIMERS, /^s2:5000$/) + "/" + count(A.TIMERS, /^s2:300$/));
+  check("★ لا خطأ غير ملتقط في النسخة المُبطَلة ولا في غيرها", "0/0/0/0", C.ERRS + "/" + A.ERRS + "/" + B.ERRS + "/" + jsErrors);
+
+  // ٣) الحال (أ)
+  var h = C.document.documentElement;
+  check("★ الحال (أ): السمات باقية (data-cml وdir وlang)", "on/rtl/ar", h.getAttribute("data-cml") + "/" + h.getAttribute("dir") + "/" + h.getAttribute("lang"));
+  var ls = C.document.getElementById("cml-live-rtl");
+  check("★ الحال (أ): ورقتنا الحيّة باقية كما حُقنت", "/*CTX*/", ls ? ls.textContent : "none");
+  check("★ الحال (أ): المحتوى الجديد يُعرَّب مما في الذاكرة بعد الإبطال", "الإعدادات/مرحبا",
+        C.document.getElementById("n1").textContent + "/" + C.document.getElementById("probe").textContent);
+}
+main().then(finish, function (e) { check("استثناء غير متوقع", "(لا شيء)", String(e && e.message || e)); finish(); });
+function finish() {
+  document.title = "ctxtest " + pass + "/" + total;
+  var h = document.createElement("p");
+  h.className = pass === total ? "ok" : "bad";
+  h.textContent = "CTXTEST: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(h);
+}
+</script>

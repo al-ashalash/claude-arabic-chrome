@@ -107,12 +107,12 @@ console.log(`\nحُصد: ${ok} ملفًا (${ghosts} إشارة وهمية، ${f
 const d = JSON.parse(fs.readFileSync(path.join(DICTS, "ar.json"), "utf8"));
 const strings = d.strings || {};
 // الأنماط بترتيب القاموس (المحرّك يأخذ أول نمطٍ مطابق) مع en وar لعرض الناتج كما يراه المستخدم
-const pats = (d.patterns || []).map((p) => { try { return { re: new RegExp(p.re), ar: p.ar, en: p.en, src: p.re, t: /%T\d/.test(p.ar), fill: /%[MWPT]\d/.test(p.ar) }; } catch { return null; } }).filter(Boolean);
+const pats = (d.patterns || []).map((p) => { try { return { re: new RegExp(p.re), ar: p.ar, en: p.en, src: p.re, t: /%T\d/.test(p.ar), fill: /%[MWPTR]\d/.test(p.ar) }; } catch { return null; } }).filter(Boolean);
 // ★ (٢١ ربيع الآخر ١٤٤٨هـ، لا سقف طول) بفهرس المحرّك نفسه وشرطه (cml-shared patternIndex، PATTERN_CAPTURE_MAX): النصّ الطويل يُحكم
 // عليه كما يعرضه المحرّك، وبلا مسحٍ خطيٍّ لآلاف التعبيرات على كل نصٍّ طويل
 // ★ (ر12، ٥ جمادى الأولى ١٤٤٨هـ — PLAN-3.0.0 E2) ونمطٌ بـ%T لا يُعدّ مطابقًا إلا إن كان كلُّ التقاطٍ %T فيه مفتاحًا حرفيًّا في القاموس
 // (cml-shared fillPattern)، وإلا يُجرَّب التالي — كما يتخطّاه المحرّك؛ وكذلك %M/%W/%P بجداول المحرّك نفسها (patternRes)
-const TRES = SHARED.toolRes(strings);
+const TRES = SHARED.toolRes(strings, d.patMaps, d.plurals); // ★ (ت20-11-ج، (ك)) ص/م القاموس كما يعرضها المحرّك
 const pidx = SHARED.patternIndex(pats.map((p) => p.src));
 const firstPat = (s) => {
   const r = pidx.find(s, (i) => (pats[i].fill ? (SHARED.patternApply(pats[i].re, pats[i].ar, s, TRES) ? { i } : null) : (pats[i].re.test(s) ? { i } : null)), CONST.PATTERN_CAPTURE_MAX);

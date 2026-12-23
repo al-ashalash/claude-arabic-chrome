@@ -9,7 +9,7 @@
    يحصدها (meta.skipSel). والقواعد المولَّدة منطقيةٌ فتعود فيها كما كانت.
    ★ (ر13، ٥ جمادى الأولى ١٤٤٨هـ) خرج المتن من هذه القاعدة إلى قاعدته المعلَّقة بحاله أدناه، و‎body [lang]‎ صار ما خارج المتن وحده (ملخّص الأداة
    لقارئ الشاشة ‎p[data-widget-summary][lang=en]‎ داخل المتن متنٌ يُعرَّب معه — meta.skipSel كذلك) */
-html[data-cml="on"][dir="rtl"] :is([data-testid^="notification-banner"], footer [role="combobox"] > span:first-child, body [lang]:not(article.mdx-article [lang])) {
+html[data-cml="on"][data-cml-flip] :is([data-testid^="notification-banner"], footer [role="combobox"] > span:first-child, body [lang]:not(article.mdx-article [lang])) {
   direction: ltr;
   --cml-island: ltr;
 }
@@ -17,7 +17,7 @@ html[data-cml="on"][dir="rtl"] :is([data-testid^="notification-banner"], footer 
    المحجوبة (لا قطعة لها في هذا الإصدار، أو غيّرت الشركة متنها بعد ترجمته)، وقبل حكم الحارس، وما لا يُكتب فيه شيء — فيُرى كما في 2.0.0 بلا
    وميض اتجاه. فإذا كتبت قطعةُ الصفحة متنها (data-cml-body="tr" على الجذر، يكتبها المحرّك في الدفعة نفسها ويمحوها مع كل تبدّلٍ للصفحة وفي الإطفاء)
    ارتفعت الجزيرة، فيحكم اتجاهَ كل كتلةٍ meta.dirSel: المعرَّبة RTL والمُبقاة بالإنجليزية LTR بنصّها، والقائمة تتبع الصفحة */
-html[data-cml="on"][dir="rtl"]:not([data-cml-body="tr"]) :is(article.mdx-article, main nav ul:has(> li > a[href^="#"])) {
+html[data-cml="on"][data-cml-flip]:not([data-cml-body="tr"]) :is(article.mdx-article, main nav ul:has(> li > a[href^="#"])) {
   direction: ltr;
   --cml-island: ltr;
 }
@@ -27,14 +27,14 @@ html[data-cml="on"][dir="rtl"]:not([data-cml-body="tr"]) :is(article.mdx-article
    إنجليزية في أولها — فيلمٌ أو ملخّصه — كانت تجعل المقالة المعرَّبة كلّها LTR بقوائمها وتخطيطها (قِيس: حالة الاستخدام account-research-brief
    بعرض 390 بقطعةٍ تجريبية، وكتلٌ فيها لا تظهر إلا في ذلك العرض فلم يحصدها الحصاد بعرض 1366). وكل كتلةٍ في داخلها باتجاهها هي (dirSel):
    المعرَّبة RTL والمُبقاة LTR بنصّها */
-html[data-cml="on"][dir="rtl"][data-cml-body="tr"] :is(article.mdx-article, main nav ul:has(> li > a[href^="#"])) {
+html[data-cml="on"][data-cml-flip][data-cml-body="tr"] :is(article.mdx-article, main nav ul:has(> li > a[href^="#"])) {
   direction: rtl;
 }
 /* ★ (مراجعة ر13-أ، ٦ جمادى الأولى ١٤٤٨هـ — الفحص الحيّ بقطعٍ تجريبية) والمتن المحجوب (data-cml-body="held") لا يُكتب فيه شيء فلا عربية فيه، فما بقيت عليه
    فيه سمة dir="rtl" وضعها المحرّك (data-cml-dir) في صفحةٍ معرَّبة قبله يُرسم LTR كسائره: الموقع يُبقي العقد بين صفحتين ويغيّر نصوصها في مكانها (بنود
    «في هذه الصفحة»، وعنوانٌ أو فقرةٌ لم يتغيّر موضعها)، وتبدّلُ النص في مكانه لا يُعيد حكم الاتجاه، فكانت الإنجليزية تُرسم من اليمين داخل الجزيرة LTR
    (قِيس: حالة استخدامٍ معرَّبة ثم أخرى بلا قطعة بنقرة، ستة بنودٍ من سبعة) */
-html[data-cml="on"][dir="rtl"][data-cml-body="held"] :is(article.mdx-article, main nav ul:has(> li > a[href^="#"])) [data-cml-dir][dir="rtl"] {
+html[data-cml="on"][data-cml-flip][data-cml-body="held"] :is(article.mdx-article, main nav ul:has(> li > a[href^="#"])) [data-cml-dir][dir="rtl"] {
   direction: ltr;
   --cml-island: ltr;
 }
@@ -42,7 +42,7 @@ html[data-cml="on"][dir="rtl"][data-cml-body="held"] :is(article.mdx-article, ma
    — ‎[role=listbox]‎ قبل نشر الموقع في ٢٨ ربيع الآخر ١٤٤٨هـ، و‎[role=radiogroup]‎ في حواره الجديد (المراجعة المستقلة). ومعها كل عنصرٍ يعلن
    لغته (‎body [lang]‎ أعلاه: قيمة المنتقي في التذييل ‎span[lang=en]‎ وأزرار الخيارات) — المحرّك لا يعرّبها ولا يحصدها (meta.skipSel).
    ★ (ر13) وقائمة «في هذه الصفحة» انتقلت إلى قاعدة المتن أعلاه */
-html[data-cml="on"][dir="rtl"] :is([role="listbox"]:has([role="option"] [lang]), [role="radiogroup"]:has([lang])) {
+html[data-cml="on"][data-cml-flip] :is([role="listbox"]:has([role="option"] [lang]), [role="radiogroup"]:has([lang])) {
   direction: ltr;
   --cml-island: ltr;
 }
@@ -50,7 +50,7 @@ html[data-cml="on"][dir="rtl"] :is([role="listbox"]:has([role="option"] [lang]),
 /* ٢) مسار «هيكل فقط» (صفحتا المساعدة ‎/help/‎ — routes.shell): المحرّك لا يعرّب محتوى main ولا يقلبه (الشركة تبقيه إنجليزيًّا في كل
    لغة)، وهذه تُبقي اتجاهه LTR داخل الصفحة RTL. البوابة data-cml-route يكتبها المحرّك على html بحسب حارس المسار؛ والترويسة والتذييل
    خارج main فيُعرَّبان */
-html[data-cml="on"][dir="rtl"][data-cml-route="shell"] main {
+html[data-cml="on"][data-cml-flip][data-cml-route="shell"] main {
   direction: ltr;
   --cml-island: ltr;
 }
@@ -59,7 +59,7 @@ html[data-cml="on"][dir="rtl"][data-cml-route="shell"] main {
    الإنترنت): أزرارُه لا تنكمش ولا تلتفّ (shrink-0 whitespace-nowrap) في صفٍّ لا يلتفّ، والعربية أطول من الإنجليزية (465 بكسل في 358 بعرض
    390)، فاتّسعت الصفحة كلها إلى 481 بكسل وقُصّت بطاقاتها في الجوال. يمرّر الشريط في مكانه كأشرطة التبويب في الجوال، ولا تتّسع الصفحة
    (والموقع نفسه يفيض بالإنجليزية 6 بكسل في هذا العرض) */
-html[data-cml="on"][dir="rtl"] [role="tablist"][data-orientation="horizontal"] {
+html[data-cml="on"][data-cml-flip] [role="tablist"][data-orientation="horizontal"] {
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -85,7 +85,7 @@ html[data-cml="on"][dir="rtl"] [role="tablist"][data-orientation="horizontal"] {
    غير العربية فلا تبلغه قاعدة الموقع. وبـ‎:where‎ فلا تتغيّر أولوية القاعدة. والأيقونات الثلاث المخبوءة بمقاس صفر (رابط الرجوع في مسار التنقّل داخل
    حاويةٍ يخفيها الموقع في أحد العرضين) تبلغها قاعدته: تحويلها المحسوب عكسٌ، وgetComputedStyle يقرؤه «none» لأنه لا صندوق لها، فإذا ظهرت انعكست
    مرةً واحدة */
-html[data-cml="on"][dir="rtl"] :is([data-cds="Icon"][class*="group-hover:translate-x-"]:not([class*="translate-y-"]),
+html[data-cml="on"][data-cml-flip] :is([data-cds="Icon"][class*="group-hover:translate-x-"]:not([class*="translate-y-"]),
     nav[class*="grid-cols-2"] > a [data-cds="Icon"], nav[class*="text-secondary"] a > [data-cds="Icon"],
     a.cds-reset[class*="group/btn"][href^="/courses/"] [data-cds="Icon"]:last-child):not(:where([data-cds-mirror]:lang(ar))):not(:is(html:not([data-cml-body="tr"]) article.mdx-article,
     article.mdx-article [dir]:dir(ltr), [data-testid^="notification-banner"], body [lang]:not(article.mdx-article [lang]), [dir="ltr"],
@@ -101,7 +101,7 @@ html[data-cml="on"][dir="rtl"] :is([data-cds="Icon"][class*="group-hover:transla
    أعلنته هذه الورقة جزيرةً (القواعد الحاملة لـ‎--cml-island‎ أعلاه بمحدِّداتها: المتن ما لم يُكتب بالعربية وقائمة «في هذه الصفحة» معه، واللافتة،
    وما يعلن لغته، ومنتقي اللغة، ومحتوى مسار الهيكل). وبشروط قاعدة الموقع نفسها (نوع العنصر والسمة و‎:lang(ar)‎)، فلا تمسّ أيقونةً لا يعكسها
    الموقع ولا شيئًا خارج الجزر، ولا تلتقي بالقاعدة ٤ (تستثني ‎[data-cds-mirror]:lang(ar)‎ والجزر) */
-html[data-cml="on"][dir="rtl"] :is([data-cds="Icon"], svg)[data-cds-mirror]:lang(ar):is(:dir(ltr), :is([data-testid^="notification-banner"],
+html[data-cml="on"][data-cml-flip] :is([data-cds="Icon"], svg)[data-cds-mirror]:lang(ar):is(:dir(ltr), :is([data-testid^="notification-banner"],
     footer [role="combobox"] > span:first-child, body [lang]:not(article.mdx-article [lang]), html:not([data-cml-body="tr"]) article.mdx-article,
     html:not([data-cml-body="tr"]) main nav ul:has(> li > a[href^="#"]), [role="listbox"]:has([role="option"] [lang]),
     [role="radiogroup"]:has([lang]), [data-cml-route="shell"] main) *) {

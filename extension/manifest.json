@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "تعريب كلود (Claude) لنسخة الويب (غير رسمي)",
   "short_name": "تعريب كلود",
-  "version": "3.0.0",
-  "version_name": "3.0.0 — قاموس 49,264 عبارةً",
+  "version": "4.0.0",
+  "version_name": "4.0.0 — قاموس 70,756 عبارةً",
   "description": "يعرّب صفحات Claude على الويب ويعكس اتجاهها: التطبيق والمساعدة والخصوصية وأكاديمية Claude والوثائق القانونية والبرمجية. غير رسمي.",
   "homepage_url": "https://github.com/al-ashalash/claude-arabic-chrome",
   "author": "عبدالسلام الشلاش",
@@ -55,6 +55,7 @@
         "cml-const.js",
         "cml-shared.js",
         "cml-rtl.js",
+        "rtl-coverage-intercom.js",
         "cml-font.js",
         "dict-support.js",
         "engine.js"
@@ -62,7 +63,8 @@
       "css": [
         "base.css",
         "rtl-intercom.css",
-        "intercom-point.css"
+        "intercom-point.css",
+        "read.css"
       ],
       "run_at": "document_start",
       "all_frames": false
@@ -75,6 +77,7 @@
         "cml-const.js",
         "cml-shared.js",
         "cml-rtl.js",
+        "rtl-coverage-intercom.js",
         "cml-font.js",
         "dict-privacy.js",
         "engine.js"
@@ -82,7 +85,8 @@
       "css": [
         "base.css",
         "rtl-intercom.css",
-        "intercom-point.css"
+        "intercom-point.css",
+        "read.css"
       ],
       "run_at": "document_start",
       "all_frames": false
@@ -95,6 +99,7 @@
         "cml-const.js",
         "cml-shared.js",
         "cml-rtl.js",
+        "rtl-coverage-legal.js",
         "cml-font.js",
         "dict-legal.js",
         "engine.js"
@@ -115,6 +120,7 @@
         "cml-const.js",
         "cml-shared.js",
         "cml-rtl.js",
+        "rtl-coverage-academy.js",
         "cml-font.js",
         "dict-academy.js",
         "engine.js"
@@ -122,7 +128,8 @@
       "css": [
         "base.css",
         "rtl-academy.css",
-        "academy-point.css"
+        "academy-point.css",
+        "read.css"
       ],
       "run_at": "document_start",
       "all_frames": false
@@ -135,6 +142,7 @@
         "cml-const.js",
         "cml-shared.js",
         "cml-rtl.js",
+        "rtl-coverage-docs.js",
         "cml-font.js",
         "dict-docs.js",
         "engine.js"
@@ -142,7 +150,8 @@
       "css": [
         "base.css",
         "rtl-docs.css",
-        "docs-point.css"
+        "docs-point.css",
+        "read.css"
       ],
       "run_at": "document_start",
       "all_frames": false
@@ -155,6 +164,7 @@
         "cml-const.js",
         "cml-shared.js",
         "cml-rtl.js",
+        "rtl-coverage-code.js",
         "cml-font.js",
         "dict-code.js",
         "engine.js"
@@ -162,7 +172,8 @@
       "css": [
         "base.css",
         "rtl-code.css",
-        "code-point.css"
+        "code-point.css",
+        "read.css"
       ],
       "run_at": "document_start",
       "all_frames": false
@@ -180,6 +191,11 @@
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true
+  },
+  "commands": {
+    "toggle-translation": {
+      "description": "تشغيل التعريب وإيقافه"
+    }
   },
   "minimum_chrome_version": "120"
 }

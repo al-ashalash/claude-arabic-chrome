@@ -4,9 +4,10 @@
 <title>live app test</title>
 <!--
   الورقة الحيّة في التطبيق (claude.ai) — مراجعتا القيود والمحرّك لوثائق Claude Code (١٦ ربيع الآخر ١٤٤٨هـ):
-  أوراق <style> المضمَّنة اختياريةٌ لكل نطاق (meta.liveInline)، والتطبيق لا يختارها. فـ:
-   ١) ورقةٌ يولّدها الموقع داخل المحادثة (.prose — SVG مضمَّن في جوابٍ مثلًا) لا تُرسل إلى العامل أبدًا، ولا ورقةُ الرأس المضمَّنة؛
-   ٢) ورقةٌ مضمَّنة عابرة تُضاف إلى الرأس (قفل التمرير عند فتح قائمة) لا توقظ إعادة البناء، ولا ورقةٌ تُبثّ في المحادثة؛
+  أوراق <style> المضمَّنة اختياريةٌ لكل نطاق (meta.liveInline). ★ (هـ5-ي3، ٢ رجب ١٤٤٨هـ) صار التطبيق يختار أوراق الرأس وحده ("head > style"):
+  claude.ai يكتب قواعدَ من CSS واجهته في عناصر <style> (خلل المالك في رأس الشريط الجانبي ومربع الكتابة، _appinlinetest). فـ:
+   ١) ورقةٌ يولّدها الموقع داخل المحادثة (.prose — SVG مضمَّن في جوابٍ مثلًا) لا تُرسل إلى العامل أبدًا، وورقةُ الرأس المضمَّنة تُرسل بترتيبها بين الروابط؛
+   ٢) ورقةٌ مضمَّنة عابرة تُضاف إلى الرأس (قفل التمرير عند فتح قائمة) ثم تُزال: بناءٌ واحدٌ للإضافة، والعودة من ذاكرة الصفحة بلا طلب؛ ولا ورقةٌ تُبثّ في المحادثة؛
    ٣) والروابط كما كانت: رابطٌ يُضاف يطلب بناءً جديدًا.
   meta من جدول النطاقات نفسه (CMLConst.domain("app").meta) لا نسخةٌ مكتوبة هنا.
   العقد: document.title = "liveapp N/N".
@@ -27,7 +28,11 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
 var REQS = [];
 var MOCK = makeChromeMock({
   session: false,
-  sendMessage: function (msg, cb) { if (msg && msg.type === "rtlcss") REQS.push({ msg: msg, cb: cb }); else if (cb) cb(null); },
+  // («العامل» يردّ بورقةٍ تحمل بصمتها، فتُطبَّق وتدخل ذاكرة الصفحة)
+  sendMessage: function (msg, cb) {
+    if (msg && msg.type === "rtlcss") { REQS.push({ msg: msg, cb: cb }); setTimeout(function () { cb({ css: "/* zq " + msg.fp + " */" }); }, 0); }
+    else if (cb) cb(null);
+  },
 });
 Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
 window.chrome = MOCK.chrome;
@@ -52,17 +57,20 @@ function kinds(req) { return req.msg.sheets.map(function (x) { return x.url ? "L
 
 async function main() {
   await wait(400);
-  check("التطبيق لا يختار المضمَّنة (الجدول)", "false", !!CMLConst.domain("app").meta.liveInline);
-  check("الإقلاع طلب بناءً حيًّا واحدًا بالروابط وحدها", "1/L", REQS.length + "/" + (REQS[0] ? kinds(REQS[0]) : ""));
-  check("★ ورقةُ المحادثة (.prose) وورقةُ الرأس المضمَّنة لا تُرسلان إلى العامل", "false/false", sent(/zq-chat/) + "/" + sent(/zq-head/));
-  // ورقةٌ عابرة في الرأس (كقفل التمرير الذي يُحقن عند فتح قائمة) ثم تُزال: لا إعادة بناء
+  check("(هـ5-ي3) التطبيق يختار أوراق الرأس المضمَّنة وحدها (الجدول)", "head > style", String(CMLConst.domain("app").meta.liveInline));
+  check("الإقلاع طلب بناءً حيًّا واحدًا بأوراق الرأس المضمَّنة والروابط بترتيب المستند", "1/SLS", REQS.length + "/" + (REQS[0] ? kinds(REQS[0]) : ""));
+  check("★ (هـ5-ي3) ورقةُ المحادثة (.prose) لا تُرسل إلى العامل، وورقةُ الرأس المضمَّنة تُرسل", "false/true", sent(/zq-chat/) + "/" + sent(/zq-head/));
+  // ورقةٌ عابرة في الرأس (كقفل التمرير الذي يُحقن عند فتح قائمة) ثم تُزال: بناءٌ واحد للإضافة، والإزالة تعود من ذاكرة الصفحة
   var n0 = REQS.length, lock = document.createElement("style");
   lock.textContent = "body{margin-right:15px !important} .zq-lock{right:15px}";
   document.head.appendChild(lock);
   await wait(700);
   document.head.removeChild(lock);
   await wait(700);
-  check("★ ورقةٌ مضمَّنة عابرة في الرأس (تُضاف ثم تُزال) لا تعيد بناء الورقة الحيّة", n0 + "/false", REQS.length + "/" + sent(/zq-lock/));
+  var fpNow = (document.getElementById("cml-live-rtl") || { getAttribute: function () { return ""; } }).getAttribute("data-fp");
+  check("★ (هـ5-ي3) ورقةٌ مضمَّنة عابرة في الرأس (تُضاف ثم تُزال): طلبٌ واحد للإضافة، والإزالة من ذاكرة الصفحة بلا طلب، والمطبَّقة ورقةُ ما قبلها",
+    (n0 + 1) + "/true/true", REQS.length + "/" + sent(/zq-lock/) + "/" + (fpNow === REQS[0].msg.fp));
+  n0 = REQS.length;
   // ورقةٌ تُبثّ في المحادثة لاحقًا: لا طلب ولا نصّ
   var p = document.createElement("div"); p.innerHTML = '<svg width="1" height="1"><style>.zq-late-chat{margin-left:5px}</style></svg>';
   document.querySelector(".prose").appendChild(p);
@@ -72,7 +80,7 @@ async function main() {
   var ln = document.createElement("link"); ln.rel = "stylesheet"; ln.href = "/nonexistent/app-b.css";
   document.head.appendChild(ln);
   await wait(700);
-  check("رابطٌ يُضاف إلى الرأس يطلب بناءً جديدًا بالروابط وحدها", (n0 + 1) + "/LL", REQS.length + "/" + (REQS[REQS.length - 1] ? kinds(REQS[REQS.length - 1]) : ""));
+  check("رابطٌ يُضاف إلى الرأس يطلب بناءً جديدًا (والمضمَّنة بترتيبها)", (n0 + 1) + "/SLSL", REQS.length + "/" + (REQS[REQS.length - 1] ? kinds(REQS[REQS.length - 1]) : ""));
   check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
 }
 main().then(finish, function (e) { check("استثناء غير متوقع", "(لا شيء)", String(e && e.message || e)); finish(); });

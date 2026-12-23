@@ -19,22 +19,24 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 // ★ (١-١) أهدافٌ للمواقع: لقطةٌ ومخرجٌ وعتباتُ صحةٍ بحجم كل موقع — منصة Intercom (مركز
 // المساعدة والخصوصية) أصغر أوراقًا من التطبيق بكثير، فعتبات التطبيق كانت ترفضها «هزيلة».
 //   node gen-rtl.mjs [--target=app|intercom|docs|code|legal|academy|com] [<مجلد اللقطة>] [--out-dir=<مجلد>]
+// ★ (هـ5-ط، ٢٩ جمادى الآخرة ١٤٤٨هـ — القرار 212) ولكل هدفٍ بصماتُ تغطيته (cov): «فحص الاتجاه» يعمل في كل موقعٍ له ورقة اتجاه ويقارن بها حين
+// لا تكون الورقة الحيّة هي المطبَّقة (ومركزا المساعدة والخصوصية بلا ورقةٍ حيّة أصلًا). والأسماء نفسها في CMLConst.RTL_COVERAGE (مدخل المانيفست)
 const TARGETS = {
   app:      { dir: "sitecss",          out: "rtl-overrides.css", cov: "rtl-coverage.js", minRules: 1000, minFlipped: 200, point: "app-point.css" },
-  intercom: { dir: "sitecss-intercom", out: "rtl-intercom.css",  cov: null,              minRules: 400,  minFlipped: 60, point: "intercom-point.css" },
-  docs:     { dir: "sitecss-docs",     out: "rtl-docs.css",      cov: null,              minRules: 400,  minFlipped: 60, point: "docs-point.css" },
+  intercom: { dir: "sitecss-intercom", out: "rtl-intercom.css",  cov: "rtl-coverage-intercom.js",              minRules: 400,  minFlipped: 60, point: "intercom-point.css" },
+  docs:     { dir: "sitecss-docs",     out: "rtl-docs.css",      cov: "rtl-coverage-docs.js",              minRules: 400,  minFlipped: 60, point: "docs-point.css" },
   // وثائق Claude Code (Mintlify، Tailwind v4): قِيس على لقطةٍ من الروابط والأوراق المضمَّنة 4,587 قاعدة و306 مقلوبًا
-  code:     { dir: "sitecss-code",     out: "rtl-code.css",      cov: null,              minRules: 1000, minFlipped: 150, point: "code-point.css" },
+  code:     { dir: "sitecss-code",     out: "rtl-code.css",      cov: "rtl-coverage-code.js",              minRules: 1000, minFlipped: 150, point: "code-point.css" },
   // ★ (ر3، ٢٨ ربيع الآخر ١٤٤٨هـ) الوثائق القانونية في www.anthropic.com/legal (Next.js 16): قِيس على لقطة الصفحات الخمس (6 أوراقٍ
   // مرتبطة و10 مضمَّنة) 3,086 قاعدة و348 مقلوبًا — والعتبتان نحو نصفهما (كما في دراسة ر3)
-  legal:    { dir: "sitecss-legal",    out: "rtl-legal.css",     cov: null,              minRules: 1500, minFlipped: 170, point: "legal-point.css" },
+  legal:    { dir: "sitecss-legal",    out: "rtl-legal.css",     cov: "rtl-coverage-legal.js",              minRules: 1500, minFlipped: 170, point: "legal-point.css" },
   // ★ (ر4، ٢٨ ربيع الآخر ١٤٤٨هـ) الأكاديمية في academy.claude.com (Vite وTailwind ونظام تصميم CDS): لقطة عشر صفحاتٍ بلا ورقة أفلام
   // حالات الاستخدام (جزيرةٌ إنجليزية LTR داخل المتن)، ثلاث أوراق (index وIcon ومضمَّنة) — قِيس 5,546 قاعدة و431 مقلوبًا كما في الدراسة،
   // والعتبتان نحو نصفهما
-  academy:  { dir: "sitecss-academy",  out: "rtl-academy.css",   cov: null,              minRules: 2500, minFlipped: 200, point: "academy-point.css" },
+  academy:  { dir: "sitecss-academy",  out: "rtl-academy.css",   cov: "rtl-coverage-academy.js",              minRules: 2500, minFlipped: 200, point: "academy-point.css" },
   // ★ (ر16-أ، ٦ جمادى الأولى ١٤٤٨هـ) claude.com (Next.js مع Sanity؛ دراسة ر14 §٤ب): لقطةٌ من 24 صفحة، صفحةٌ لكل قالب، تغطي الأوراق الـ38 التي
   // تربطها صفحات المسارَين الكامل والهيكل كلها (2,234 صفحة في حصر الصفحات الإنجليزية الـ2,387) — قِيس 7,317 قاعدة و499 مقلوبًا، والعتبتان نحو نصفهما
-  com:      { dir: "sitecss-com",      out: "rtl-com.css",       cov: null,              minRules: 3500, minFlipped: 250, point: "com-point.css" },
+  com:      { dir: "sitecss-com",      out: "rtl-com.css",       cov: "rtl-coverage-com.js",              minRules: 3500, minFlipped: 250, point: "com-point.css" },
 };
 const TARGET_NAME = (process.argv.find((a) => a.startsWith("--target=")) || "--target=app").slice(9);
 const TARGET = TARGETS[TARGET_NAME];

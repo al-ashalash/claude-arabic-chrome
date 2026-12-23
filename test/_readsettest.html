@@ -1,0 +1,289 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>readset test</title>
+<!--
+  قسم «القراءة» في صفحة الإعدادات (4.0.0، م5-3؛ القرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §٤؛ السؤال 107 (أ)):
+  صفحة الإعدادات الحقيقية (options.html + options.js) وعامل الخدمة الحقيقي في إطار بقشرة _options-harness.js، ومعها إطار محادثةٍ مصنوعة
+  بالمحرّك الحقيقي (engine.js وقاموس claude.ai) على تخزين القشرة نفسه، كما تتشارك الصفحة والتبويب المفتوح chrome.storage.local في المتصفح.
+  والنص في المحادثة مثالٌ كتبناه نحن، لا من محادثةٍ حقيقية.
+   ١) القسم في «الخط والقراءة» قبل «الخط العربي» (data-sec="read")، بتسميات التصميم حرفًا مربوطةً بحقولها، ومعرّفاته الجديدة مرةً واحدة،
+      ولا ضابط لما ليس في هذه المرحلة (حدّ العرض م2-ب، وخط القراءة م4، والإعدادات المسبقة م8)؛ والمعاينة (م6) بعدهما في _previewtest.
+   ٢) كل ضابطٍ بمخططه في CMLConst.SETTINGS: المدى والخطوة والافتراضي، وقيم الأزرار المقطّعة؛ والقيمة تُقرأ للقارئ (aria-valuetext).
+   ٣) الافتراضي لا يكتب شيئًا: فتح الصفحة لا يكتب مفتاح قراءة، والعودة إلى «كما في الموقع» تحذف المفتاح؛ والكتابة في local وحده لا sync.
+   ٤) الحصر: قيمةٌ واردة خارج المدى أو بين خطوتين أو فاسدة تُعرض محصورةً بالمخطط، و«تعمل في» تُبقي مربعًا معلَّمًا.
+   ٥) «إعادة القراءة كلها» بلا سؤال تحذف المفاتيح السبعة ولا تمسّ خط القراءة ولا الإعدادات المسبقة، وسطر حالها فيه «تراجع» يعيدها.
+   ٦) حيًّا: تغييرٌ في الصفحة يبلغ ورقة القراءة (م2) في المحادثة المفتوحة بلا إعادة تحميل، والإعادة ترفعها، و«تعمل في» المقالات وحدها ترفعها.
+  العقد: document.title = "readset N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe,#chatbox iframe{width:1000px;height:600px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار قسم «القراءة» في صفحة الإعدادات (م5-3)</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<div id="chatbox"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>var TEST_NAME = "readset";</script>
+<script src="_options-harness.js"></script>
+<script>
+var C = CMLConst;
+// ما يزيده م5-3 من معرّفات، وما يحجزه التصميم لمراحل لاحقة فلا يكون في الصفحة بعد
+var IDS_M53 = ["readSection", "readScopeLabel", "readScopeChat", "readScopeArt", "readSizeHint", "readSizeSite", "readSizeVal", "readSize",
+               "readLhHint", "readLhSite", "readLhVal", "readLh", "readParaLabel", "readPara", "readAlignLabel", "readAlign", "readWordLabel",
+               "readWord", "readResetHint", "readReset", "readStatus", "readUndo"];
+// ★ (م6) ومعرّفات المعاينة الحيّة خرجت من المحجوز: يفحصها _previewtest
+// (م8) الإعدادات المسبقة بُنيت في م8 (#presetSel و#presetSave و#presetDel، ويفحصها _cfgtest)، فخرجت من هذه القائمة
+// (م2-ب) وحدّ عرض القراءة بُني في م2-ب (#readWidth، ويفحصه _readwidthtest)، فخرج منها
+var IDS_LATER = [];   // (م4) #readFont بُني في م4 (خط القراءة)، فلا ضابط باقٍ لمرحلةٍ لاحقة
+var KEYS7 = ["cml_read_scope", "cml_read_size", "cml_read_lh", "cml_read_para", "cml_read_align", "cml_read_word", "cml_read_width"];
+var SEED = { cml_enabled: true, cml_rtl: true, cml_chatrtl: true, cml_schema: 1 };
+function def(id) { return C.SETTINGS.filter(function (s) { return s.id === id; })[0]; }
+function J(x) { return JSON.stringify(x); }
+function readKeysIn(o) { return Object.keys(o || {}).filter(function (k) { return /^cml_read_|^cml_presets$/.test(k); }).sort().join(","); }
+function clearKeys() { try { ["cml_ui_tab", "cml_theme", "cml_ui_domain", "cml_ui_more"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+function slide(E, id, v) { var el = E.$(id); el.focus(); el.value = String(v); el.dispatchEvent(new E.w.Event("input", { bubbles: true })); return sleep(40); }
+function seg(E, id, v) { var x = E.$(id).querySelector('input[value="' + v + '"]'); x.focus(); x.click(); return sleep(40); }
+function segOn(E, id) { var x = E.$(id).querySelector("input:checked"); return x ? x.value : "-"; }
+function segText(E, id) { return [].map.call(E.$(id).querySelectorAll("label"), function (l) { return l.querySelector("input").value + "=" + l.textContent.trim(); }).join(","); }
+function shown(E, id) { var el = E.$(id); return !!el && !el.classList.contains("hidden") && el.getClientRects().length > 0; }
+function stText(E) { return E.$("readStatus").querySelector(".st-txt").textContent; }
+
+// إطار المحادثة المصنوعة: المحرّك الحقيقي وقاموس claude.ai، وتخزينه تخزين القشرة نفسه (chrome.storage مشترك)، وruntime صامتٌ له وحده
+function chatFrame(E) {
+  var box = document.getElementById("chatbox");
+  box.innerHTML = "";
+  window.__chatChrome = {
+    storage: E.mock.chrome.storage,
+    runtime: { id: "cmlreadset", lastError: undefined, getURL: function (p) { return EXT + (p || ""); }, sendMessage: function () {},
+               onMessage: { addListener: function () {} }, onConnect: { addListener: function () {} } },
+  };
+  var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="' + EXT + '"><style>' +
+    '.font-claude-response{line-height:1.5}.standard-markdown{display:grid;gap:10px}.font-claude-response-body{font-size:1rem;line-height:1.5;margin:0}</style>' +
+    '<script>window.chrome = parent.__chatChrome; window.__mark = "boot";<\/script></head><body>' +
+    '<div class="max-w-3xl"><div class="font-claude-response" id="resp"><div class="standard-markdown">' +
+    '<p class="font-claude-response-body" id="p1">فقرةٌ أولى كتبناها مثالًا للاختبار.</p>' +
+    '<p class="font-claude-response-body" id="p2">فقرةٌ ثانية بعد الأولى.</p></div></div></div>' +
+    '<script src="cml-const.js"><\/script><script src="cml-shared.js"><\/script><script src="dictionary.js"><\/script><script src="engine.js"><\/script>' +
+    '</body></html>';
+  var ifr = document.createElement("iframe");
+  ifr.srcdoc = html;
+  box.appendChild(ifr);
+  return until(function () {
+    var w = ifr.contentWindow;
+    return w && w.document.readyState === "complete" && w.document.documentElement.getAttribute("data-cml") === "on";
+  }, 15000).then(function () { return sleep(200).then(function () { return ifr.contentWindow; }); });
+}
+function sheet(cw) {
+  var h = cw.document.documentElement, st = cw.document.getElementById("cml-read");
+  return (h.getAttribute("data-cml-read") || "-") + "/" + (st ? "style" : "-");
+}
+function zoomOf(cw, id) { return cw.getComputedStyle(cw.document.getElementById(id)).zoom; }
+
+(async function () {
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    var D = new DOMParser().parseFromString(OPTS_HTML, "text/html");
+
+    // ══ ١) الموضع والتسميات والمعرّفات ══
+    var sec = D.getElementById("readSection");
+    var panel = sec && sec.closest('[role="tabpanel"]');
+    var order = panel ? [].map.call(panel.querySelectorAll("[data-sec]"), function (s) { return s.getAttribute("data-sec"); }).join(",") : "-";
+    check("★ «القراءة» في «الخط والقراءة» أولًا ثم «الخط العربي» (data-sec read)", "reading/read,font,preview/القراءة",
+      (panel && panel.getAttribute("data-tab")) + "/" + order + "/" + (sec && sec.querySelector("h2").textContent));
+    var once = IDS_M53.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length !== 1; });
+    var later = IDS_LATER.filter(function (i) { return D.getElementById(i); });
+    var all = [].map.call(D.querySelectorAll("[id]"), function (e) { return e.id; });
+    check("★ معرّفات م5-3 الـ22 كلٌّ مرةً واحدة، ولا معرّف مكرّر في الصفحة، ولا ضابط لما ليس في المرحلة", "22//true/",
+      IDS_M53.length + "/" + once.join(",") + "/" + (all.length === new Set(all).size) + "/" + later.join(","));
+    function lab(id) { var l = D.querySelector('label[for="' + id + '"]'); return l ? l.textContent.trim() : "-"; }
+    function lbl(id) { var el = D.getElementById(id), r = el && D.getElementById(el.getAttribute("aria-labelledby")); return r ? r.textContent.trim() : "-"; }
+    function wrapLab(id) { var l = D.getElementById(id).closest("label"); return l ? l.textContent.trim() : "-"; }
+    check("★ التسميات بحروف التصميم ومربوطةٌ بحقولها (label for، وlabel الحاوي، وaria-labelledby)",
+      "حجم الخط|ارتفاع السطر|تعمل في|المحادثة في claude.ai|متون المقالات|تباعد الفقرات|المحاذاة|تباعد الكلمات|إعادة القراءة كلها",
+      [lab("readSize"), lab("readLh"), D.getElementById("readScopeChat").closest('[role="group"]') &&
+        D.getElementById(D.getElementById("readScopeChat").closest('[role="group"]').getAttribute("aria-labelledby")).textContent.trim(),
+       wrapLab("readScopeChat"), wrapLab("readScopeArt"), lbl("readPara"), lbl("readAlign"), lbl("readWord"),
+       D.getElementById("readReset").textContent.trim()].join("|"));
+    check("شروح المنزلقين وسطر الإعادة بحروف التصميم، ومربوطةٌ بـ aria-describedby",
+      "نسبةً إلى حجم الموقع.|لا ينزل عن ارتفاع السطر في الموقع.|كل ضابطٍ يبدأ «كما في الموقع»، فلا يتغيّر شيءٌ حتى تحرّكه.",
+      ["readSize", "readLh", "readReset"].map(function (i) { return D.getElementById(D.getElementById(i).getAttribute("aria-describedby")).textContent.trim(); }).join("|"));
+
+    var E = await makeFrame("options.html", SEED);
+    var w = E.w;
+    E.$("tab-reading").click();
+    await sleep(80);
+
+    // ══ ٢) المخطط: المدى والخطوة والافتراضي، وقيم الأزرار ══
+    function rng(id) { var el = E.$(id); return [el.type, el.min, el.max, el.step, el.value].join(","); }
+    var ds = def("size"), dl = def("lh");
+    check("★ منزلق حجم الخط بمخططه (النوع والمدى والخطوة والافتراضي)", ["range", ds.min, ds.max, ds.step, ds.d].join(","), rng("readSize"));
+    check("★ منزلق ارتفاع السطر بمخططه، ولا ينزل عن 100", ["range", dl.min, dl.max, dl.step, dl.d].join(",") + "/100", rng("readLh") + "/" + E.$("readLh").min);
+    check("★ الأزرار المقطّعة بقيم المخطط وتسميات التصميم",
+      def("para").v.join(",") + "|" + def("align").v.join(",") + "|" + def("word").v.join(",") +
+        "|site=كما في الموقع,wide=أوسع,wider=أوسع كثيرًا|site=كما في الموقع,justify=ضبط الطرفين|site=كما في الموقع,slight=أوسع قليلًا,wide=أوسع",
+      [].map.call(E.$("readPara").querySelectorAll("input"), function (x) { return x.value; }).join(",") + "|" +
+      [].map.call(E.$("readAlign").querySelectorAll("input"), function (x) { return x.value; }).join(",") + "|" +
+      [].map.call(E.$("readWord").querySelectorAll("input"), function (x) { return x.value; }).join(",") + "|" +
+      segText(E, "readPara") + "|" + segText(E, "readAlign") + "|" + segText(E, "readWord"));
+    check("الأزرار المقطّعة radiogroup بأزرار اختيارٍ أصيلة بأسماء مجموعاتها (الأسهم تنقل بينها)", "readPara:3,readAlign:2,readWord:3",
+      ["readPara", "readAlign", "readWord"].map(function (i) {
+        var b = E.$(i); return i + ":" + (b.getAttribute("role") === "radiogroup" ? b.querySelectorAll('input[type="radio"][name="' + i + '"]').length : 0);
+      }).join(","));
+    check("★ الافتراضي «كما في الموقع»: «تعمل في» معلَّمان، والقيم تُقرأ «كما في الموقع» (aria-valuetext والشارة)، ورابط الإعادة مخفي",
+      "true/true/كما في الموقع/كما في الموقع/كما في الموقع/كما في الموقع/false/false/site/site/site",
+      E.$("readScopeChat").checked + "/" + E.$("readScopeArt").checked + "/" + E.$("readSize").getAttribute("aria-valuetext") + "/" +
+      E.$("readSizeVal").textContent + "/" + E.$("readLh").getAttribute("aria-valuetext") + "/" + E.$("readLhVal").textContent + "/" +
+      shown(E, "readSizeSite") + "/" + shown(E, "readLhSite") + "/" + segOn(E, "readPara") + "/" + segOn(E, "readAlign") + "/" + segOn(E, "readWord"));
+    check("طرفا حجم الخط وعلامة «كما في الموقع» عند 100٪ تحت المسار، وارتفاع السطر يبدأ «كما في الموقع»",
+      "90٪|كما في الموقع|150٪/1/كما في الموقع|150٪/0",
+      [].map.call(E.$("readSize").closest(".rng").querySelectorAll(".ticks span"), function (s) { return s.textContent; }).join("|") + "/" +
+      E.$("readSize").closest(".trk").querySelectorAll("s.mk").length + "/" +
+      [].map.call(E.$("readLh").closest(".rng").querySelectorAll(".ticks span"), function (s) { return s.textContent; }).join("|") + "/" +
+      E.$("readLh").closest(".trk").querySelectorAll("s.mk").length);
+    check("★ فتح الصفحة لا يكتب مفتاح قراءةٍ ولا يحذفه (الافتراضي لا يكتب شيئًا)", "//",
+      readKeysIn(E.store) + "/" + E.mock.localWrites.map(readKeysIn).filter(Boolean).join(";") + "/" +
+      E.removes.filter(function (k) { return /^cml_read_/.test(k); }).join(","));
+
+    // ══ ٣) كل ضابطٍ يكتب مفتاحه، والعودة إلى الافتراضي تحذفه ══
+    await slide(E, "readSize", 115);
+    check("★ حجم الخط 115: cml_read_size في local، والقيمة تُقرأ «115٪»، ورابط «كما في الموقع» بجانبها", "115/115٪/115٪/true",
+      E.store.cml_read_size + "/" + E.$("readSize").getAttribute("aria-valuetext") + "/" + E.$("readSizeVal").textContent + "/" + shown(E, "readSizeSite"));
+    E.$("readSizeSite").click();
+    await sleep(60);
+    check("★ «كما في الموقع» بجانب القيمة يحذف المفتاح ولا يكتب 100، ويعيد التركيز إلى المنزلق", "false/true/100/false/readSize",
+      ("cml_read_size" in E.store) + "/" + (E.removes.indexOf("cml_read_size") >= 0) + "/" + E.$("readSize").value + "/" + shown(E, "readSizeSite") + "/" +
+      (w.document.activeElement && w.document.activeElement.id));
+    await slide(E, "readLh", 130);
+    var lh1 = E.store.cml_read_lh;
+    await slide(E, "readLh", 100);
+    check("★ ارتفاع السطر 130 يُكتب، و100 «كما في الموقع» يحذفه", "130/false/كما في الموقع", lh1 + "/" + ("cml_read_lh" in E.store) + "/" + E.$("readLh").getAttribute("aria-valuetext"));
+    await seg(E, "readPara", "wide"); var p1 = E.store.cml_read_para;
+    await seg(E, "readAlign", "justify"); var a1 = E.store.cml_read_align;
+    await seg(E, "readWord", "slight"); var w1 = E.store.cml_read_word;
+    check("★ الأزرار المقطّعة تكتب قيمها: أوسع، وضبط الطرفين، وأوسع قليلًا", "wide/justify/slight", p1 + "/" + a1 + "/" + w1);
+    await seg(E, "readPara", "site"); await seg(E, "readAlign", "site"); await seg(E, "readWord", "site");
+    check("★ و«كما في الموقع» فيها يحذف المفتاح", "false/false/false",
+      ("cml_read_para" in E.store) + "/" + ("cml_read_align" in E.store) + "/" + ("cml_read_word" in E.store));
+    var syncRead = Object.keys(E.mock.syncStore || {}).filter(function (k) { return /^cml_read_/.test(k); }).length +
+      (E.mock.syncWrites || []).filter(function (o) { return readKeysIn(o); }).length;
+    check("★ القراءة في chrome.storage.local وحده: لا مفتاح قراءةٍ في sync ولا كتابة", "0", syncRead);
+
+    // ══ ٤) «تعمل في» والحصر ══
+    E.$("readScopeArt").click(); await sleep(40);
+    var sc1 = E.store.cml_read_scope;
+    E.$("readScopeChat").click(); await sleep(40);
+    check("★ «تعمل في»: المحادثة وحدها chat، ولا يُترك الموضعان كلاهما (يبقى المربع معلَّمًا وسطر الحال يقول السبب)",
+      "chat/chat/true/false/true", sc1 + "/" + E.store.cml_read_scope + "/" + E.$("readScopeChat").checked + "/" + E.$("readScopeArt").checked + "/" +
+      (stText(E).indexOf("يبقى موضعٌ واحدٌ معلَّمًا") === 0));
+    E.$("readScopeArt").click(); await sleep(40);
+    var both = "cml_read_scope" in E.store;
+    E.$("readScopeChat").click(); await sleep(40);
+    check("المربعان معًا «كلاهما» يحذف المفتاح، والمقالات وحدها art", "false/art", both + "/" + E.store.cml_read_scope);
+    E.$("readScopeChat").click(); await sleep(40);
+    // قيمٌ واردة من غير الصفحة (نافذةٌ أو ملفٌّ أو بناءٌ آخر): تُعرض محصورةً بالمخطط، ولا تُكتب
+    E.mock.chrome.storage.local.set({ cml_read_size: 999, cml_read_lh: 112, cml_read_para: "huge", cml_read_scope: 7 });
+    await sleep(60);
+    check("★ الحصر بالمخطط: 999 تُعرض 150، و112 بين خطوتين 110، والفاسد افتراضيُّه", "150/150٪/110/110٪/site/true/true",
+      E.$("readSize").value + "/" + E.$("readSize").getAttribute("aria-valuetext") + "/" + E.$("readLh").value + "/" + E.$("readLhVal").textContent + "/" +
+      segOn(E, "readPara") + "/" + E.$("readScopeChat").checked + "/" + E.$("readScopeArt").checked);
+    check("★ والحصر عرضٌ لا كتابة: الصفحة لا تعيد كتابة القيم الواردة", "999/112/huge", E.store.cml_read_size + "/" + E.store.cml_read_lh + "/" + E.store.cml_read_para);
+    E.mock.chrome.storage.local.remove(["cml_read_size", "cml_read_lh", "cml_read_para", "cml_read_scope"]);
+    await sleep(60);
+    check("الحذف من غير الصفحة (مثل «إعادة ضبط كل شيء») يعيد الضوابط «كما في الموقع»", "100/100/site/true",
+      E.$("readSize").value + "/" + E.$("readLh").value + "/" + segOn(E, "readPara") + "/" + (E.$("readScopeChat").checked && E.$("readScopeArt").checked));
+
+    // ══ ٥) «إعادة القراءة كلها» و«تراجع» ══
+    E.mock.chrome.storage.local.set({ cml_read_font: "cairo", cml_presets: [{ name: "تجربة", v: {} }] });
+    await slide(E, "readSize", 120); await slide(E, "readLh", 140); await seg(E, "readPara", "wider"); await seg(E, "readAlign", "justify");
+    await seg(E, "readWord", "wide"); E.$("readScopeArt").click(); await sleep(40);
+    E.mock.chrome.storage.local.set({ cml_read_width: 720 });
+    await sleep(40);
+    var before = KEYS7.map(function (k) { return k + "=" + J(E.store[k]); }).join(",");
+    var cfm0 = E.confirms.length;
+    E.$("readReset").click();
+    await sleep(80);
+    check("★ «إعادة القراءة كلها» بلا سؤال تحذف المفاتيح السبعة وتعيد الضوابط «كما في الموقع»", "0/0/0/100/100/site/site/site/true",
+      KEYS7.filter(function (k) { return k in E.store; }).length + "/" + (E.confirms.length - cfm0) + "/" + w.document.querySelectorAll(".cfm").length + "/" +
+      E.$("readSize").value + "/" + E.$("readLh").value + "/" + segOn(E, "readPara") + "/" + segOn(E, "readAlign") + "/" + segOn(E, "readWord") + "/" +
+      (E.$("readScopeChat").checked && E.$("readScopeArt").checked));
+    check("★ ولا تمسّ خط القراءة ولا الإعدادات المسبقة، وسطر حالها بنصّ التصميم ومعه «تراجع»", "cairo/1/أُعيدت القراءة إلى «كما في الموقع»./true/تراجع",
+      E.store.cml_read_font + "/" + (E.store.cml_presets || []).length + "/" + stText(E) + "/" + shown(E, "readUndo") + "/" + E.$("readUndo").textContent);
+    E.$("readUndo").click();
+    await sleep(80);
+    check("★ «تراجع» يعيد القيم السبع كما كانت حرفًا", before + "/أُعيدت القراءة كما كانت./false",
+      KEYS7.map(function (k) { return k + "=" + J(E.store[k]); }).join(",") + "/" + stText(E) + "/" + shown(E, "readUndo"));
+    E.$("readReset").click(); await sleep(60);
+    await slide(E, "readSize", 105);
+    check("تغييرٌ بعد الإعادة يُسقط «تراجع»، فلا يطمس ما حرّكه المستخدم بعدها", "false/105", shown(E, "readUndo") + "/" + E.store.cml_read_size);
+    E.$("readSizeSite").click(); await sleep(40);
+    E.mock.chrome.storage.local.remove(["cml_read_font", "cml_presets"]);
+
+    // ══ ٥-ب) (م4، القرار 156 (1)) «خط القراءة»: القائمة تحت «خط الواجهة»، والكتابة بالمخطط، والمعاينة، والتتبّع ══
+    await sleep(60);
+    var rfSel = E.$("readFont"), rfOpts = [].map.call(rfSel.options, function (o) { return o.value; }).join(",");
+    var rfRow = E.$("readFontRow"), fl = E.$("fontFs");
+    check("★ (م4) «خط القراءة» منسدلةٌ تحت قائمة «خط الواجهة»: «كخط الواجهة (Cairo)» ثم الخطوط المضمَّنة و«خط النظام» و«خط الموقع كما هو»، والافتراضي بلا مفتاح",
+      "ui,cairo,noto-naskh-arabic,markazi-text,system,site/كخط الواجهة (Cairo)/ui/false/true/خط الواجهة",
+      rfOpts + "/" + rfSel.options[0].textContent + "/" + rfSel.value + "/" + ("cml_read_font" in E.store) + "/" +
+      !!(fl.compareDocumentPosition(rfRow) & 4) + "/" + E.$("uiFontHead").textContent);
+    var pvR = w.document.querySelector("#previewBox .pv-read");
+    rfSel.value = "markazi-text"; rfSel.dispatchEvent(new w.Event("change", { bubbles: true }));
+    await sleep(60);
+    check("★ (م4) اختيار Markazi Text يكتب cml_read_font، والمعاينة الحيّة ترسم جزء القراءة به وسائرها بخط الواجهة",
+      "markazi-text/true/true", E.store.cml_read_font + "/" + /cml-prev-markazi-text/.test(pvR.style.fontFamily) + "/" + /cml-prev-cairo/.test(E.$("previewBox").style.fontFamily));
+    rfSel.value = "ui"; rfSel.dispatchEvent(new w.Event("change", { bubbles: true }));
+    await sleep(60);
+    check("★ (م4) والعودة إلى «كخط الواجهة» تحذف المفتاح ولا تكتبه، وجزء القراءة في المعاينة يرث خط الواجهة", "false/",
+      ("cml_read_font" in E.store) + "/" + pvR.style.fontFamily);
+    E.mock.chrome.storage.local.set({ cml_read_font: "site", cml_font: "noto-naskh-arabic" });
+    await sleep(80);
+    var rfLive = rfSel.value + "/" + rfSel.options[0].textContent;
+    E.mock.chrome.storage.local.set({ cml_read_font: "Amiri" });
+    await sleep(60);
+    check("(م4) تتبع ما يُكتب من غيرها (إعدادٌ مسبق أو ملف أو صفحةٌ أخرى)، ويتبع اسمُ «كخط الواجهة» خطَّ الواجهة، والقيمة الفاسدة «كخط الواجهة»",
+      "site/كخط الواجهة (Noto Naskh Arabic)|ui", rfLive + "|" + rfSel.value);
+    E.mock.chrome.storage.local.remove(["cml_read_font", "cml_font"]);
+    await sleep(60);
+
+    // ══ ٦) الحيّ: المحادثة المفتوحة تتبع الصفحة بلا إعادة تحميل ══
+    var cw = await chatFrame(E);
+    var t0 = cw.document.getElementById("p1").textContent;
+    check("★ المحادثة على الافتراضي: لا ورقة قراءةٍ ولا سمة (ما يراه 3.0.0)", "on/-/-/1", cw.document.documentElement.getAttribute("data-cml") + "/" + sheet(cw) + "/" + zoomOf(cw, "p1"));
+    cw.__mark = "live";
+    await slide(E, "readSize", 120);
+    await until(function () { return /size/.test(cw.document.documentElement.getAttribute("data-cml-read") || ""); }, 3000);
+    check("★ حجم الخط 120 في الصفحة يبلغ ورقة القراءة في المحادثة المفتوحة حيًّا، بلا إعادة تحميل", "size/style/1.2/live",
+      sheet(cw) + "/" + zoomOf(cw, "p1") + "/" + cw.__mark);
+    await slide(E, "readLh", 130); await seg(E, "readAlign", "justify");
+    await until(function () { return (cw.document.documentElement.getAttribute("data-cml-read") || "").split(" ").length === 3; }, 3000);
+    check("★ وارتفاع السطر وضبط الطرفين معه، والنص كما هو", "size lh align/style/justify/true/live",
+      sheet(cw) + "/" + cw.getComputedStyle(cw.document.getElementById("p1")).textAlign + "/" + (cw.document.getElementById("p1").textContent === t0) + "/" + cw.__mark);
+    E.$("readScopeChat").click(); await sleep(40);
+    await until(function () { return !cw.document.documentElement.hasAttribute("data-cml-read"); }, 3000);
+    check("«تعمل في» المقالات وحدها ترفع الورقة عن المحادثة، وإعادة المربع تعيدها", "art/-/-",
+      E.store.cml_read_scope + "/" + sheet(cw));
+    E.$("readScopeChat").click(); await sleep(40);
+    await until(function () { return cw.document.documentElement.hasAttribute("data-cml-read"); }, 3000);
+    var back = sheet(cw);
+    E.$("readReset").click();
+    await until(function () { return !cw.document.documentElement.hasAttribute("data-cml-read"); }, 3000);
+    check("★ «إعادة القراءة كلها» ترفع الورقة والسمة عن المحادثة حيًّا", "size lh align/style|-/-/1/live",
+      back + "|" + sheet(cw) + "/" + zoomOf(cw, "p1") + "/" + cw.__mark);
+    E.$("readUndo").click();
+    await until(function () { return cw.document.documentElement.hasAttribute("data-cml-read"); }, 3000);
+    check("و«تراجع» يعيدها كما كانت", "size lh align/style", sheet(cw));
+    E.$("readReset").click(); await sleep(60);
+
+    check("★ لا أخطاء JavaScript", "0", jsErrors);
+  } catch (e) {
+    check("لا استثناء في الاختبار", "-", String(e && e.stack || e));
+  }
+  clearKeys();
+  document.title = "readset " + pass + "/" + total;
+})();
+</script>

@@ -56,6 +56,8 @@
     thou:   { s: "ألف", d: "ألفان", o: "ألفين", p: "آلاف", a: "ألفًا" },
     // ★ (ر8-د2) الحروف في رسائل حدّ الطول: «أطول من 300 حرف» لا «300 حرفًا» (المعدود بعد المئات مفردٌ مجرور)
     char:   { s: "حرف", d: "حرفان", o: "حرفين", p: "أحرف", a: "حرفًا" },
+    // ★ (م8) الإعدادات في تأكيد «استعادة الإعدادات من ملف…» وحدّ الإعدادات المسبقة
+    setting: { s: "إعداد", d: "إعدادان", o: "إعدادين", p: "إعدادات", a: "إعدادًا" },
   };
   var $ = function (id) { return document.getElementById(id); };
   var LANG = "ar"; // Arabic-only build
@@ -160,6 +162,54 @@
   function localNote() { return " — ويبقى على هذا الجهاز وحده: " + SYNC_LIMIT_TXT + "، فانقله إلى أجهزتك الأخرى ملفًّا من «تصدير تصحيحاتك فقط»."; }
   function show(id, on) { var el = $(id); if (el) el.classList.toggle("hidden", !on); }
   function setText(id, t) { var el = $(id); if (el) el.textContent = t; }
+  // ★ (م5-2) المفتاح (role="switch") يحمل حاله في aria-checked أيضًا، فيُكتب مع كل تغييرٍ لحقله: من الرسم ومن ضغطة المستخدم
+  function swAria(inp) { if (inp && inp.getAttribute("role") === "switch") inp.setAttribute("aria-checked", inp.checked ? "true" : "false"); }
+  // ★ (م5-2، القرار 176: DESIGN-SPEC §١ البند ٧ و§٦-١) التأكيد داخل الصفحة بدل حوار المتصفح (confirm): لوحةٌ تحت صفّ الزر بنصّ الحوار نفسه
+  // حرفًا (textContent، وأسطره بـ pre-wrap)، وزرّان: الفعل بلون الخطر و«إلغاء». التركيز إلى «إلغاء»، وEscape يلغي، والتركيز يعود إلى الزر،
+  // والفعل لا يجري إلا بالضغطة الثانية ثم يجري كما كان يجري بعد الحوار. لوحةٌ واحدة في الصفحة: تأكيدٌ جديد أو تبديل الموقع يلغي ما قبله.
+  // بلا معرّفٍ في options.html (لوحةٌ تُبنى وتُزال)، ومعرّف نصّها للوصف وحده
+  // (مراجعة م5-2) وما يُلغيه تغيّر السياق (تبديل الموقع أو التبويب، أو تغيّر حقلٍ بُني منه نصّ اللوحة) يُلغى بلا نقل التركيز (keep):
+  // التركيز حيث وضعه المستخدم، لا إلى زرٍّ في تبويبٍ يُخفى. ولوحةٌ نصُّها من حقلٍ (deps) تُلغى متى تغيّر الحقل وهي مفتوحة: حوار المتصفح
+  // كان يمنع تغييره، واللوحة لا تمنعه، فلا يجري فعلٌ غير الذي يقوله نصّها وغير ما يراه المستخدم في الحقل
+  var CFM = { cur: null, n: 0 };
+  function closeConfirm(ok, keep) {
+    var c = CFM.cur;
+    if (!c) return;
+    CFM.cur = null;
+    if (c.box.parentNode) c.box.parentNode.removeChild(c.box);
+    if (!keep && c.anchor && c.anchor.isConnected && !c.anchor.disabled) { try { c.anchor.focus(); } catch (e) {} }
+    if (ok) c.yes(); else if (c.no) c.no();
+  }
+  function askConfirm(anchor, msg, yesLabel, onYes, onNo, deps) {
+    closeConfirm(false);
+    var box = document.createElement("div");
+    box.className = "cfm";
+    box.setAttribute("role", "alertdialog");
+    box.setAttribute("aria-label", "تأكيد");
+    var p = document.createElement("p");
+    p.className = "cfm-msg"; p.id = "cmlCfmMsg" + (++CFM.n); p.textContent = msg;
+    box.setAttribute("aria-describedby", p.id);
+    var row = document.createElement("div"); row.className = "btnrow";
+    var yes = document.createElement("button"); yes.type = "button"; yes.className = "btn-danger cfm-yes"; yes.textContent = yesLabel;
+    var no = document.createElement("button"); no.type = "button"; no.className = "cfm-no"; no.textContent = "إلغاء";
+    row.appendChild(yes); row.appendChild(no);
+    box.appendChild(p); box.appendChild(row);
+    yes.addEventListener("click", function () { if (CFM.cur && CFM.cur.box === box) closeConfirm(true); });
+    no.addEventListener("click", function () { if (CFM.cur && CFM.cur.box === box) closeConfirm(false); });
+    box.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !CFM.cur || CFM.cur.box !== box) return;
+      e.preventDefault(); e.stopPropagation();
+      closeConfirm(false);
+    });
+    // تحت صفّ الزر (‎.btnrow‎ أو ‎.row‎) في بطاقته؛ وفي قشرةٍ بلا الزر بجوار سطر الحال
+    var after = anchor && anchor.closest ? (anchor.closest(".btnrow, .row") || anchor) : null;
+    if (!after || !after.parentNode) { after = null; }
+    if (after) revealEl(after);   // تبويب الزر أولًا: تبديل التبويب يلغي لوحةً في غيره
+    CFM.cur = { box: box, anchor: anchor, yes: onYes, no: onNo, deps: (deps || []).filter(Boolean) };
+    if (after) after.parentNode.insertBefore(box, after.nextSibling);
+    else document.body.appendChild(box);
+    try { no.focus(); } catch (e) {}
+  }
   // ★ (ر8-د — N4) نصٌّ بمقاطع: السلسلة نصٌّ، و{ltr: …} مضيفٌ أو مسارٌ في <bdi dir="ltr"> — والفواصل العربية بين المعزولات خارجها، فلا
   // يقلبها الخطّ اللاتيني حولها («claude.ai. platform.claude.com/docs.» كانت تُرسم بنقاطٍ مكان الفواصل)
   function setParts(id, parts) {
@@ -254,8 +304,7 @@
         ops.forEach(function (o) {
           if (o.op === "del") {
             if (m[o.k] !== undefined && (o.ifv === undefined || m[o.k] === o.ifv)) { delete m[o.k]; rep.del++; }
-          } else if (o.op === "set" && /^[0-9a-f]{16}$/.test(o.k) && typeof o.v === "string" &&
-                     o.v.length <= (C.BLOCK_VAL_MAX || 8000)) { m[o.k] = o.v; rep.set++; }
+          } else if (o.op === "set" && /^[0-9a-f]{16}$/.test(o.k) && typeof o.v === "string") { m[o.k] = o.v; rep.set++; } // ★ (هـ5-ز) بلا حدّ طولٍ على الجهاز
           else rep.skipped++;
         });
         all[LANG] = m;
@@ -300,6 +349,27 @@
   function fileSuffix() { return isAll() ? "-كل-المواقع" : DOM === "app" ? "" : "-" + DOM; }
 
   // ---------- حول الإضافة، ونصوص الخصوصية من جدول النطاقات ----------
+  // ★ (م10-أ، ٣ رجب ١٤٤٨هـ) «أين تعمل»: كل موقعٍ مشحون (C.shipped، ولكلٍّ قاموسه وسكربته في المانيفست) باسمه وعنوانه، ثم ما يُعرَّب فيه كما تفعله
+  // هذه النسخة: «الواجهة» (قاموسه)، و«والمقالات» إن كان في فهرس متونه المشحون (bodies/<موقع>/<لغة>/index.json، ملفٌّ من الحزمة) صفحةٌ واحدة
+  // على الأقل — لا من meta.bodies، فموقعٌ أُعدّ لمتونٍ لم تُشحن بعد (الأكاديمية ووثائق Claude Code) لا يُنسب إليه ما لا يأتي معها. ويفحصه _optionstest
+  function siteWhat(id) { var x = COVER[id]; return "الواجهة" + (x && x.pages > 0 ? " والمقالات" : ""); }
+  function fillSites(what) {
+    var ps = $("privSites");
+    if (!ps) return;
+    ps.textContent = "";
+    SHIPPED.forEach(function (d, i) {
+      if (i) ps.appendChild(document.createTextNode(i === SHIPPED.length - 1 ? (what ? "؛ و" : " و") : (what ? "؛ " : "، ")));
+      ps.appendChild(document.createTextNode("«" + d.name + "» ("));
+      var b = document.createElement("bdi"); b.dir = "ltr"; b.textContent = C.siteLabel(d.id);
+      ps.appendChild(b); ps.appendChild(document.createTextNode(")"));
+      if (what) {
+        ps.appendChild(document.createTextNode(": "));
+        var w = document.createElement("span"); w.className = "what"; w.setAttribute("data-site", d.id); w.textContent = siteWhat(d.id);
+        ps.appendChild(w);
+      }
+    });
+    if (what) ps.setAttribute("data-what", "1"); else ps.removeAttribute("data-what");
+  }
   function fillAbout() {
     try {
       var m = chrome.runtime.getManifest();
@@ -308,16 +378,9 @@
       $("aboutName").textContent = m.short_name || m.name || "تعريب كلود"; // ★ (ر9-ج) الاسم المختصر بالقرار 100
       $("aboutVersion").textContent = m.version_name || ("v" + (m.version || "—"));
     } catch (e) {}
-    var ps = $("privSites");
-    if (ps) {
-      ps.textContent = "";
-      SHIPPED.forEach(function (d, i) {
-        if (i) ps.appendChild(document.createTextNode(i === SHIPPED.length - 1 ? " و" : "، "));
-        ps.appendChild(document.createTextNode("«" + d.name + "» ("));
-        var b = document.createElement("bdi"); b.dir = "ltr"; b.textContent = C.siteLabel(d.id);
-        ps.appendChild(b); ps.appendChild(document.createTextNode(")"));
-      });
-    }
+    // ★ (م10-أ) المواقع كما تُشحن: الأسماء من المشحون في الجدول فورًا، ثم ما يُعرَّب في كلٍّ منها بعد قراءة فهارس المتون المشحونة
+    fillSites(false);
+    loadCovers(ALL_IDS, function () { fillSites(true); });
     var pl = $("privLiveSites");
     if (pl) pl.textContent = namesOf(ALL_IDS.filter(function (d) { return capsOf(d).live.on; })) || "لا موقع";
     var pk = $("privScanKinds");
@@ -399,6 +462,26 @@
   var renderD = "app";
   function useDomain(d) { renderD = d; BASE = stringsOf(d); BASE_KEYS = Object.keys(BASE); }
   var SEARCH_CAP = 60; // سقف العرض: القاموس عشرات الآلاف، ورسمُها كلها يجمّد الصفحة
+  // ★ (هـ5-ن) الأقرب إلى المطلوب يُختار قبل القصّ لا بعده: كان البحث يأخذ أول SEARCH_CAP مطابقةً
+  // بترتيب مفاتيح القاموس ثم يرتّبها، فيغيب المطابقُ التامّ خلف ما هو أطول منه متى زادت المطابقات
+  // على السقف (والدمج يُدرج المفاتيح الجديدة في مواضعها فيدفعه إلى ما بعد السقف). يُمسح الآن كل
+  // مفتاحٍ كما كان، ويُحفظ أفضلُ SEARCH_CAP وحدها بهذا الترتيب: المفتاح يساوي البحث، ثم الترجمة
+  // تساويه، ثم المفتاح يبدأ به، ثم الترجمة تبدأ به، ثم الأقصر، ثم الترتيب الأبجدي — والباقي يُعدّ
+  // في «لم تُعرض». والتعادل التامّ يبقى بترتيب المسح كما كان في الفرز القديم.
+  function hitRank(nk, nv, q) {
+    return (nk === q ? 0 : 8) + (nv === q ? 0 : 4) + (nk.indexOf(q) === 0 ? 0 : 2) + (nv.indexOf(q) === 0 ? 0 : 1);
+  }
+  function hitCmp(a, b) { return a.r - b.r || a.k.length - b.k.length || a.k.localeCompare(b.k); }
+  // يُدخل العنصر في قائمة «الأفضل» المرتّبة إن سبق آخرَها، ولا تتجاوز السقف؛ والبحث فيها ثنائي،
+  // فكلفة المطابقات الكثيرة مقارنةٌ واحدة بالأخير غالبًا (لا فرزٌ لآلاف النتائج بـ localeCompare)
+  function keepBest(top, item) {
+    var n = top.length;
+    if (n >= SEARCH_CAP && hitCmp(item, top[n - 1]) >= 0) return;
+    var lo = 0, hi = n;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (hitCmp(item, top[mid]) < 0) hi = mid; else lo = mid + 1; }
+    top.splice(lo, 0, item);
+    if (top.length > SEARCH_CAP) top.pop();
+  }
 
   function termRow(en, value, opts) {
     // السطر يعمل على نطاقه الذي رُسم فيه (في «الكل» تتجاور أسطر نطاقاتٍ مختلفة)
@@ -532,8 +615,9 @@
     reconData(scopeIds(), function (rows) {
       if (gen !== reconGen) return;
       var live = rows.filter(function (x) { return (x.r.same.length || x.r.diff.length) && !x.dismissed; });
-      if (!live.length) { box.classList.add("hidden"); return; }
+      if (!live.length) { box.classList.add("hidden"); markTab("dictionary", ""); return; }
       box.classList.remove("hidden");
+      markTab("dictionary", "فيه تنبيه: تصحيحاتك بعد تحديث الإضافة");
       var nSame = 0, nDiff = 0;
       live.forEach(function (x) { nSame += x.r.same.length; nDiff += x.r.diff.length; });
       var el = $("reconLines");
@@ -572,24 +656,25 @@
         if (!todo.length) return;
         var n = 0; todo.forEach(function (x) { n += x.r.same.length; });
         var where = todo.map(function (x) { return qn(x.d) + ": " + arCount(x.r.same.length, N.fix); }).join("، ");
-        if (!confirm("سيُحذف من تصحيحاتك ما يطابق نصّ القاموس حرفًا بحرف — " + where + ".\n\n" +
+        askConfirm($("reconDropSame"), "سيُحذف من تصحيحاتك ما يطابق نصّ القاموس حرفًا بحرف — " + where + ".\n\n" +
           "لن يتغيّر شيء فيما تراه على الشاشة — القاموس يعطي النصّ نفسه.\n" +
-          "والفائدة أن ترى أي تحسين لاحق في هذه النصوص.\n\nأتتابع؟")) return;
-        var k = 0, del = 0, failed = null;
-        (function next() {
-          if (k >= todo.length || failed) {
-            renderTerms(); renderRecon();
-            if (failed) { flash($("termsStatus"), failed === "stale" ? STALE_MSG : "تعذّر الحفظ."); return; }
-            flash($("termsStatus"), "حُذف ما يطابق القاموس (" + arCount(del, N.fix) + ") ✓ (ما تراه على الشاشة لم يتغيّر)");
-            return;
-          }
-          var x = todo[k++];
-          // ifv: لا يُحذف إلا ما بقي كما رآه المستخدم (تعديلٌ وصل بين العرض والتأكيد يبقى)
-          editTerms(x.d, x.r.same.map(function (key) { return { op: "del", k: key, ifv: x.ov[key] }; }), function (err, rep) {
-            if (err) failed = err; else del += rep.del;
-            next();
-          }, gen0);
-        })();
+          "والفائدة أن ترى أي تحسين لاحق في هذه النصوص.\n\nأتتابع؟", "نعم، احذف المطابقة", function () {
+          var k = 0, del = 0, failed = null;
+          (function next() {
+            if (k >= todo.length || failed) {
+              renderTerms(); renderRecon();
+              if (failed) { flash($("termsStatus"), failed === "stale" ? STALE_MSG : "تعذّر الحفظ."); return; }
+              flash($("termsStatus"), "حُذف ما يطابق القاموس (" + arCount(del, N.fix) + ") ✓ (ما تراه على الشاشة لم يتغيّر)");
+              return;
+            }
+            var x = todo[k++];
+            // ifv: لا يُحذف إلا ما بقي كما رآه المستخدم (تعديلٌ وصل بين العرض والتأكيد يبقى)
+            editTerms(x.d, x.r.same.map(function (key) { return { op: "del", k: key, ifv: x.ov[key] }; }), function (err, rep) {
+              if (err) failed = err; else del += rep.del;
+              next();
+            }, gen0);
+          })();
+        });
       });
     });
   }
@@ -696,14 +781,19 @@
       var hits = [], truncated = 0;
       var lexMode = filter === "lex" && !!LEX;
       if (((filter === "all" || filter === "dict") && searching) || lexMode) {
+        var best = [], matched = 0;
         for (var i = 0; i < BASE_KEYS.length; i++) {
           var k = BASE_KEYS[i];
           if (ov[k] !== undefined) continue;                       // معروضة في «تصحيحاتك»
           if (lexMode && !LEX[k]) continue;
-          if (q && norm(k).indexOf(q) < 0 && norm(BASE[k]).indexOf(q) < 0) continue;
-          if (hits.length < SEARCH_CAP) hits.push(k); else truncated++;
+          var nk = norm(k), nv = null;
+          if (q && nk.indexOf(q) < 0) { nv = norm(BASE[k]); if (nv.indexOf(q) < 0) continue; }
+          if (nv === null) nv = norm(BASE[k]);
+          matched++;
+          keepBest(best, { k: k, r: hitRank(nk, nv, q) });          // (هـ5-ن) الأفضل قبل القصّ
         }
-        hits.sort(function (a, b) { return a.length - b.length || a.localeCompare(b); }); // الأقصر أقرب للمطلوب
+        hits = best.map(function (h) { return h.k; });
+        truncated = matched - hits.length;
       }
 
       // ٣) غير المترجَم — ما جلبه آخر فحص (يُعرض في تصفيته وحدها لئلا يزدحم «الكل»)
@@ -712,11 +802,16 @@
         var pool = ((sr && sr.list) || []).concat((sr && sr.varList) || []);
         // المعروض قد يكون أقل من الحقيقي (حدّ الحجم، ★ ر29-ز: لا حالة له اليوم) — نُظهر الحقيقي في العنوان
         missTotal = (sr && sr.missing) || pool.length;
+        // (هـ5-ن) كالقاموس: الأفضل قبل القصّ (لا ترجمة هنا، فالترتيب بالمفتاح وحده)
+        var bestM = [], missMatched = 0;
         pool.forEach(function (k2) {
-          if (q && norm(k2).indexOf(q) < 0) return;
-          if (missing.length < SEARCH_CAP) missing.push(k2); else missTrunc++;
+          var n2 = norm(k2);
+          if (q && n2.indexOf(q) < 0) return;
+          missMatched++;
+          keepBest(bestM, { k: k2, r: hitRank(n2, "", q) });
         });
-        missing.sort(function (a, b) { return a.length - b.length || a.localeCompare(b); });
+        missing = bestM.map(function (h) { return h.k; });
+        missTrunc = missMatched - missing.length;
         if (sr && sr.capped) missTrunc += Math.max(0, missTotal - pool.length); // المقصوص لا يُعرض أصلاً
       }
 
@@ -726,7 +821,7 @@
         if (filter === "missing") {
           empty(sr && sr.status === "done"
             ? (missTotal ? "لا نتائج مطابقة لبحثك في غير المترجَم." : "لا نصوص غير مترجَمة — المصدر مطابق لآخر فحص ✓")
-            : "لم يُجرَ فحص بعد. شغّله من «فحص الترجمة» أعلاه.");
+            : "لم يُجرَ فحص بعد. شغّله من «فحص الترجمة» في تبويب «الترجمة».");
         } else if (filter === "dict") {
           empty(searching ? "لا نتائج مطابقة في قاموس الإضافة." : "اكتب حرفين على الأقل للبحث في قاموس الإضافة.");
         } else if (filter === "mine") {
@@ -769,7 +864,7 @@
       if (missing.length) {
         group(list, "غير المترجَم من الفحص (" + missing.length + (missTrunc ? " من " + missTotal : "") + ") — اكتب الترجمة واضغط «ترجمة»");
         missing.forEach(function (k4) { list.appendChild(termRow(k4, "", { mine: false, missing: true, tag: "غير مترجَم" })); });
-        if (missTrunc) more("وهناك أيضًا " + arCount(missTrunc, N.text) + " لم تُعرض — ضيّق البحث، أو ترجمها دفعةً بأزرار «تنزيل أمر الترجمة» ثم «استيراد الترجمات» أدناه.");
+        if (missTrunc) more("وهناك أيضًا " + arCount(missTrunc, N.text) + " لم تُعرض — ضيّق البحث، أو ترجمها دفعةً بأزرار «تنزيل أمر الترجمة» ثم «استيراد الترجمات» في بطاقة «استيراد التصحيحات وتصديرها».");
       }
       if (hits.length) {
         group(list, "قاموس الإضافة (" + hits.length + (truncated ? " من " + (hits.length + truncated) : "") + ")");
@@ -956,7 +1051,8 @@
     if (!capsOf(d).bodies.on || !sec || !sec.blocks || typeof sec.blocks !== "object" || Array.isArray(sec.blocks)) return out;
     Object.keys(sec.blocks).forEach(function (k) {
       var v = sec.blocks[k];
-      if (/^[0-9a-f]{16}$/.test(k) && typeof v === "string" && v.trim() && v.length <= (C.BLOCK_VAL_MAX || 8000) &&
+      // ★ (هـ5-ز) لا تُهمَل فقرةٌ لطولها: الأطول من BLOCK_VAL_MAX (حدّ المزامنة وحدها) يُستورد ويبقى على هذا الجهاز
+      if (/^[0-9a-f]{16}$/.test(k) && typeof v === "string" && v.trim() &&
           CMLShared.parseTemplate(v)) out[k] = v.trim();
     });
     return out;
@@ -991,6 +1087,7 @@
     sel.value = isAll() ? "" : DOM;
     var st = $("importAskStatus");
     if (st) flash(st, "");
+    revealEl(box);   // ★ (م5-1) السؤال يُرى في تبويبه ولو انتقل المستخدم إلى غيره قبل أن يُقرأ الملف
     box.classList.remove("hidden");
     try { sel.focus(); } catch (e) {}
     // إغلاق السؤال: التركيز إلى زرّ الاستيراد قبل الإخفاء — وإلا سقط إلى body مع العنصر المخفي
@@ -1018,6 +1115,8 @@
     var reader = new FileReader();
     reader.onload = function () {
       var obj; try { obj = JSON.parse(reader.result); } catch (e) { flash(statusEl, "ملف غير صالح."); return; }
+      // ★ (م8، DESIGN-SPEC §٤ «ملفّان لا يلتبسان») ملف الإعدادات نوعٌ آخر في حقله: لا يُستورد تصحيحاتٍ ولا يُسأل عن موقعه، وتسمّي الجملة مكانه
+      if (isObj(obj) && obj._kind === CFG_KIND) { flash(statusEl, CFG_NOT_TERMS, true); return; }
       // أقسام بحسب النطاق: domains للنسخة الشاملة، وdomain لنطاقٍ واحد، والملف بلا نطاق يُسأل عنه
       var sections = [], unknown = [];
       // حقلا الموقع يُقرآن من الملف المنظَّم وحده: «domain» في كائنٍ مسطّح نصٌّ من الواجهة لا اسمُ موقع
@@ -1083,37 +1182,38 @@
       (newer ? "\n\n(الملف من إصدارٍ أحدث من الإضافة: يُستورد منه ما تفهمه هذه النسخة — التصحيحات والقواعد والفقرات — ويُترك غيره.)" : "") +
       "\n\n⚠ ملف الترجمة يغيّر نصوص الأزرار والتسميات — فلا تستورد إلا من مصدر تثق به.\n\nأتتابع؟";
     readGen(function (gen0) {
-      if (!confirm(msg)) { flash(statusEl, "أُلغي الاستيراد."); return; }
-      var k2 = 0, sum = { plain: 0, pat: 0, skip: 0, capped: 0, blocks: 0, local: 0 }, failed = null;
-      (function next() {
-        if (k2 >= sections.length || failed) {
-          renderTerms(); renderBlocks(); renderStats();
-          if (failed) { flash(statusEl, failed); return; }
-          var m2 = "تم استيراد " + arCount(sum.plain + sum.pat, N.line, true) + " ✓";
-          if (sum.pat) m2 += " (منها قواعد ذكية: " + arCount(sum.pat, N.rule) + ")";
-          if (sum.blocks) m2 += " و" + arCount(sum.blocks, N.para);
-          // ★ (ر29-ي) لا يُهمَل سطرٌ لطوله: الطويل يُستورد ويبقى على هذا الجهاز ويُقال عدده (وحدُّ تصحيح الفقرة BLOCK_VAL_MAX باقٍ لمساحتها)
-          if (sum.local) m2 += " — ومنها " + arCount(sum.local, N.line) + " " + SYNC_LIMIT_TXT + " تبقى على هذا الجهاز وحده ولا تُرفع إلى مزامنة حسابك";
-          if (sum.skip) m2 += " — وأُهمل ما لا يصلح (قاعدةٌ ذكية غير صالحة، أو سطرٌ بلا ترجمة، أو تصحيح فقرةٍ أطول من حدّها: " + arCount(sum.skip, N.line) + ")";
-          if (sum.capped) m2 += " — وما تجاوز الحدَّ الأقصى لم يُستورد: " + arCount(sum.capped, N.line);
-          flash(statusEl, m2);
-          return;
-        }
-        var sec = sections[k2++];
-        var afterPairs = function (res) {
-          if (res.error) { failed = res.error; next(); return; }
-          sum.plain += res.plain; sum.pat += res.pat; sum.skip += res.skip; sum.capped += res.capped; sum.local += res.local || 0;
-          if (!sec.bkeys.length) { next(); return; }
-          // تصحيحات الفقرات إلى مساحتها (مفاتيحُها بصمات، وقوالبها فُحصت في parseBlocks)
-          editBlocks(sec.d, sec.bkeys.map(function (k) { return { op: "set", k: k, v: sec.blocks[k], cap: 1 }; }), function (err, rep) {
-            if (err) failed = err === "stale" ? STALE_MSG : "تعذّر حفظ تصحيحات الفقرات.";
-            else { sum.blocks += rep.set; sum.skip += rep.skipped; sum.capped += rep.capped; }
-            next();
-          }, gen0);
-        };
-        if (sec.keys.length) importInto(sec.d, sec.pairs, sec.keys, afterPairs, gen0);
-        else afterPairs({ plain: 0, pat: 0, skip: 0, capped: 0 });
-      })();
+      askConfirm($("scanImportBtn") || statusEl, msg, "نعم، استورد", function () {
+        var k2 = 0, sum = { plain: 0, pat: 0, skip: 0, capped: 0, blocks: 0, local: 0 }, failed = null;
+        (function next() {
+          if (k2 >= sections.length || failed) {
+            renderTerms(); renderBlocks(); renderStats();
+            if (failed) { flash(statusEl, failed); return; }
+            var m2 = "تم استيراد " + arCount(sum.plain + sum.pat, N.line, true) + " ✓";
+            if (sum.pat) m2 += " (منها قواعد ذكية: " + arCount(sum.pat, N.rule) + ")";
+            if (sum.blocks) m2 += " و" + arCount(sum.blocks, N.para);
+            // ★ (ر29-ي) لا يُهمَل سطرٌ لطوله: الطويل يُستورد ويبقى على هذا الجهاز ويُقال عدده (وحدُّ تصحيح الفقرة BLOCK_VAL_MAX باقٍ لمساحتها)
+            if (sum.local) m2 += " — ومنها " + arCount(sum.local, N.line) + " " + SYNC_LIMIT_TXT + " تبقى على هذا الجهاز وحده ولا تُرفع إلى مزامنة حسابك";
+            if (sum.skip) m2 += " — وأُهمل ما لا يصلح (قاعدةٌ ذكية غير صالحة، أو سطرٌ بلا ترجمة، أو تصحيح فقرةٍ أطول من حدّها: " + arCount(sum.skip, N.line) + ")";
+            if (sum.capped) m2 += " — وما تجاوز الحدَّ الأقصى لم يُستورد: " + arCount(sum.capped, N.line);
+            flash(statusEl, m2);
+            return;
+          }
+          var sec = sections[k2++];
+          var afterPairs = function (res) {
+            if (res.error) { failed = res.error; next(); return; }
+            sum.plain += res.plain; sum.pat += res.pat; sum.skip += res.skip; sum.capped += res.capped; sum.local += res.local || 0;
+            if (!sec.bkeys.length) { next(); return; }
+            // تصحيحات الفقرات إلى مساحتها (مفاتيحُها بصمات، وقوالبها فُحصت في parseBlocks)
+            editBlocks(sec.d, sec.bkeys.map(function (k) { return { op: "set", k: k, v: sec.blocks[k], cap: 1 }; }), function (err, rep) {
+              if (err) failed = err === "stale" ? STALE_MSG : "تعذّر حفظ تصحيحات الفقرات.";
+              else { sum.blocks += rep.set; sum.skip += rep.skipped; sum.capped += rep.capped; }
+              next();
+            }, gen0);
+          };
+          if (sec.keys.length) importInto(sec.d, sec.pairs, sec.keys, afterPairs, gen0);
+          else afterPairs({ plain: 0, pat: 0, skip: 0, capped: 0 });
+        })();
+      }, function () { flash(statusEl, "أُلغي الاستيراد."); });
     });
   }
 
@@ -1173,9 +1273,12 @@
       "   MCP، API، SDK، CLI، JSON، URL، PDF، CSV، GitHub، Google، Slack، Chrome، Windows،",
       "   macOS، Linux، iOS، Android، وأسماء الملفات والمسارات والتعليمات البرمجية.",
       // ★ (ت14-هـ0، ٢٦ جمادى الأولى ١٤٤٨هـ — القرار 141 والقرار 142) لا يُجمع اسمٌ عربي ومقابله الإنجليزي بين قوسين في أي نص
-      "3) أسماء الميزات الكبرى بالعربية وحدها، بلا قوسين ولا مقابلٍ إنجليزي، في العناوين والأزرار والجُمل:",
-      "   المشاريع، والمُخرَجات، والمهارات، والموصّلات، والذاكرة، والبرمجة؛ ويبقى Cowork بحروفه.",
-      "   ملاحظة: «Code» تعني «البرمجة» لا «الأكواد».",
+      // ★ (هـ5-ي3 — القرار 230، RULES §3 البند 11) الصيغة الرسمية لواجهة Claude: ثلاثةٌ بالعربية وحدها، والمكونات الإضافية بصيغتها، وأربعةٌ بحروفها
+      // اللاتينية بلا مقابلٍ عربي (Code اسمُ تبويب المنتج لا «البرمجة»)؛ ولا يُجمع اسمٌ عربي ومقابله الإنجليزي بين قوسين (القرار 141)
+      "3) أسماء الميزات الكبرى بلا قوسين ولا مقابلٍ من اللغة الأخرى، في العناوين والأزرار والجُمل:",
+      "   بالعربية وحدها: المشاريع، والموصلات، والذاكرة، والمكونات الإضافية (والمفرد «المكون الإضافي» بالتذكير).",
+      "   وبحروفها اللاتينية بلا مقابلٍ عربي: Artifacts (والمفرد Artifact)، وSkills (والمفرد Skill)، وCode، وCowork.",
+      "   ملاحظة: «Code» اسمُ تبويب المنتج فيبقى Code، لا «البرمجة» ولا «الأكواد».",
       "4) إن كان النص علامة تجارية أو رمزًا برمجيًّا لا يُترجم، اجعل ترجمته مطابقة للأصل.",
       "5) حافظ على الرموز في مواضعها: %d و{...} والنقاط الثلاث … وعلامات مثل ×.",
       "6) وحّد ترجمة المصطلح الواحد في كل النصوص.",
@@ -1223,7 +1326,8 @@
     try { url = chrome.runtime.getURL("bodies/" + d + "/" + LANG + "/index.json"); } catch (e) {}
     if (!url || typeof fetch !== "function") { COVER[d] = null; cb(null); return; }
     // (ر24-د2) ملفٌّ من الحزمة نفسها (chrome.runtime.getURL أعلاه)، وcredentials:"omit" لبوابة الجلب (fetch-gate.mjs) إذ الرابط في متغيّر
-    fetch(url, { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
+    // (هـ3) ومعه redirect:"error" للسبب نفسه: البوابة لا تعرف أصل المتغيّر، وملف الحزمة لا يحوَّل فلا يتغيّر شيء
+    fetch(url, { credentials: "omit", redirect: "error" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
       if (!x || typeof x !== "object") COVER[d] = null;
       else COVER[d] = {
         pages: typeof x.pages === "number" ? x.pages : (Array.isArray(x.shards) ? x.shards.length : 0),
@@ -1330,10 +1434,10 @@
                 (r.source === "llms" ? "العناوين" : "النصوص") + " <b>" + numOf(r.found) + "</b>، وغيرُ المترجَم منها <b>" +
                 numOf(r.missing) + "</b>.") +
                 ((r.missing || 0)
-                  ? " <b>لترجمتها:</b> «تنزيل أمر الترجمة» ثم «استيراد الترجمات» أدناه، أو اختر «غير المترجَم» في التصفية."
+                  ? " <b>لترجمتها:</b> «تنزيل أمر الترجمة» ثم «استيراد الترجمات» في بطاقة «استيراد التصحيحات وتصديرها»، أو اختر «غير المترجَم» في التصفية."
                   : " المصدر مطابق لآخر فحص ✓");
             } else {
-              html = "قاموس " + esc(qn(d)) + ": " + sz(d) + ". لقياس نسبة التغطية وجلب غير المترجَم، شغّل «فحص الترجمة» أعلاه.";
+              html = "قاموس " + esc(qn(d)) + ": " + sz(d) + ". لقياس نسبة التغطية وجلب غير المترجَم، شغّل «فحص الترجمة» في تبويب «الترجمة».";
             }
           } else {
             // ★ (ر8-د — N5) المجموع من أحجام المواقع المشحونة: نصوص الواجهة وفقرات المقالات والكلمات العربية
@@ -1410,13 +1514,16 @@
     rtldoc: { res: C.K.RTLDOC_RESULT, req: C.K.RTLDOC_REQUEST, cap: "rtlDoc", wait: 20, kind: "rtldoc" },
   };
   var JOB = { scan: null, rtldoc: null };
-  // ملاحظةٌ عابرة لكل موقع: {k: "sent"|"noTab"|"stalled"|"stopped"|"master"|"off"|"noAccess"}
+  // ملاحظةٌ عابرة لكل موقع: {k: "sent"|"noTab"|"stalled"|"stopped"|"master"|"off"|"noAccess"|"outside"} (وoutside معها why: سببُه من المحرّك)
   var NOTE = { scan: {}, rtldoc: {} };
   // سطرُ ختام آخر تشغيلٍ في «الكل» (صفًّا واحدًا كان أو المواقع كلها) — يبقى حتى تشغيلٍ آخر أو تبديل الموقع
   var END = { scan: "", rtldoc: "" };
   function stalled(r) { return !r.at || Date.now() - r.at > C.HEARTBEAT_STALL_MS; }
   // أين يُفتح التبويب: المضيف ومساره (platform.claude.com/docs) — صفحاتُ المضيف خارج المسار لا تفحص
   function tabWhere(d) { return C.siteLabel(d) || hostOf(d); }
+  // ★ (ت20-20) موقعٌ تعمل فيه الإضافة على صفحاتٍ بعينها لا يقود إليها عنوانه المختصر (الوثائق القانونية): الصفحة التي تُفتح للفحص بعنوانها، وإلا ""
+  function pageOnly(d) { var p = C.openAt(d); return p && p !== C.siteLabel(d) ? p : ""; }
+  function reopenText(d) { var p = pageOnly(d); return p ? "افتح " + p : "افتحه"; }
   // لماذا لا يعمل موقعٌ الآن — ثلاثة أسبابٍ متمايزة ولكلٍّ علاجُه (ج٣): الرئيس، أو مفتاحه، أو وصول المتصفح
   function offReason(d) { return !RUN.master ? "master" : RUN.site[d] === false ? "off" : RUN.access[d] === false ? "noAccess" : null; }
   function jobRender(kind) { if (kind === "scan") renderScanSection(); else renderRtlDocSection(); }
@@ -1516,7 +1623,7 @@
     if (!old) { if (cb) cb(); return; }
     getD(d, [K.res], function (s) {
       var cur = s[K.res];
-      if (cur && cur.status !== "running") { if (cb) cb(); return; }
+      if (cur && cur.status !== "running" && !cur.outside) { if (cb) cb(); return; }
       var p = {}; p[K.res] = old;
       setD(d, p, function () { if (cb) cb(); });
     });
@@ -1539,7 +1646,9 @@
         jobRender(run.kind);
         return;
       }
-      if (run.prev) delete run.prev[d];
+      // ★ (ت20-20) تبويبٌ على صفحةٍ خارج مسارات الموقع أجاب بسببه ولم يفحص: السبب ملاحظة، والنتيجة السابقة تعود كحال من لم يُجب
+      if (r.outside) { NOTE[run.kind][d] = { k: "outside", why: r.error }; restorePrev(run, d); }
+      else if (run.prev) delete run.prev[d];
       run.seen.push(d);
       jobRender(run.kind);
       nextInJob(run);
@@ -1617,16 +1726,18 @@
     return isAll() ? "«فحص» في صفّه أو «فحص المواقع كلها»" : "«بدء الفحص»";
   }
   function noteText(kind, d, n) {
-    var h = tabWhere(d), btn = btnName(kind);
-    if (n.k === "sent") return "أُرسل الطلب… تأكّد أن تبويبًا من " + h + " مفتوح.";
+    var h = tabWhere(d), btn = btnName(kind), pg = pageOnly(d);
+    if (n.k === "sent") return pg ? "أُرسل الطلب… تأكّد أن صفحةً تعمل فيها الإضافة مفتوحة (" + pg + " مثلًا)." : "أُرسل الطلب… تأكّد أن تبويبًا من " + h + " مفتوح.";
+    if (n.k === "outside") return String(n.why || "").slice(0, 300);
     if (n.k === "master") return "لم يُفحص: التعريب موقوفٌ بالمفتاح الرئيس.";
     if (n.k === "off") return "لم يُفحص: الموقع متوقّف في جدول «المواقع» — فعّله ليُفحص.";
     if (n.k === "noAccess") return "لم يُفحص: المتصفح لا يصل إلى الموقع — اسمح للإضافة بالوصول إليه من إعدادات الإضافات.";
     if (n.k === "stopped") return "أُوقف الفحص." + (isAll() ? "" : " اضغط " + btn + " متى شئت.");
-    if (n.k === "stalled") return "انقطع الفحص — غالبًا أُغلق تبويب " + h + " أو أُعيد تحميل الإضافة. افتحه وحدّثه ثم أعد الفحص.";
+    if (n.k === "stalled") return "انقطع الفحص — غالبًا أُغلق تبويب " + h + " أو أُعيد تحميل الإضافة. " + reopenText(d) + " وحدّثه ثم أعد الفحص.";
     // noTab
-    return "لم يستجب أي تبويبٍ من " + h + ". الأرجح أنه غير مفتوح، أو مفتوحٌ منذ ما قبل تحديث الإضافة فانفصل عنها. " +
-      "الحل: افتح صفحةً من " + h + " واضغط Ctrl+Shift+R (تحديث كامل) وانتظر اكتمال التحميل، ثم عُد هنا واضغط " + btn + ".";
+    return "لم يستجب أي تبويبٍ من " + h + ". الأرجح أنه غير مفتوح، " + (pg ? "أو مفتوحٌ على صفحةٍ لا تعمل فيها الإضافة، " : "") +
+      "أو مفتوحٌ منذ ما قبل تحديث الإضافة فانفصل عنها. " +
+      "الحل: افتح " + (pg || "صفحةً من " + h) + " واضغط Ctrl+Shift+R (تحديث كامل) وانتظر اكتمال التحميل، ثم عُد هنا واضغط " + btn + ".";
   }
   // المعدود بحسب نوع الماسح: نصوص الواجهة، أو عناوين الصفحات (فهرس llms.txt)
   function foundNoun(d, r) { return (r && r.source === "llms") || capsOf(d).scan.kind === "llms" ? N.title : N.text; }
@@ -1783,7 +1894,7 @@
     if (r.failed) msg += " ⚠ تعذّر جلب " + arCount(r.failed, N.file, true) + "، فالنتيجة ناقصة — أعد الفحص.";
     msg += " آخر فحص: " + hDateTime(r.at) + ".";
     msg += r.missing
-      ? " غيرُ المترجَم في «إدارة قاموس التعريب» أدناه — النِّسَب والقائمة وأدوات الترجمة."
+      ? " غيرُ المترجَم في «إدارة قاموس التعريب» من تبويب «الترجمة» — النِّسَب والقائمة وأدوات الترجمة."
       : " المصدر مطابق لأحدث نسخة من الموقع ✓";
     msg += selNote(r);   // ★ (ر29-د)
     status(datedLine(msg));
@@ -1818,7 +1929,7 @@
       });
       if (!secs.length) {
         flash(st, scannedAny ? "لا نصوص غير مترجَمة في آخر فحص" + (isAll() ? " للمواقع المفحوصة" : "") + "."
-          : "لم يُجرَ فحص بعد — شغّله من «فحص الترجمة» أعلاه.", !scannedAny);
+          : "لم يُجرَ فحص بعد. شغّله من «فحص الترجمة» في تبويب «الترجمة».", !scannedAny);
         return;
       }
       download("أمر-ترجمة-كلود" + fileSuffix() + ".txt", buildPrompt(secs), "text/plain;charset=utf-8");
@@ -1868,7 +1979,7 @@
       (snap.length ? " وفي " + namesOf(snap) + " يأتي الاتجاه من لقطةٍ مشحونة مع الإضافة تُحدَّث مع كل إصدار." : "");
     var el1 = $("rtlEngineV1Why");
     if (el1 && snap.length) el1.textContent = "يصحّح المواضع الأساسية وحدها ويترك بقية الواجهة كما هي، ويوقف لقطة الاتجاه الشاملة في " +
-      namesOf(snap) + ". لا تختره إلا إذا ظهر خللٌ ولم يزل بتحديث الإضافة؛ والأولى أن تختاره للموقع المعطوب وحده من جدول «لكل موقع» أدناه.";
+      namesOf(snap) + ". لا تختره إلا إذا ظهر خللٌ ولم يزل بتحديث الإضافة؛ والأولى أن تختاره للموقع المعطوب وحده من جدول «لكل موقع» بجانبه.";
   }
 
   // حال الورقة الحيّة لكل موقعٍ حيّ في النطاق، وزرُّ إعادة بنائها (ولقطة الإصدار لغيره) — ويُحدَّث
@@ -1924,10 +2035,12 @@
     var cnt = $("rtlDocCount");
     if (!cnt) return;
     var ids = scopeIds().filter(function (d) { return capsOf(d).rtlDoc.on; });
-    setText("rtlDocWarn", ids.length ? "افتح تبويب " + hostsOf(ids) + " واتركه مفتوحًا، ثم اضغط «بدء فحص الاتجاه». يستغرق ثوانيَ معدودة." : "");
+    // ★ (ت20-20) بعنوان صفحةٍ تعمل فيها الإضافة لا بالمضيف وحده: www.anthropic.com وplatform.claude.com وحدهما لا يجيبان الفحص
+    setText("rtlDocWarn", ids.length ? "افتح تبويب " + ids.map(C.openAt).join("، ") + " واتركه مفتوحًا، ثم اضغط «بدء فحص الاتجاه». يستغرق ثوانيَ معدودة." : "");
     jobButtons("rtldoc");
-    if (!ids.length) { cnt.textContent = "لا فحص اتجاهٍ لهذا الموقع"; show("rtlDocBox", false); setText("rtlDocStatus", ""); return; }
+    if (!ids.length) { cnt.textContent = "لا فحص اتجاهٍ لهذا الموقع"; show("rtlDocBox", false); rtlDocExportShow(false); setText("rtlDocStatus", ""); return; }
     readMany(ids, [C.K.RTLDOC_RESULT], function (per) {
+      rtlDocExportShow(ids.some(function (d) { var r = per[d][C.K.RTLDOC_RESULT]; return !!(r && r.status === "done"); }));
       if (ids.length === 1) renderRtlDocOne(ids[0], per[ids[0]][C.K.RTLDOC_RESULT], isAll());
       else {
         show("rtlDocBox", false);
@@ -1935,9 +2048,10 @@
         var st = $("rtlDocStatus");
         if (!st.dataset.flashing) st.textContent = ids.map(function (d) {
           var r = per[d][C.K.RTLDOC_RESULT], n = NOTE.rtldoc[d];
-          return qn(d) + ": " + (n && !r ? noteText("rtldoc", d, n) : !r ? "لم يُجرَ فحص بعد"
-            : r.status === "done" ? (r.uncovered ? "لم يُعكس بعد: " + arCount(r.uncovered, N.rule) : "مضبوط بالكامل ✓")
-            : r.status === "error" ? "تعذّر الفحص" : "جارٍ…");
+          var done = r && r.status === "done" ? (r.uncovered ? "لم يُعكس بعد: " + arCount(r.uncovered, N.rule) : r.skipped ? "لا ثغرة فيما قُرئ ✓" : "مضبوط بالكامل ✓") : "";
+          // ★ (ت20-20) والملاحظة تُقال ولو بقيت نتيجةٌ سابقة (كصفوف فحص الترجمة، scanShort)، وللخطأ سببُه لا اسمُه وحده
+          if (noteShown(n, r)) return qn(d) + ": " + rtlDocWhy(d, r) + (done ? " والمعروض نتيجة الفحص السابق: " + done : "");
+          return qn(d) + ": " + (done || rtlDocWhy(d, r));
         }).join(" · ");
       }
       if (!JOB.rtldoc) ids.forEach(function (d) {
@@ -1946,14 +2060,25 @@
       });
     });
   }
+  // أتُعرض ملاحظة الموقع؟ بلا نتيجةٍ دائمًا، ومع نتيجةٍ سابقة إن لم يكن الطلب جاريًا — كقاعدة فحص الترجمة (renderScanSingle)
+  function noteShown(n, r) { return !!n && (!r || (n.k !== "sent" && r.status !== "running")); }
+  // لِمَ لا نتيجةَ تامّةً للموقع: نصُّه في سطر المواقع كلها، وهو «السبب» في ملف التنزيل (exportRtlDoc)
+  function rtlDocWhy(d, r) {
+    var n = NOTE.rtldoc[d];
+    if (noteShown(n, r)) return noteText("rtldoc", d, n);
+    return !r ? "لم يُجرَ فحص بعد" : r.status === "error" ? "تعذّر الفحص" + (r.error ? ": " + String(r.error).slice(0, 300) : "") : "جارٍ…";
+  }
   function renderRtlDocOne(d, r, prefixed) {
     var cnt = $("rtlDocCount"), st = $("rtlDocStatus"), box = $("rtlDocBox"), h = hostOf(d);
     var pre = prefixed ? qn(d) + ": " : "";
     cnt.style.color = "";
+    // ★ (هـ5-ل — هـ5-ك) الصندوق يُخفى أولًا ولا يُظهره إلا موقعٌ بثغرات في آخر الدالة: كان الرجوع المبكّر لموقعٍ له إشعارٌ بلا نتيجة ولموقعٍ يجري فحصه
+    // يترك قائمة الموقع السابق ظاهرةً حين ينتقل النطاق إليه
+    if (box) box.classList.add("hidden");
     var n = NOTE.rtldoc[d];
-    if (n && !r) {
-      cnt.textContent = pre + (n.k === "noTab" ? "لم يصل الطلب" : n.k === "sent" ? "أُرسل الطلب…" : "انقطع الفحص");
-      if (!st.dataset.flashing) st.textContent = noteText("rtldoc", d, n);
+    if (noteShown(n, r)) {
+      cnt.textContent = pre + (n.k === "noTab" ? "لم يصل الطلب" : n.k === "sent" ? "أُرسل الطلب…" : n.k === "outside" ? "تعذّر الفحص" : "انقطع الفحص");
+      if (!st.dataset.flashing) st.textContent = noteText("rtldoc", d, n) + (r && r.status === "done" ? " ونتيجة الفحص السابق (" + hDate(r.at) + ") باقيةٌ كما هي." : "");
       return;
     }
     if (!r || !r.status) { cnt.textContent = pre + "لم يُجرَ فحص بعد"; if (box) box.classList.add("hidden"); return; }
@@ -1961,7 +2086,7 @@
       // نبض متوقّف ⇒ مات الفاحص — كقاعدة فحص الترجمة
       if (stalled(r)) {
         cnt.textContent = pre + "انقطع الفحص";
-        st.textContent = "توقّف بعد قراءة " + arCount((r.fetched || 0), N.file, true) + " — غالبًا أُغلق تبويب " + h + " أو أُعيد تحميل الإضافة. افتحه وحدّث الصفحة ثم أعد الفحص.";
+        st.textContent = "توقّف بعد قراءة " + arCount((r.fetched || 0), N.file, true) + " — غالبًا أُغلق تبويب " + h + " أو أُعيد تحميل الإضافة. " + reopenText(d) + " وحدّث الصفحة ثم أعد الفحص.";
         return;
       }
       cnt.textContent = pre + "جارٍ الفحص…";
@@ -1978,13 +2103,18 @@
     var unc = r.uncovered || 0;
     var shown = (r.list || []).length;
     if (unc) cnt.textContent = pre + "لم يُعكس بعد: " + arCount(unc, N.rule);
+    else if (r.skipped) cnt.textContent = pre + "✓ لا ثغرة فيما قُرئ"; // ★ (هـ5-ط) لا «بالكامل» وفي الموقع أوراقٌ لم تُقرأ
     else { cnt.textContent = pre + "✓ الاتجاه مضبوط بالكامل"; cnt.style.color = "var(--ok)"; }
     var msg = "فُحص " + arCount((r.files || 0), N.file) + " وفيها " + arCount((r.rules || 0), N.rule) + "، منها ما يذكر يمينًا أو يسارًا (" +
       arCount((r.physical || 0), N.rule) + "): المُعالَج " + (r.covered || 0) +
       " وغيرُ المغطّى " + unc + (unc && shown < unc ? " (يُعرض أول " + shown + ")" : "") +
       "، في " + arCount((r.seconds || 0), N.sec, true) + ".";
+    msg += rtlDocThirdLine(r);   // ★ (هـ5-ل — القرار 253)
     // 404 «إشارات وهمية» لا تُعدّ نقصًا؛ وإخفاق الشبكة الباقي بعد الإعادة هو النقص الحق
     if (r.failed) msg += " ⚠ تعذّر جلب " + arCount(r.failed, N.file, true) + " لخللٍ في الشبكة رغم إعادة المحاولة، فالنتيجة ناقصة — أعد الفحص.";
+    // ★ (هـ5-ط — القرار 212) أوراقٌ على مضيفٍ لا يقرأ منه الفحص: لم تُجلب، فالنتيجة لا تشملها (ويُسمّى المضيف)
+    if (r.skipped) msg += " ⚠ لم يُقرأ " + arCount(r.skipped, N.file, true) + " على مضيفٍ لا يقرأ منه الفحص" +
+      ((r.skippedHosts || []).length ? " (" + r.skippedHosts.join("، ") + ")" : "") + "، فالنتيجة لا تشملها.";
     // ★ (ر8-د2، المراجعة) العددُ بعد تسميته مباشرةً لا بعد جملةٍ معترضة، والفعل مبنيٌّ للمجهول كـ«فُحص» في صدر الرسالة (لا فاعل مذكورًا لـ«تجاهل»)
     if (r.ghosts) msg += " وأُهملت إشاراتٌ وهمية: " + r.ghosts.toLocaleString("en") + "، وهي أسماءٌ تشبه الملفات داخل النصوص لا ملفاتٌ حقيقية، وهذا طبيعي.";
     msg += " وفي التنسيقات التي يكتبها الموقع في عناصره مباشرةً فُحص " + arCount((r.inlineChecked || 0), N.elem) + "، في " +
@@ -1999,10 +2129,38 @@
     (r.list || []).forEach(function (x) {
       var dv = document.createElement("div");
       dv.className = "ditem";
-      dv.textContent = x.sel + " — " + x.prop;
+      dv.textContent = x.sel + " — " + x.prop + (x.src ? " — " + rtlDocSrc(x.src) : "");
       listEl.appendChild(dv);
     });
     box.classList.remove("hidden");
+  }
+  // ★ (هـ5-ك — القرار 251) زرُّ «تنزيل النتيجة كاملة (JSON)» خارج #rtlDocBox: يُرى متى كانت لموقعٍ في النطاق نتيجةٌ تامّة (status "done") —
+  // موقعٌ واحد أو المواقع كلها، بثغراتٍ أو بلا ثغرة — ويُخفى صفُّه بلا نتيجة؛ وexportRtlDoc يكتب كل موقعٍ له نتيجة كما كان. كان داخل الصندوق، والصندوق
+  // يُخفى في نطاق المواقع كلها وفي موقعٍ بلا ثغرة، فلم يستطع المالك تنزيل نتيجة النسخة التجريبية 3
+  function rtlDocExportShow(on) {
+    var b = $("rtlDocExport");
+    if (b && b.parentNode) b.parentNode.classList.toggle("hidden", !on);
+  }
+  // ★ (هـ5-ل — القرار 253) جملةُ أدوات الطرف الثالث المتروكة عمدًا في سطر التفاصيل (thirdParty في النتيجة): لكل أداةٍ عددُ قواعدها واسمها من
+  // C.RTLDOC_THIRD_PARTY، ولا تدخل العنوان ولا الصندوق، فموقعٌ لم يبقَ فيه غيرها عنوانُه عنوانُ الموقع بلا ثغرة. نصٌّ يُكتب بـtextContent
+  function rtlDocThirdLine(r) {
+    var tp = r && r.thirdParty, by = tp && tp.by, out = "";
+    if (!tp || !tp.count || !by || typeof by !== "object") return "";
+    Object.keys(by).forEach(function (id) {
+      var k = Number(by[id]) || 0;
+      if (k <= 0) return;
+      var w = (C.RTLDOC_THIRD_PARTY || []).filter(function (x) { return x.id === id; })[0];
+      out += " وأُبقيت " + arCount(k, N.rule) + " ل" + (w ? w.label : "أداةٍ (" + String(id).slice(0, 40) + ")") +
+        " كما هي عمدًا، فهي أداة طرفٍ ثالث لا تعكسها الإضافة.";
+    });
+    return out;
+  }
+  // ★ (هـ5-ي3) مصدرُ القاعدة غير المغطّاة كما يسمّيه الفحص: ورقةٌ مضمَّنة في رأس الصفحة أو متنها، أو ورقةٌ مربوطة بمضيفها
+  function rtlDocSrc(src) {
+    if (src === "inline:head") return "ورقةٌ مضمَّنة في رأس الصفحة";
+    if (src === "inline:body") return "ورقةٌ مضمَّنة في متن الصفحة";
+    if (/^link:/.test(src)) return "ورقةٌ مربوطة من " + src.slice(5);
+    return "مصدرٌ آخر";
   }
   // النتيجة كاملة تُنزَّل ملفًا — للإرفاق بمسألة على المستودع
   function exportRtlDoc() {
@@ -2013,8 +2171,13 @@
       var file = { _app: "claude-mutarjim", _kind: "rtl-doctor" };
       if (got.length === 1) { file.domain = got[0]; file.result = per[got[0]][C.K.RTLDOC_RESULT]; }
       else { file.domains = {}; got.forEach(function (d) { file.domains[d] = per[d][C.K.RTLDOC_RESULT]; }); }
+      // ★ (هـ9، ١٤ رجب ١٤٤٨هـ — بلاغ المالك: غاب عن ملفه موقعُ الوثائق القانونية ورسالتُه «كاملة») موقعٌ في النطاق بلا نتيجةٍ تامّة يُسمّى في الملف بسببه
+      // وبالصفحة التي تُفتح لفحصه، وفي الرسالة؛ وتبقى الرسالة (لا flash) كي تُقرأ الأسماء. والملف التامّ ورسالته كما كانا حرفًا بحرف
+      var miss = ids.filter(function (d) { return got.indexOf(d) < 0; });
+      if (miss.length) file.notChecked = miss.map(function (d) { return { domain: d, open: C.openAt(d), reason: rtlDocWhy(d, per[d][C.K.RTLDOC_RESULT]) }; });
       download("فحص-الاتجاه-كلود" + fileSuffix() + ".json", JSON.stringify(file, null, 2));
-      flash($("rtlDocStatus"), "نُزّلت النتيجة كاملة ✓");
+      if (miss.length) setText("rtlDocStatus", "نُزّل الملف وفيه نتيجة " + arCount(got.length, N.site, true) + ". ولم يُفحص " + namesOf(miss) + "، وسبب ذلك مذكورٌ في الملف.");
+      else flash($("rtlDocStatus"), "نُزّلت النتيجة كاملة ✓");
     });
   }
 
@@ -2275,18 +2438,19 @@
     }, d);
   }
   function syncWipe() {
-    if (!confirm("سيُمحى كل ما رفعته هذه الإضافة إلى مساحة مزامنة حسابك، للمواقع كلها.\n\n" +
-      "نسخُ أجهزتك المحلية لا تُمسّ. وما دامت المزامنة مفعّلةً على جهازٍ ما فسيُرفع من جديد عند أول تعديل فيه.\n\nأتتابع؟")) return;
-    function done(res) {
-      renderSync();
-      if (res.error) { flash($("syncStatus"), "تعذّر المسح: " + res.error); return; }
-      if (res.empty) { flash($("syncStatus"), "مساحة المزامنة خالية أصلًا — لا شيء يُمحى."); return; }
-      flash($("syncStatus"), "مُحي ما رُفع من حسابك ✓ — نسخ أجهزتك المحلية باقية كما هي." +
-        (res.stateErr ? " (لكن تعذّر تحديث الحال المعروضة: " + res.stateErr + " — أعد فتح الصفحة.)" : ""));
-    }
-    syncAdmin("wipe", null, function (res) {
-      if (!res) { wipeRemote(done); return; }
-      done(res);
+    askConfirm($("syncWipeBtn"), "سيُمحى كل ما رفعته هذه الإضافة إلى مساحة مزامنة حسابك، للمواقع كلها.\n\n" +
+      "نسخُ أجهزتك المحلية لا تُمسّ. وما دامت المزامنة مفعّلةً على جهازٍ ما فسيُرفع من جديد عند أول تعديل فيه.\n\nأتتابع؟", "نعم، امسح ما رُفع", function () {
+      function done(res) {
+        renderSync();
+        if (res.error) { flash($("syncStatus"), "تعذّر المسح: " + res.error); return; }
+        if (res.empty) { flash($("syncStatus"), "مساحة المزامنة خالية أصلًا — لا شيء يُمحى."); return; }
+        flash($("syncStatus"), "مُحي ما رُفع من حسابك ✓ — نسخ أجهزتك المحلية باقية كما هي." +
+          (res.stateErr ? " (لكن تعذّر تحديث الحال المعروضة: " + res.stateErr + " — أعد فتح الصفحة.)" : ""));
+      }
+      syncAdmin("wipe", null, function (res) {
+        if (!res) { wipeRemote(done); return; }
+        done(res);
+      });
     });
   }
 
@@ -2348,25 +2512,26 @@
       (also ? "ويُمحى أولًا ما رُفع من هذا الموقع إلى مساحة مزامنة حسابك؛ فإن تعذّر ذلك لم يُحذف من جهازك شيء.\n"
             : "وما رُفع منه إلى مساحة مزامنة حسابك يبقى هناك، ويعود إلى هذا الجهاز ما دامت المزامنة مفعّلة.\n") +
       "\nلا يمكن التراجع. أتتابع؟";
-    if (!confirm(msg)) return;
-    var keys = C.keysOfDomain(d);
-    syncAdmin("reset", { wipe: also, domain: d, keys: keys }, function (res) {
-      if (!res) {
-        var local = function (extra) {
-          chrome.storage.local.remove(keys, function () { flash($("dangerStatus"), "أُعيد ضبط " + qn(d) + " وحده." + (extra || "")); loadState(); });
-        };
-        if (!also) { local(); return; }
-        wipeRemote(function (r2) {
-          if (r2.error) { flash($("dangerStatus"), "لم يُعَد الضبط ولم يُحذف من جهازك شيء: تعذّر مسح ما رُفع (" + r2.error + ")."); return; }
-          local(r2.empty ? " ولم يكن في حسابك شيء مرفوع منه." : " ومُحي ما رُفع منه ✓");
-        }, d);
-        return;
-      }
-      if (res.error) { flash($("dangerStatus"), "لم يُعَد الضبط ولم يُحذف من جهازك شيء: " + res.error); return; }
-      var extra = !also ? "" : (res.empty ? " ولم يكن في حسابك شيء مرفوع منه." : " ومُحي ما رُفع منه ✓");
-      flash($("dangerStatus"), "أُعيد ضبط " + qn(d) + " وحده." + extra);
-      loadState();
-    });
+    askConfirm($("resetSite"), msg, "نعم، أعد ضبط هذا الموقع", function () {
+      var keys = C.keysOfDomain(d);
+      syncAdmin("reset", { wipe: also, domain: d, keys: keys }, function (res) {
+        if (!res) {
+          var local = function (extra) {
+            chrome.storage.local.remove(keys, function () { flash($("dangerStatus"), "أُعيد ضبط " + qn(d) + " وحده." + (extra || "")); loadState(); });
+          };
+          if (!also) { local(); return; }
+          wipeRemote(function (r2) {
+            if (r2.error) { flash($("dangerStatus"), "لم يُعَد الضبط ولم يُحذف من جهازك شيء: تعذّر مسح ما رُفع (" + r2.error + ")."); return; }
+            local(r2.empty ? " ولم يكن في حسابك شيء مرفوع منه." : " ومُحي ما رُفع منه ✓");
+          }, d);
+          return;
+        }
+        if (res.error) { flash($("dangerStatus"), "لم يُعَد الضبط ولم يُحذف من جهازك شيء: " + res.error); return; }
+        var extra = !also ? "" : (res.empty ? " ولم يكن في حسابك شيء مرفوع منه." : " ومُحي ما رُفع منه ✓");
+        flash($("dangerStatus"), "أُعيد ضبط " + qn(d) + " وحده." + extra);
+        loadState();
+      });
+    }, null, [$("resetSiteSel"), $("resetWipeSync")]);
   }
   function resetAll() {
     var also = !!($("resetWipeSync") && $("resetWipeSync").checked);
@@ -2381,21 +2546,22 @@
         "ويعود إلى هذا الجهاز كاملًا متى أعدتَ تفعيل المزامنة.\n" +
         "ولمحوه معه: ألغِ هذه الرسالة، وعلّم «وامسح أيضًا ما رُفع إلى حسابك في جوجل».\n\n" +
         "لا يمكن التراجع. أتتابع؟";
-    if (!confirm(msg)) return;
-    // عبر العامل: ينتظر فراغ جولة المزامنة ثم يمسح (إن طُلب) ويحذف المحلي ويرفع الجيل
-    syncAdmin("reset", { wipe: also }, function (res) {
-      if (!res) { resetDirect(also); return; }
-      if (res.error) {
-        flash($("dangerStatus"), "لم يُعَد الضبط ولم يُحذف من جهازك شيء: " + res.error +
-          (also ? " — أعد المحاولة، أو أزل العلامة لتقتصر على إعادة الضبط المحلية." : ""));
-        return;
-      }
-      var extra = !also
-        ? " وما رُفع إلى حسابك باقٍ هناك — امسحه بزرّ «مسح ما رُفع من حسابك» في قسم المزامنة."
-        : (res.empty ? " ولم يكن في حسابك شيء مرفوع." : " ومُحي ما رُفع إلى حسابك ✓");
-      flash($("dangerStatus"), "أُعيد ضبط كل شيء." + extra);
-      loadState();
-    });
+    askConfirm($("resetAll"), msg, "نعم، أعد ضبط كل شيء", function () {
+      // عبر العامل: ينتظر فراغ جولة المزامنة ثم يمسح (إن طُلب) ويحذف المحلي ويرفع الجيل
+      syncAdmin("reset", { wipe: also }, function (res) {
+        if (!res) { resetDirect(also); return; }
+        if (res.error) {
+          flash($("dangerStatus"), "لم يُعَد الضبط ولم يُحذف من جهازك شيء: " + res.error +
+            (also ? " — أعد المحاولة، أو أزل العلامة لتقتصر على إعادة الضبط المحلية." : ""));
+          return;
+        }
+        var extra = !also
+          ? " وما رُفع إلى حسابك باقٍ هناك — امسحه بزرّ «مسح ما رُفع من حسابك» في قسم المزامنة."
+          : (res.empty ? " ولم يكن في حسابك شيء مرفوع." : " ومُحي ما رُفع إلى حسابك ✓");
+        flash($("dangerStatus"), "أُعيد ضبط كل شيء." + extra);
+        loadState();
+      });
+    }, null, [$("resetWipeSync")]);
   }
   // المسار المباشر القديم — لبيئةٍ بلا مراسلةٍ مع العامل وحدها (قشور الاختبار)
   function resetDirect(also) {
@@ -2440,36 +2606,37 @@
           if (x.nB) p.push(arCount(x.nB, N.para));
           return "  " + qn(x.d) + ": " + p.join(" و");
         });
-        if (!confirm("سيُحذف من هذا الجهاز كل ما صحّحته في " + (isAll() ? "المواقع كلها" : qn(DOM)) + ":\n" + lines.join("\n") +
+        askConfirm($("clearAllOv"), "سيُحذف من هذا الجهاز كل ما صحّحته في " + (isAll() ? "المواقع كلها" : qn(DOM)) + ":\n" + lines.join("\n") +
           "\n\nويشمل ذلك تصحيحاتِ الواجهة والقواعد الذكية وتصحيحاتِ الفقرات في المقالات.\n" +
-          "ولا يمكن التراجع؛ فإن شئت فصدّر نسخةً أولًا من «تصدير تصحيحاتك فقط».\n\nأتتابع؟")) return;
-        var k = 0, failed = null, got = { t: 0, r: 0, b: 0 };
-        (function next() {
-          if (k >= plan.length || failed) {
-            renderTerms(); renderBlocks(); renderStats(); renderRecon();
-            if (failed) { flash($("termsStatus"), failed === "stale" ? STALE_MSG : "تعذّر حذف بعضها."); return; }
-            flash($("termsStatus"), "حُذفت: " + [got.t ? arCount(got.t, N.fix) : "", got.r ? arCount(got.r, N.rule) : "", got.b ? arCount(got.b, N.para) : ""]
-              .filter(Boolean).join(" و") + ".");
-            return;
-          }
-          var x = plan[k++];
-          // يُحذف ما رآه المستخدم (بقيمته) لا ما وصل بعد التأكيد
-          var ops = Object.keys(x.ov).map(function (key) { return { op: "del", k: key, ifv: x.ov[key] }; })
-            .concat(x.pats.map(function (p) { return { op: "unrule", re: p.re }; }));
-          var afterTerms = function () {
-            if (!x.nB) { next(); return; }
-            editBlocks(x.d, Object.keys(x.bo).map(function (key) { return { op: "del", k: key, ifv: x.bo[key] }; }), function (err, rep) {
-              if (err) failed = err === "stale" ? "stale" : "fail"; else got.b += rep.del;
-              next();
+          "ولا يمكن التراجع؛ فإن شئت فصدّر نسخةً أولًا من «تصدير تصحيحاتك فقط».\n\nأتتابع؟", "نعم، احذف", function () {
+          var k = 0, failed = null, got = { t: 0, r: 0, b: 0 };
+          (function next() {
+            if (k >= plan.length || failed) {
+              renderTerms(); renderBlocks(); renderStats(); renderRecon();
+              if (failed) { flash($("termsStatus"), failed === "stale" ? STALE_MSG : "تعذّر حذف بعضها."); return; }
+              flash($("termsStatus"), "حُذفت: " + [got.t ? arCount(got.t, N.fix) : "", got.r ? arCount(got.r, N.rule) : "", got.b ? arCount(got.b, N.para) : ""]
+                .filter(Boolean).join(" و") + ".");
+              return;
+            }
+            var x = plan[k++];
+            // يُحذف ما رآه المستخدم (بقيمته) لا ما وصل بعد التأكيد
+            var ops = Object.keys(x.ov).map(function (key) { return { op: "del", k: key, ifv: x.ov[key] }; })
+              .concat(x.pats.map(function (p) { return { op: "unrule", re: p.re }; }));
+            var afterTerms = function () {
+              if (!x.nB) { next(); return; }
+              editBlocks(x.d, Object.keys(x.bo).map(function (key) { return { op: "del", k: key, ifv: x.bo[key] }; }), function (err, rep) {
+                if (err) failed = err === "stale" ? "stale" : "fail"; else got.b += rep.del;
+                next();
+              }, gen0);
+            };
+            if (!ops.length) { afterTerms(); return; }
+            editTerms(x.d, ops, function (err, rep) {
+              if (err) { failed = err === "stale" ? "stale" : "fail"; next(); return; }
+              got.t += rep.del; got.r += rep.unrule || 0;
+              afterTerms();
             }, gen0);
-          };
-          if (!ops.length) { afterTerms(); return; }
-          editTerms(x.d, ops, function (err, rep) {
-            if (err) { failed = err === "stale" ? "stale" : "fail"; next(); return; }
-            got.t += rep.del; got.r += rep.unrule || 0;
-            afterTerms();
-          }, gen0);
-        })();
+          })();
+        });
       });
     });
   }
@@ -2557,7 +2724,7 @@
     var hs = document.createElement("div"); hs.className = "host";
     var bd = document.createElement("bdi"); bd.dir = "ltr"; bd.textContent = C.siteLabel(d); hs.appendChild(bd); t1.appendChild(hs);
   }
-  // ★ (ر8-د — N3) جدول «المواقع» بعد «التشغيل»: الموقع والتعريب والحال وحدها؛ ومحرّك الاتجاه ومصدره في قسم الاتجاه (buildRtlSites)
+  // ★ (ر8-د — N3) جدول «المواقع» في «عام»: الموقع والتعريب والحال وحدها؛ ومحرّك الاتجاه ومصدره في قسم الاتجاه (buildRtlSites)
   function buildSites() {
     var body = $("sitesBody");
     if (!body || sitesBuilt) return;
@@ -2577,10 +2744,11 @@
       var t2 = document.createElement("td"); t2.setAttribute("data-label", "التعريب");
       var sw = document.createElement("span"); sw.className = "switch";
       var inp = document.createElement("input"); inp.type = "checkbox"; inp.id = "siteOn_" + d;
+      inp.setAttribute("role", "switch"); swAria(inp);   // ★ (م5-2، DESIGN-SPEC §١ البند ٤) مفتاحٌ كالمفاتيح الثابتة، وaria-checked يتبع حاله
       inp.setAttribute("aria-label", "تفعيل " + qn(d));
       inp.setAttribute("aria-describedby", "siteSt_" + d);
       // (ل٧) تحديثٌ في الموضع: الكتابة وحدها، والرسمُ من onChanged بلا هدمٍ — فلا يسقط التركيز
-      inp.addEventListener("change", function () { setSite(d, inp.checked); });
+      inp.addEventListener("change", function () { swAria(inp); setSite(d, inp.checked); });
       var sl = document.createElement("span"); sl.className = "slider";
       sw.appendChild(inp); sw.appendChild(sl); t2.appendChild(sw);
       var t3 = document.createElement("td"); t3.setAttribute("data-label", "الحال");
@@ -2641,6 +2809,7 @@
     if ($("enabled")) $("enabled").checked = RUN.master;
     if ($("rtl")) $("rtl").checked = RUN.rtl;
     if ($("chatrtl")) $("chatrtl").checked = RUN.chat;
+    ["enabled", "rtl", "chatrtl"].forEach(function (id) { swAria($(id)); });
     // التجميع في الاتجاه المعاكس (ج١): الرئيس يعكس ما يجري فعلًا في المواقع
     var ACC_FIX = "اسمح للإضافة بالوصول إليها من إعدادات الإضافات في المتصفح";
     setText("masterState", !RUN.master ? "التعريب متوقّف الآن في المواقع كلها."
@@ -2663,6 +2832,7 @@
       // (ل١) البوّابة: الرئيس مطفأ ⇒ المفتاح يُعرض بحاله الفعلية (مطفأ) ومعطَّلًا، واختيارُه محفوظ
       if (inp) {
         inp.checked = RUN.master ? RUN.site[d] !== false : false;
+        swAria(inp);
         inp.disabled = !RUN.master;
         inp.setAttribute("aria-describedby", RUN.master ? "siteSt_" + d : "siteSt_" + d + " gateText");
       }
@@ -2682,6 +2852,7 @@
     var fs = $("rtlFs");
     if (fs) fs.disabled = !RUN.rtl;
     show("rtlOffWhy", !RUN.rtl);
+    renderRtlDocNA();
     renderChatRow();
     updateDomainOptions();
   }
@@ -2741,6 +2912,8 @@
     try { saved = localStorage.getItem("cml_ui_domain"); } catch (e) {}
     if (saved && validDom(saved)) DOM = saved;
     // تسليمٌ من النافذة سبق فتحَ الصفحة: اختيارُه في cml_ui_domain أعلاه، والإشارة نفسها تُستهلك
+    // ★ (م5-1) وإن سمّت قسمًا (s: اسمه في data-sec) فُتح تبويبه
+    try { var g0 = JSON.parse(localStorage.getItem(GOTO_KEY) || "null"); if (g0 && typeof g0.s === "string") revealSec(g0.s); } catch (e) {}
     try { localStorage.removeItem(GOTO_KEY); } catch (e) {}
     sel.value = DOM;
     sel.addEventListener("change", function () { switchDomain(sel.value, true); });
@@ -2754,17 +2927,31 @@
       try { g = JSON.parse(e.newValue); } catch (e2) {}
       try { localStorage.removeItem(GOTO_KEY); } catch (e3) {}
       if (g && validDom(g.d) && g.d !== DOM) switchDomain(g.d, false);
+      if (g && typeof g.s === "string") revealSec(g.s);
     });
   }
   var GOTO_KEY = "cml_ui_goto";
   function switchDomain(v, save) {
     if (!validDom(v)) return;
+    closeConfirm(false, true);   // (م5-2) التأكيد المفتوح قيل لموقعٍ آخر؛ والتركيز يبقى في قائمة الموقع (مراجعة م5-2)
     DOM = v;
     END.scan = ""; END.rtldoc = "";   // سطرُ ختام «الكل» لا يُحمل إلى موقعٍ بعينه
     if ($("domainSel")) $("domainSel").value = v;
     if (save) { try { localStorage.setItem("cml_ui_domain", v); } catch (e) {} }
     renderCaps();
     loadState();
+  }
+  // ★ (م5-1) «فحص الاتجاه» في تبويب «الاتجاه» خارج #rtlFs: سببُ موقعه (لا فحص اتجاهٍ له) أولًا، ثم «عكس اتجاه الصفحة» متوقّف
+  var RTLDOC_NA = "", NOTE_BASE = "";
+  var RTLDOC_OFF = "«عكس اتجاه الصفحة» متوقّف في بطاقة «مفاتيح الاتجاه» أعلى هذا التبويب، فلا يجري فحص الاتجاه حتى تفعّله.";
+  function renderRtlDocNA() {
+    applyNA("rtlDocWhy", "rtlDocFs", RTLDOC_NA || (RUN.loaded && !RUN.rtl ? RTLDOC_OFF : ""));
+  }
+  // سطر شريط «الموقع»: «الخط والقراءة» و«حول» عامّان فلا يتبعان اختيار الموقع (DESIGN-SPEC §٢ البند ٢)
+  var GENERAL_TABS = { reading: 1, about: 1 };
+  function renderDomainNote() {
+    var note = $("domainNote");
+    if (note) note.textContent = GENERAL_TABS[TAB.cur] ? "هذا التبويب عامٌّ للمواقع كلها، فلا يتبع اختيار الموقع." : NOTE_BASE;
   }
   // لا إخفاء لقسم: كل قسمٍ في موضعه، ومضمونُه للنطاق، وما لا ينطبق معطّلٌ بسببٍ مكتوب خارج حقله
   function applyNA(whyId, fsId, why) {
@@ -2774,16 +2961,17 @@
   }
   function renderCaps() {
     var all = isAll(), d = DOM, cap = all ? null : capsOf(d);
-    var note = $("domainNote");
-    if (note) note.textContent = all
-      ? "الأقسام أدناه للمواقع كلها: ما يخصّ كل موقعٍ يظهر في صفٍّ له، وتعمل الأزرار على المواقع كلها، وما وُسم «عام» يسري عليها جميعًا."
-      : "الأقسام أدناه لـ" + qn(d) + " (" + C.siteLabel(d) + "): فحصُه واتجاهُه وقاموسُه وتصحيحاتك فيه. وما وُسم «عام» يسري على المواقع كلها، وما لا ينطبق على هذا الموقع يبقى في موضعه معطّلًا مع ذكر سببه.";
+    NOTE_BASE = all
+      ? "التبويبات للمواقع كلها: ما يخصّ كل موقعٍ يظهر في صفٍّ له، وتعمل الأزرار على المواقع كلها، وما وُسم «عام» يسري عليها جميعًا."
+      : "التبويبات لـ" + qn(d) + " (" + C.siteLabel(d) + "): فحصُه واتجاهُه وقاموسُه وتصحيحاتك فيه. وما وُسم «عام» يسري على المواقع كلها، وما لا ينطبق على هذا الموقع يبقى في موضعه معطّلًا مع ذكر سببه.";
+    renderDomainNote();
     var badge = all ? "كل موقعٍ على حدة" : "لهذا الموقع: " + dname(d);
     setText("scanScope", badge);
     setText("dictScope", badge);
     setText("blkScope", badge);
     setText("rtlScope", all ? "الافتراضي عام · الضبط لكل موقع" : "الافتراضي عام · الضبط لهذا الموقع");
     setText("resetScope", all ? "لموقعٍ تختاره، أو للكل" : "لهذا الموقع، أو للكل");
+    setText("rtlDocScope", badge);
     // فحص الترجمة
     applyNA("scanWhy", "scanFs", all ? (ALL_IDS.some(function (x) { return capsOf(x).scan.on; }) ? "" : "لا موقع له فحص في المتصفح.") : cap.scan.why);
     var scanIds = (all ? ALL_IDS : [d]).filter(function (x) { return capsOf(x).scan.on; });
@@ -2812,7 +3000,8 @@
       }
     }
     // الاتجاه
-    applyNA("rtlDocWhy", "rtlDocFs", all ? (ALL_IDS.some(function (x) { return capsOf(x).rtlDoc.on; }) ? "" : "لا موقع له فحص اتجاه.") : cap.rtlDoc.why);
+    RTLDOC_NA = all ? (ALL_IDS.some(function (x) { return capsOf(x).rtlDoc.on; }) ? "" : "لا موقع له فحص اتجاه.") : cap.rtlDoc.why;
+    renderRtlDocNA();
     // الفقرات
     applyNA("blkWhy", "blkFs", all ? "" : cap.bodies.why);
     // الإضافة: مُنتقي الموقع في «الكل» وحده (إلزامي)
@@ -2871,7 +3060,7 @@
       setText("welcomeTitle", "🎉 الآن يعمل التعريب في " + arCount(ALL_IDS.length, N.site, true) + " لـClaude");
       var el = $("welcomeLines");
       el.textContent = "";
-      el.appendChild(document.createTextNode("لكلٍّ منها مفتاحه في جدول «المواقع» أدناه، وتختاره من قائمة «الموقع» أعلى الصفحة:"));
+      el.appendChild(document.createTextNode("لكلٍّ منها مفتاحه في جدول «المواقع» من تبويب «عام»، وتختاره من قائمة «الموقع» أعلى الصفحة:"));
       // اسم المضيف معزولٌ اتجاهيًّا: خلطُه بالعربية في سطرٍ واحد كان يقلب ترتيب السطر
       // ★ (ر8-د — N2) وحالُ كل موقعٍ في هذا الإصدار من جدول النطاقات (status: كاملٌ، أو جزئيٌّ بسببه) — مصدرٌ واحد للقائمة وللجملة تحتها
       var partial = 0;
@@ -2910,7 +3099,7 @@
     });
   }
 
-  // ═══ الخط العربي (DESIGN-fonts §٣.٢–٣.٤): بطاقةٌ عامة بعد «التشغيل» ═════════════════════════════
+  // ═══ الخط العربي (DESIGN-fonts §٣.٢–٣.٤): بطاقةٌ عامة في «الخط والقراءة» ═════════════════════════════
   // الخيارات من الفهرس CMLConst.FONTS (مصدرٌ واحد للأسماء والعدد والافتراضي)، ثم «خط النظام» (ر5ب) و«خط الموقع كما هو». اختيار الافتراضي
   // يحذف cml_font، وغيرُه يكتب قيمته؛ وعامل الخدمة وحده يكتب النسخة cml_font_data فتراقبها البطاقة لتقول الحال.
   // ولا يُعطَّل شيءٌ والتعريب متوقف (الاختيار حينها بلا ضرر): يظهر #fontOffWhy وحسب.
@@ -2959,6 +3148,11 @@
       } catch (x) {}
     });
   }
+  // عائلة عيّنة الخط المختار: وجه المعاينة من الملف المحزوم (loadPreview)، أو أوجه «خط النظام» المحلية (loadPreviewSys)، و«خط الموقع كما
+  // هو» بخطّ الصفحة في 3.0.0 كما كانت، لا بـ Cairo الذي صار خطَّ صفحتنا (DESIGN-SPEC §٦-٣). ★ (م6) وبها تُرسم المعاينة الحيّة أيضًا
+  function fontFamilyOf(id) {
+    return id === C.FONT_SITE ? "'Segoe UI', Tahoma, sans-serif" : "'cml-prev-" + id + "', 'Segoe UI', Tahoma, sans-serif";
+  }
   function buildFontList() {
     var box = $("fontList");
     if (!box || FONT.built) return;
@@ -2992,7 +3186,8 @@
       var smp = document.createElement("span");
       smp.className = "fontsample"; smp.lang = "ar"; smp.setAttribute("aria-hidden", "true");
       // (ر5ب) و«خط النظام» كذلك: عائلة cml-prev-system من أوجهه المحلية (loadPreviewSys)
-      if (!o.site) smp.style.fontFamily = "'cml-prev-" + o.id + "', 'Segoe UI', Tahoma, sans-serif";
+      // ★ (م5-2) وعيّنة «خط الموقع كما هو» بخطّ الصفحة في 3.0.0 كما كانت، لا بـ Cairo الذي صار خطَّ صفحتنا (DESIGN-SPEC §٦-٣)
+      smp.style.fontFamily = fontFamilyOf(o.id);
       var sb = document.createElement("b");
       sb.textContent = (C.FONT_SAMPLE && C.FONT_SAMPLE.b) || "";
       smp.appendChild(sb);
@@ -3037,6 +3232,7 @@
       FONT.choice = s[FONT_K]; FONT.data = s[FONT_DK];
       var shown = fontShown(FONT.choice), inp = $("font_" + shown);
       if (inp && !inp.checked) inp.checked = true;
+      pvFont(shown);   // ★ (م6) المعاينة الحيّة بالخط المختار، حيًّا
       var want = fontNone(shown) ? null : fontEntry(shown);
       var first = FONT.first;
       FONT.first = false;
@@ -3174,11 +3370,17 @@
 
   function on(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
   function wire() {
+    // ★ (م5-2) كل مفتاحٍ يكتب حاله في aria-checked عند ضغطه، قبل أي معالجٍ آخر
+    document.addEventListener("change", function (e) {
+      swAria(e.target);
+      if (CFM.cur && CFM.cur.deps.indexOf(e.target) >= 0) closeConfirm(false, true);   // (مراجعة م5-2) نصّ اللوحة بُني من هذا الحقل
+    }, true);
     on("enabled", "change", function () { chrome.storage.local.set({ cml_enabled: $("enabled").checked }); });
     on("enableAllSites", "click", function () {
       // الشريط يختفي مع زرّه متى فُعّلت المواقع: التركيز إلى مفتاح أول موقعٍ قبل ذلك — وإلا سقط إلى
       // body وعاد مستعمل لوحة المفاتيح وقارئ الشاشة إلى رأس الصفحة. ورسالة النجاح في منطقةٍ حيّة
       var first = $("siteOn_" + ALL_IDS[0]) || $("enabled");
+      revealEl(first);
       if (first) { try { first.focus(); } catch (e) {} }
       chrome.storage.local.remove(ALL_IDS.map(siteKey), function () {
         void chrome.runtime.lastError;
@@ -3192,6 +3394,7 @@
     // «اختيار الخط» في الترحيب: إلى بطاقة الخط، والتركيز على الخيار المختار
     on("welcomeFontBtn", "click", function () {
       var sec = $("fontSection");
+      revealEl(sec);
       if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" });
       var cur = document.querySelector('#fontList input[name="font"]:checked') || document.querySelector('#fontList input[name="font"]');
       if (cur) { try { cur.focus(); } catch (e) {} }
@@ -3301,6 +3504,804 @@
     } catch (e) {}
   }
 
+  // ═══ التبويبات ومظهر الصفحة (4.0.0، م5-1؛ القرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §١ و§٢) ═══════════════
+  // ستة تبويباتٍ بترتيب التصميم، ولكل data-sec تبويبه. والتبويب المختار يُحفظ لكل مستخدم في localStorage (راحةٌ لا إعداد، كالموقع
+  // المختار cml_ui_domain)، ويسمّيه عنوان الصفحة بعد «#». ولا تُحذف لوحةٌ ولا تُخفى عناصرها: غير المختارة مرسومةٌ بلا أثرٍ ظاهر
+  // (visibility في options.html)، فلا تُرى ولا تُركَّز ولا يقرؤها قارئ الشاشة، ويبقى حال كل عنصرٍ فيها كما تكتبه الصفحة.
+  var TAB_KEY = "cml_ui_tab";
+  var TAB_ORDER = ["general", "reading", "direction", "dictionary", "sync", "about"];
+  var SEC_TAB = { run: "direction", keys: "general", sites: "general", theme: "general", read: "reading", font: "reading", preview: "reading", rtl: "direction",
+                  dict: "dictionary", blocks: "dictionary", scan: "dictionary", sync: "sync", cfg: "sync", reset: "sync", about: "about" };
+  var TAB = { cur: "general" };
+  function tabBtn(k) { return $("tab-" + k); }
+  function selectTab(k, opt) {
+    opt = opt || {};
+    if (TAB_ORDER.indexOf(k) < 0 || !tabBtn(k)) return;
+    TAB.cur = k;
+    if (CFM.cur && tabOf(CFM.cur.box) && tabOf(CFM.cur.box) !== k) closeConfirm(false, true);   // (م5-2) لا تأكيد مفتوح في تبويبٍ لا يُرى
+    TAB_ORDER.forEach(function (t) {
+      var b = tabBtn(t), p = $("panel-" + t), on = t === k;
+      if (b) { b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; }
+      if (p) { if (on) p.removeAttribute("hidden"); else p.setAttribute("hidden", ""); }
+    });
+    if (opt.save !== false) {
+      try { localStorage.setItem(TAB_KEY, k); } catch (e) {}
+      // صفحةٌ في إطار (srcdoc) قد لا تقبل تغيير عنوانها: لا يُعطَّل التبويب لذلك
+      try { if (location.hash !== "#" + k) history.replaceState(null, "", "#" + k); } catch (e) {}
+    }
+    if (opt.focus) { try { tabBtn(k).focus(); } catch (e) {} }
+    renderDomainNote();
+  }
+  // ★ (م5-2، DESIGN-SPEC §٣-١ صفّ #reconBox) علامةٌ على اسم التبويب ما دام فيه تنبيه، لتُرى من غيره: نقطةٌ بـ CSS (data-alert) لا تمسّ
+  // اسم التبويب، ووصفٌ لقارئ الشاشة (aria-description)
+  function markTab(k, why) {
+    var b = tabBtn(k);
+    if (!b) return;
+    if (why) { b.setAttribute("data-alert", "1"); b.setAttribute("aria-description", why); }
+    else { b.removeAttribute("data-alert"); b.removeAttribute("aria-description"); }
+  }
+  function tabOf(el) {
+    var p = el && el.closest ? el.closest('[role="tabpanel"]') : null;
+    return p ? p.getAttribute("data-tab") : null;
+  }
+  // الانتقال إلى عنصرٍ أو قسمٍ بعينه يفتح تبويبه أولًا (DESIGN-SPEC §٢ البند ٤)
+  function revealEl(el) { var t = tabOf(el); if (t && t !== TAB.cur) selectTab(t); }
+  function revealSec(sec) {
+    var t = SEC_TAB[sec];
+    if (!t) return;
+    selectTab(t);
+    var el = document.querySelector('[data-sec="' + sec + '"]');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" });
+  }
+  function initTabs() {
+    var bar = $("tabBar");
+    if (!bar) return;
+    var want = (location.hash || "").slice(1), saved = null;
+    try { saved = localStorage.getItem(TAB_KEY); } catch (e) {}
+    selectTab(want === "checks" ? "dictionary" : TAB_ORDER.indexOf(want) >= 0 ? want : TAB_ORDER.indexOf(saved) >= 0 ? saved : "general", { save: false });   // (M17b، م-5) وسم #checks القديم يُقرأ «الترجمة» حيث كان «فحص الترجمة»
+    bar.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[role="tab"]') : null;
+      if (b) selectTab(b.id.slice(4), { focus: true });
+    });
+    // الاتجاه من اليمين: السهم الأيسر للتالي والأيمن للسابق، وHome وEnd للطرفين، والتفعيل مع الانتقال
+    bar.addEventListener("keydown", function (e) {
+      var i = TAB_ORDER.indexOf(TAB.cur), n = TAB_ORDER.length, j = -1;
+      if (e.key === "ArrowLeft") j = (i + 1) % n;
+      else if (e.key === "ArrowRight") j = (i - 1 + n) % n;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = n - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      selectTab(TAB_ORDER[j], { focus: true });
+    });
+    window.addEventListener("hashchange", function () {
+      var h = (location.hash || "").slice(1);
+      if (h === "checks") h = "dictionary";   // (M17b، م-5) وسم #checks القديم يُقرأ «الترجمة»
+      if (TAB_ORDER.indexOf(h) >= 0 && h !== TAB.cur) selectTab(h);
+    });
+  }
+  // مظهر صفحتنا (القرار 155): «النظام» افتراضيُّه ولا يُكتب له شيء، و«فاتح» و«داكن» في cml_theme مع الإعدادات (محلّيٌّ لا يُزامَن)،
+  // ونسختُه في localStorage يقرؤها cml-theme.js أولَ <head> فتُرسم الصفحة بسمتها قبل أن تُقرأ هذه. ولا يمسّ مواقع Claude.
+  // ★ (م5-4) الكتابة على <html> ونسختها في localStorage من الملفّ المشترك مع النافذة (cml-pageui.js)، فتُرسم الصفحتان بسمةٍ واحدة
+  function applyTheme(v) {
+    v = window.CMLPageUI.theme(v);
+    [].forEach.call(document.querySelectorAll('#uiTheme input[name="uiTheme"]'), function (r) { r.checked = r.value === v; });
+  }
+  function initTheme() {
+    var box = $("uiTheme");
+    if (!box) return;
+    applyTheme((function () { try { return localStorage.getItem(C.K.THEME); } catch (e) { return null; } })());
+    chrome.storage.local.get(C.K.THEME, function (r) { void chrome.runtime.lastError; applyTheme(r && r[C.K.THEME]); });
+    box.addEventListener("change", function (e) {
+      var v = e.target && e.target.value;
+      if (!C.settingValid(C.K.THEME, v)) return;
+      applyTheme(v);
+      if (v === "system") chrome.storage.local.remove(C.K.THEME, function () { void chrome.runtime.lastError; });
+      else { var o = {}; o[C.K.THEME] = v; chrome.storage.local.set(o, function () { void chrome.runtime.lastError; }); }
+    });
+    // صفحة إعداداتٍ أخرى مفتوحة، أو «إعادة ضبط كل شيء» (cml_theme من صنف الإعدادات): تتبعها هذه
+    chrome.storage.onChanged.addListener(function (ch, area) {
+      if (area === "local" && ch && Object.prototype.hasOwnProperty.call(ch, C.K.THEME)) applyTheme(ch[C.K.THEME].newValue);
+    });
+  }
+
+  // ═══ اتجاه مربع الكتابة وعناوين المحادثات (4.0.0، م2-ج؛ القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤ «… (موسّع)») ═══════════════
+  // مفتاحٌ في «الاتجاه» › «مفاتيح الاتجاه» بعد #chatrtl، متوقّفٌ افتراضًا. يكتب cml_composer_dir بطريق الإعدادات المشترك (CMLPageUI.read.write: القيمة
+  // بمخططها، والافتراضي «متوقّف» يحذف المفتاح ولا يكتبه، ولا يُكتب شيءٌ عند الفتح)، في local وحده. ويتبع ما كتبه غيره (صفحةٌ أخرى، أو
+  // استعادة ملف الإعدادات، أو «إعادة ضبط كل شيء») محصورًا. والمحرّك يكتب ورقته في claude.ai (composerApply): تنسيقٌ وحده بلا قراءة نص
+  var CD = { v: {}, pend: {} };
+  function composerPaint(v) {
+    var inp = $("composerDir");
+    if (!inp) return;
+    inp.checked = C.settingValid(C.K.COMPOSER_DIR, v) === true;
+    swAria(inp);
+  }
+  function initComposer() {
+    var inp = $("composerDir"), RUw = window.CMLPageUI && window.CMLPageUI.read;
+    if (!inp || !C.K.COMPOSER_DIR || !RUw) return;
+    composerPaint(false);
+    chrome.storage.local.get(C.K.COMPOSER_DIR, function (r) { void chrome.runtime.lastError; composerPaint(r && r[C.K.COMPOSER_DIR]); });
+    inp.addEventListener("change", function () { RUw.write(CD, "composerDir", inp.checked); swAria(inp); });
+    chrome.storage.onChanged.addListener(function (ch, area) {
+      if (area !== "local" || !ch || !Object.prototype.hasOwnProperty.call(ch, C.K.COMPOSER_DIR)) return;
+      if (CD.pend[C.K.COMPOSER_DIR]) return;   // ما كتبته هذه الصفحة ولم يُردّ: لا يرتدّ المفتاح
+      composerPaint(ch[C.K.COMPOSER_DIR].newValue);
+    });
+  }
+
+  // ═══ اختصار لوحة المفاتيح (4.0.0، م7؛ القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤؛ وجواب السؤال 105 (أ)) ═══════════════
+  // المفتاح الجاري لأمر المانيفست الوحيد (C.CMD_TOGGLE) من chrome.commands.getAll، بلا إذن، في <kbd> بترتيبه من اليسار كما يسمّيه المتصفح
+  // (القرار 173: «Ctrl+Shift+K»، أو «⇧⌘K» في ماك، لا يُقلب): كل مفتاحٍ في <kbd> والفاصل «+» بينها كما كتبه، والحاوية dir="ltr" وdata-cml-keys="row"
+  // كما يعلّم المحرّك صفّ المفاتيح. وبلا مفتاح (لا suggested_key في البيان) أو بلا chrome.commands: «غير معيَّن». ويُقرأ من جديد كلما عادت
+  // الصفحة إلى الواجهة، فما عيّنه المستخدم في صفحة الاختصارات يظهر حين يرجع. و«تعيينه في المتصفح» يفتح تلك الصفحة بـ chrome.tabs.create
+  // (بلا إذن tabs)؛ وفايرفوكس لا يفتح صفحات about: بها، فإن وُجد chrome.commands.openShortcutSettings (فيه وحده) فُتحت به
+  var KEY_NONE = "غير معيَّن";
+  function keyParts(s) {
+    s = String(s || "").trim();
+    if (!s) return [];
+    // «Ctrl+Shift+K»: كل مفتاحٍ في <kbd>؛ وما لا «+» فيه (ماك: «⇧⌘K») يبقى كما يكتبه المتصفح في <kbd> واحد
+    return s.indexOf("+") > 0 ? s.split("+").map(function (p) { return p.trim(); }).filter(Boolean) : [s];
+  }
+  function drawKey(shortcut) {
+    var box = $("keyShow");
+    if (!box) return;
+    var parts = keyParts(shortcut);
+    box.textContent = "";
+    if (!parts.length) {
+      box.removeAttribute("dir"); box.removeAttribute("data-cml-keys"); box.setAttribute("data-key", "none");
+      var k0 = document.createElement("kbd"); k0.textContent = KEY_NONE; box.appendChild(k0);
+      return;
+    }
+    box.setAttribute("dir", "ltr"); box.setAttribute("data-cml-keys", "row"); box.setAttribute("data-key", "set");
+    parts.forEach(function (p, i) {
+      if (i) box.appendChild(document.createTextNode("+"));
+      var k = document.createElement("kbd"); k.textContent = p; box.appendChild(k);
+    });
+  }
+  function renderKey() {
+    var cmd = chrome.commands;
+    if (!cmd || typeof cmd.getAll !== "function") { drawKey(""); return; }
+    try {
+      cmd.getAll(function (list) {
+        void chrome.runtime.lastError;
+        var c = (list || []).filter(function (x) { return x && x.name === C.CMD_TOGGLE; })[0];
+        drawKey(c && c.shortcut);
+      });
+    } catch (e) { drawKey(""); }
+  }
+  function initKeys() {
+    if (!$("keyShow")) return;
+    renderKey();
+    window.addEventListener("focus", renderKey);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) renderKey(); });
+    var b = $("keyChange");
+    if (b) b.addEventListener("click", function () {
+      try {
+        if (chrome.commands && typeof chrome.commands.openShortcutSettings === "function") { chrome.commands.openShortcutSettings(); return; }
+        chrome.tabs.create({ url: C.SHORTCUTS_URL }, function () { void chrome.runtime.lastError; });
+      } catch (e) {}
+    });
+  }
+
+  // ★ (م5-2، DESIGN-SPEC §١ البند ٦) «المزيد»: ما فتحه المستخدم يبقى مفتوحًا عنده (راحةٌ لكل مستخدم في localStorage، لا إعدادٌ في التخزين)
+  var MORE_KEY = "cml_ui_more";
+  function initMore() {
+    var open = [];
+    try { open = JSON.parse(localStorage.getItem(MORE_KEY) || "[]"); } catch (e) {}
+    if (!Array.isArray(open)) open = [];
+    [].forEach.call(document.querySelectorAll("details.more[data-more]"), function (d) {
+      var k = d.getAttribute("data-more");
+      if (open.indexOf(k) >= 0) d.open = true;
+      d.addEventListener("toggle", function () {
+        var cur = [];
+        try { cur = JSON.parse(localStorage.getItem(MORE_KEY) || "[]"); } catch (e) {}
+        if (!Array.isArray(cur)) cur = [];
+        cur = cur.filter(function (x) { return x !== k; });
+        if (d.open) cur.push(k);
+        try { if (cur.length) localStorage.setItem(MORE_KEY, JSON.stringify(cur)); else localStorage.removeItem(MORE_KEY); } catch (e) {}
+      });
+    });
+  }
+
+  // ═══ القراءة (4.0.0، م5-3؛ القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤؛ السؤال 107 (أ): قيمٌ واحدة لكل موضع) ═══════════════════════
+  // كل ضابطٍ يقرأ مفتاحه ويكتبه بمخططه وحده (CMLConst.SETTINGS: النوع والمدى والخطوة والحصر والافتراضي — لا ثوابت هنا)، في
+  // chrome.storage.local وحده (لا مزامنة). والافتراضي «كما في الموقع» يحذف المفتاح ولا يكتبه، فمن لم يلمس القسم لا يُكتب له شيء ويرى ما
+  // يراه في 3.0.0 (readAtSite). ويبلغ التغيّرُ محادثة claude.ai المفتوحة حيًّا: مستمع التخزين في المحرّك (م1) يستدعي readApply (م2)، بلا
+  // إعادة تحميل. و«تعمل في» تُبقي مربعًا معلَّمًا (M1 §٥)، و«إعادة القراءة كلها» تحذف مفاتيح القراءة السبعة بلا سؤال، وسطر حالها فيه
+  // «تراجع» (DESIGN-SPEC §٤ و§٨ البند ١١). تنسيقٌ وحده: لا يقرأ هذا نصّ صفحةٍ أو محادثة ولا يحفظه ولا يغيّره.
+  // ★ (م2-ب) وحدّ عرض القراءة منزلقٌ بدايته «كما في الموقع» ثم 1000 إلى 560 بكسل (CMLPageUI.read.stops)، بالطريق نفسه.
+  // وليس هنا بعد: خط القراءة (م4). والإعدادات المسبقة (م8) في initPresets أدناه، والمعاينة الحيّة (م6) تتبع rdRender.
+  var RD_AT_SITE = "كما في الموقع";
+  // تسميات الأزرار المقطّعة بحروف التصميم، لكل قيمةٍ من قيم المخطط (v)
+  var RD_SEG = {
+    para: { el: "readPara", t: { site: RD_AT_SITE, wide: "أوسع", wider: "أوسع كثيرًا" } },
+    align: { el: "readAlign", t: { site: RD_AT_SITE, justify: "ضبط الطرفين" } },
+    word: { el: "readWord", t: { site: RD_AT_SITE, slight: "أوسع قليلًا", wide: "أوسع" } },
+  };
+  var RD_RANGE = { size: "readSize", lh: "readLh", width: "readWidth" };
+  // ★ (م5-4) قواعد المنزلق والكتابة والتتبّع في الملفّ المشترك مع النافذة (cml-pageui.js): مفاتيحٌ واحدة وقاعدةٌ واحدة في الصفحتين
+  var RU = window.CMLPageUI ? window.CMLPageUI.read : null;
+  var rdDef = RU ? RU.def : function () { return null; };
+  // مفاتيح «إعادة القراءة كلها»: «تعمل في» وقيم القراءة، لا خط القراءة ولا الإعدادات المسبقة (DESIGN-SPEC §٤)
+  function rdKeys() { return C.SETTINGS.filter(function (s) { return s.boot && s.t !== "bool" && s.id !== "font"; }).map(function (s) { return s.k; }); }
+  var RD = RU ? RU.store() : { v: null, pend: {} };
+  RD.undo = null;
+  function rdStatus(t, undo) {
+    var st = $("readStatus");
+    if (!st) return;
+    st.classList.remove("err");
+    st.querySelector(".st-txt").textContent = t || "";
+    RD.undo = undo || null;
+    $("readUndo").classList.toggle("hidden", !undo);
+  }
+  function rdRender() {
+    var r = RD.v;
+    if (!r) return;
+    $("readScopeChat").checked = r.scope === "both" || r.scope === "chat";
+    $("readScopeArt").checked = r.scope === "both" || r.scope === "art";
+    Object.keys(RD_RANGE).forEach(function (id) {
+      RU.renderRange($(RD_RANGE[id]), rdDef(id), r[id], $(RD_RANGE[id] + "Val"), $(RD_RANGE[id] + "Site"));
+    });
+    Object.keys(RD_SEG).forEach(function (id) {
+      [].forEach.call($(RD_SEG[id].el).querySelectorAll("input"), function (x) { x.checked = x.value === r[id]; });
+    });
+    pvRender();   // ★ (م6) المعاينة الحيّة بالقيم نفسها، مع كل تغيّرٍ هنا أو في النافذة أو من «إعادة ضبط كل شيء»
+  }
+  // الكتابة بمخططها: القيمة المحصورة، أو حذف المفتاح إن ساوت الافتراضي. وما كتبته الصفحة ولم يُردّ بعدُ لا يرسمه المستمع (pend)، فلا
+  // يرتدّ المنزلق أثناء السحب إلى قيمةٍ سبقت
+  function rdWrite(id, v) {
+    RU.write(RD, id, v);
+    rdRender();
+  }
+  function rdTouch() { if (RD.undo) rdStatus(""); }   // تغييرٌ جديد يُسقط «تراجع»: لا يطمس ما حرّكه المستخدم بعدها
+  function initRead() {
+    var sec = $("readSection");
+    if (!sec || !C.SETTINGS || !RU) return;
+    Object.keys(RD_RANGE).forEach(function (id) {
+      var s = rdDef(id), el = $(RD_RANGE[id]), box = el.closest(".rng");
+      // الطرفان، وعلامة «كما في الموقع» على المسار وتحته حين لا تكون في بدايته (حجم الخط: 100٪ على 90–150٪)
+      RU.setupRange(el, s, box.querySelector(".ticks"));
+      el.addEventListener("input", function () { rdTouch(); rdWrite(id, RU.fromSlider(s, el.value)); });
+      $(RD_RANGE[id] + "Site").addEventListener("click", function () { rdTouch(); rdWrite(id, s.d); try { el.focus(); } catch (e) {} });
+    });
+    Object.keys(RD_SEG).forEach(function (id) {
+      var s = rdDef(id), box = $(RD_SEG[id].el);
+      box.textContent = "";
+      s.v.forEach(function (val) {
+        var lb = document.createElement("label"), x = document.createElement("input"), sp = document.createElement("span");
+        x.type = "radio"; x.name = RD_SEG[id].el; x.value = val;
+        sp.textContent = RD_SEG[id].t[val] || val;
+        lb.appendChild(x); lb.appendChild(sp); box.appendChild(lb);
+      });
+      box.addEventListener("change", function (e) {
+        var v = e.target && e.target.value;
+        if (C.settingValid(s.k, v) === undefined) return;
+        rdTouch(); rdWrite(id, v);
+      });
+    });
+    function scopeChange(e) {
+      var c = $("readScopeChat").checked, a = $("readScopeArt").checked;
+      if (!c && !a) {   // لا يُترك الموضعان كلاهما: يبقى ما كان معلَّمًا، وسطر الحال يقول السبب
+        e.target.checked = true;
+        rdStatus("يبقى موضعٌ واحدٌ معلَّمًا على الأقل. ولإيقاف ضوابط القراءة أعدها «كما في الموقع».");
+        return;
+      }
+      rdTouch();
+      rdWrite("scope", c && a ? "both" : c ? "chat" : "art");
+    }
+    $("readScopeChat").addEventListener("change", scopeChange);
+    $("readScopeArt").addEventListener("change", scopeChange);
+    $("readReset").addEventListener("click", function () {
+      var keys = rdKeys(), snap = {};
+      keys.forEach(function (k) {
+        var s = C.settingDef(k), v = RD.v[s.id];
+        if (v !== undefined && JSON.stringify(v) !== JSON.stringify(s.d)) snap[k] = v;
+      });
+      keys.forEach(function (k) { var s = C.settingDef(k); RD.v[s.id] = C.settingDefault(k); RD.pend[k] = (RD.pend[k] || 0) + 1; });
+      chrome.storage.local.remove(keys, function () {
+        void chrome.runtime.lastError;
+        keys.forEach(function (k) { RD.pend[k] = Math.max(0, (RD.pend[k] || 1) - 1); });
+      });
+      rdRender();
+      rdStatus("أُعيدت القراءة إلى «" + RD_AT_SITE + "».", Object.keys(snap).length ? snap : null);
+    });
+    $("readUndo").addEventListener("click", function () {
+      var snap = RD.undo;
+      if (!snap) return;
+      Object.keys(snap).forEach(function (k) { var s = C.settingDef(k); RD.v[s.id] = snap[k]; RD.pend[k] = (RD.pend[k] || 0) + 1; });
+      chrome.storage.local.set(snap, function () {
+        void chrome.runtime.lastError;
+        Object.keys(snap).forEach(function (k) { RD.pend[k] = Math.max(0, (RD.pend[k] || 1) - 1); });
+      });
+      rdRender();
+      rdStatus("أُعيدت القراءة كما كانت.");
+      try { $("readReset").focus(); } catch (e) {}
+    });
+    rdRender();
+    // قراءةٌ واحدة عند الفتح بلا كتابة، ثم صفحة إعداداتٍ أخرى أو النافذة (م5-4) أو «إعادة ضبط كل شيء» (مفاتيح القراءة من صنف الإعدادات):
+    // تتبعها هذه بقيمها المحصورة
+    RU.follow(RD, rdKeys(), function (live) { if (live && RD.undo) rdStatus(""); rdRender(); });
+  }
+
+  // ═══ خط القراءة (4.0.0، م4؛ القرار 156 (1)، DESIGN-SPEC §٤ «خط القراءة») ══════════════════════════════════════════════════════════
+  // قائمةٌ منسدلة تحت «خط الواجهة»: «كخط الواجهة (اسمه)» افتراضًا، ثم الخطوط المضمَّنة بأسمائها، و«خط النظام»، و«خط الموقع كما هو». تكتب
+  // cml_read_font بمخطط م1 (الافتراضي «ui» يحذف المفتاح ولا يكتبه)، وتتبع ما تكتبه الإعدادات المسبقة وملف الإعدادات و«إعادة ضبط كل شيء»
+  // وصفحةٌ أخرى، ويتبع اسمُ «كخط الواجهة» خطَّ الواجهة المختار. والمعاينة الحيّة ترسم جزء القراءة بها (pvFont). ولا يقرأ شيءٌ هنا نصَّ صفحة
+  var RF = { v: "ui", pend: 0 };
+  var RF_K = (C.K && C.K.READ_FONT) || "cml_read_font";
+  function rfShown(v) {
+    var x = typeof C.settingValid === "function" ? C.settingValid(RF_K, v) : undefined;
+    if (x === undefined) return "ui";
+    if (C.FONT_SYSTEM && x === C.FONT_SYSTEM && !fontSysOn()) return C.FONT_SITE;
+    return x;
+  }
+  function rfName(id) {
+    if (id === C.FONT_SITE) return "خط الموقع كما هو";
+    if (C.FONT_SYSTEM && id === C.FONT_SYSTEM) return "خط النظام";
+    var e = fontEntry(id);
+    return e ? e.family : id;
+  }
+  function rfRender() {
+    var sel = $("readFont");
+    if (!sel) return;
+    var ui = sel.querySelector('option[value="ui"]');
+    if (ui) ui.textContent = "كخط الواجهة (" + rfName(fontShown(FONT.choice)) + ")";
+    var v = rfShown(RF.v);
+    if (sel.value !== v) sel.value = v;
+    pvFont(fontShown(FONT.choice));
+  }
+  function initReadFont() {
+    var sel = $("readFont");
+    if (!sel || !C.SETTINGS || typeof C.settingValid !== "function") return;
+    sel.textContent = "";
+    var ids = ["ui"].concat((C.FONTS || []).map(function (e) { return e.id; }));
+    if (fontSysOn()) ids.push(C.FONT_SYSTEM);
+    ids.push(C.FONT_SITE);
+    ids.forEach(function (id) {
+      var o = document.createElement("option");
+      o.value = id;
+      o.textContent = id === "ui" ? "كخط الواجهة" : rfName(id);
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change", function () {
+      var x = C.settingValid(RF_K, sel.value);
+      if (x === undefined) x = "ui";
+      RF.v = x; RF.pend++;
+      var done = function () { void chrome.runtime.lastError; RF.pend = Math.max(0, RF.pend - 1); };
+      if (x === "ui") chrome.storage.local.remove(RF_K, done);
+      else { var o = {}; o[RF_K] = x; chrome.storage.local.set(o, done); }
+      rfRender();
+    });
+    chrome.storage.local.get([RF_K, FONT_K], function (r) {
+      void chrome.runtime.lastError;
+      r = r || {};
+      if (!RF.pend) RF.v = rfShown(r[RF_K]);
+      if (FONT.choice === undefined) FONT.choice = r[FONT_K];
+      rfRender();
+    });
+    chrome.storage.onChanged.addListener(function (ch, area) {
+      if (area !== "local" || !ch) return;
+      if (ch[RF_K] && !RF.pend) RF.v = rfShown(ch[RF_K].newValue);
+      if (ch[FONT_K]) FONT.choice = ch[FONT_K].newValue;
+      if (ch[RF_K] || ch[FONT_K]) rfRender();
+    });
+  }
+
+  // ═══ المعاينة الحيّة (4.0.0، م6؛ القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤) ══════════════════════════════════════════════════════
+  // عيّنةٌ ثابتة كتبناها في options.html (#previewBox)، تُرسم بقيم القراءة الجارية (RD.v، من المخطط وحده) بالقاعدة الواحدة التي تكتبها ورقة
+  // المحرّك على المحادثة: CMLConst.readSheet وreadVars بلا نسخةٍ ثانية من القواعد ولا الأعداد، بجذرٍ هو العيّنة ورأسٍ هو سمةٌ عليها
+  // (data-pv-read) بدل <html> في الموقع. والافتراضي «كما في الموقع» لا يكتب شيئًا: لا سمة ولا متغيّر، فتُرسم العيّنة بأساسها.
+  // و«المحادثة» و«المقالة» هيئتا العيّنة، وكلٌّ تُرسم بالقيم حين يشملها «تعمل في» كما تشمل المحرّكَ، وإلا «كما في الموقع»؛ وحين يصير «تعمل
+  // في» موضعًا واحدًا تنتقل المعاينة إليه، ولا تُخفى أبدًا. وخطّها خط الواجهة المختار بعائلة عيّنته في «الخط العربي» (fontFamilyOf).
+  // لا تقرأ شيئًا من موقعٍ أو محادثة ولا تكتب في التخزين. وليس فيها خط القراءة (م4).
+  // ★ (م2-ب) وحدّ العرض فيها بقواعد المحرّك نفسها (يضيّق، والجواب في وسط عموده)، وقيمته نسبةٌ إلى عمود المحادثة الافتراضي في الموقع
+  // (CMLConst.READ_COLUMN، 768 بكسل): 640 تضيّق العيّنة إلى 640/768 من عرضها، وما لا يضيّق ذلك العمود (800 فما فوق) لا يضيّقها.
+  // ★ (م3-2) وهيئة «المقالة» تُرسم بالضوابط كلها كما تبلغ المقالات الآن: ارتفاع السطر في المواقع الستة، وحدّ العرض في عمود نصّها (قِيست أعمدتها)
+  var PV = { kind: "chat", scope: undefined, sheet: null, css: "", mid: "", skipArt: [] };
+  function pvVar(x) {
+    var m = /^--cml-read-w:(\d+)px$/.exec(x);
+    return m ? "--cml-read-w:" + (Number(m[1]) * 100 / (C.READ_COLUMN || 768)).toFixed(3) + "%" : x;
+  }
+  function pvKinds() { return [].slice.call(document.querySelectorAll('#previewKind input[name="previewKind"]')); }
+  // ★ (م4) العيّنة كلها بخط الواجهة، وجزء القراءة منها (.pv-read) بخط القراءة حين يخالفه («كخط الواجهة» لا يكتب شيئًا فيرث)
+  function pvFont(id) {
+    var b = $("previewBox");
+    if (b && id) b.style.fontFamily = fontFamilyOf(id);
+    var r = b && b.querySelector(".pv-read"), rv = rfShown(typeof RF === "object" && RF ? RF.v : undefined);
+    if (r) r.style.fontFamily = rv === "ui" ? "" : fontFamilyOf(rv);
+  }
+  function pvRender() {
+    var box = $("previewBox"), r = RD.v;
+    if (!box || !PV.sheet || !r) return;
+    if (r.scope !== PV.scope) { PV.scope = r.scope; if (r.scope === "chat" || r.scope === "art") PV.kind = r.scope; }
+    pvKinds().forEach(function (x) { x.checked = x.value === PV.kind; });
+    if (box.getAttribute("data-kind") !== PV.kind) box.setAttribute("data-kind", PV.kind);
+    var on = (r.scope === "both" || r.scope === PV.kind) && !C.readAtSite(r);
+    var rv = on ? C.readVars(r, PV.kind === "art" ? PV.skipArt : null) : { tok: [], vars: [] }, tok = rv.tok.join(" ");
+    var css = tok ? "#previewBox[data-pv-read]{" + rv.vars.map(pvVar).join(";") + "}\n" + PV.css + (PV.mid && rv.tok.indexOf("width") >= 0 ? "\n" + PV.mid : "") : "";
+    if (PV.sheet.textContent !== css) PV.sheet.textContent = css;
+    if (!tok) box.removeAttribute("data-pv-read");
+    else if (box.getAttribute("data-pv-read") !== tok) box.setAttribute("data-pv-read", tok);
+  }
+  function pvKind(v, focus) {
+    if (v !== "chat" && v !== "art") return;
+    PV.kind = v;
+    pvRender();
+    if (focus) pvKinds().forEach(function (x) { if (x.value === v) try { x.focus(); } catch (e) {} });
+  }
+  function initPreview() {
+    var box = $("previewBox"), grp = $("previewKind");
+    if (!box || !grp || !RU || typeof C.readSheet !== "function" || typeof C.readVars !== "function") return;
+    // (مراجعة م2-ب) وقاعدة التوسيط وحدها مع رمز الحدّ، كما في المحرّك
+    var pvHead = function (tok) { return '#previewBox[data-pv-read~="' + tok + '"] '; };
+    PV.css = C.readSheet(pvHead, ".pv-read", ":not(pre *, code *)", "");
+    PV.mid = C.readSheet(pvHead, ".pv-read", ":not(pre *, code *)", "", null, "").split("\n")
+      .filter(function (x) { return PV.css.split("\n").indexOf(x) < 0; }).join("\n");
+    PV.sheet = document.createElement("style");
+    PV.sheet.setAttribute("data-cml", "preview");
+    document.head.appendChild(PV.sheet);
+    grp.addEventListener("change", function (e) { if (e.target && e.target.name === "previewKind" && e.target.checked) pvKind(e.target.value); });
+    // الأسهم من اليمين: الأيسر والأسفل للتالي، والأيمن والأعلى للسابق، وHome وEnd للطرفين (DESIGN-SPEC §١ البند ٤)
+    grp.addEventListener("keydown", function (e) {
+      var L = pvKinds().map(function (x) { return x.value; }), i = L.indexOf(PV.kind), n = L.length, j = -1;
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") j = (i + 1) % n;
+      else if (e.key === "ArrowRight" || e.key === "ArrowUp") j = (i - 1 + n) % n;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = n - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      pvKind(L[j], true);
+    });
+    pvFont(fontShown(FONT.choice));
+    pvRender();
+  }
+
+
+  // ═══ نسخ الإعدادات والإعدادات المسبقة (4.0.0، م8؛ القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤ «نسخ الإعدادات» و«الإعدادات المسبقة (موسّع)»
+  // و«ملفّان لا يلتبسان»؛ والقرار 158: الإعدادات المسبقة من الموسّع المعتمد) ══════════════════════════════════════════════════════
+  // ملف الإعدادات بيد المستخدم، لا يدخل المزامنة: نوعه في حقله (_kind: "settings") ومعه إصدار المخطط (_schema = CMLConst.SETTINGS_VERSION، م1)،
+  // وفيه الإعدادات وحدها بقيمها الفعلية (الغائب افتراضيُّه) من المخطط نفسه (CMLConst.SETTINGS)، لا من قائمةٍ ثانية: التشغيل، والمواقع ومحرّكاتها،
+  // والخطان، والقراءة، والإعدادات المسبقة، والمظهر. ولا يدخله شيءٌ من التصحيحات ولا نتائج الفحص ولا أوراق الاتجاه: ليست في المخطط أصلًا.
+  // ولا اللغة (الإضافة عربيةٌ وحدها) ولا الاختصار (يملكه المتصفح، م7). والتنزيل برابط كائنٍ و<a download> (download) بلا إذن.
+  // والاستعادة تقرأ الملف، فتردّ نوعًا آخر ومخططًا أحدث وقيمةً لا يقبلها المخطط كما هي بسطرٍ في #cfgStatus ولا تكتب شيئًا؛ وتتجاهل ما لا
+  // تعرفه وتسمّيه؛ ثم تعرض ما سيتغيّر بتأكيدٍ داخل الصفحة (askConfirm، م5-2) قبل أي كتابة. والقيمة المساوية لافتراضيِّها تحذف مفتاحها ولا تكتبه
+  // (M1 §٤: الصفحة لا تكتب الافتراضي)، فتتبعها الأقسام كلها من مستمعات التخزين القائمة بلا عملٍ جديد.
+  // الإعدادات المسبقة: قيم القراءة وخطّها (حقول read في المخطط) باسمٍ يختاره المستخدم، إلى عشرة، في cml_presets بـ chrome.storage.local وحده.
+  // القائمة فارغةٌ افتراضًا ولا قيم مقترحة منّا، واختيار اسمٍ يطبّقه بتأكيدٍ يسرد ما يتغيّر، و«حذف» يحذفه. ولا يقرأ شيءٌ هنا نصّ صفحةٍ أو محادثة.
+  var CFG_KIND = "settings", CFG_APP = "claude-mutarjim";
+  var CFG_NOT_TERMS = "هذا ملف إعدادات، لا ملف تصحيحات، فلم يُستورد منه شيء. مكانه «استعادة الإعدادات من ملف…» في «المزامنة والنسخ».";
+  var CFG_IS_TERMS = "هذا ملف تصحيحاتٍ أو مصدر، لا ملف إعدادات، فلم يُستعَد منه شيء. مكانه «استيراد الترجمات» في تبويب «الترجمة».";
+  var CFG_NOT_CFG = "هذا ليس ملف إعداداتٍ حفظته الإضافة، فلم يُستعَد منه شيء.";
+  var CFG_FILE = "تعريب-كلود-الإعدادات.json";
+  // ترتيب الملف بترتيب الصفحة: التشغيل، ثم المواقع ومحرّكاتها، ثم الخطان، ثم القراءة والإعدادات المسبقة، ثم المظهر
+  var CFG_ORDER = ["enabled", "rtl", "chatrtl", "composerDir", "rtlEngine", "site", "engineSite", "uiFont", "font",
+                   "scope", "size", "lh", "para", "align", "word", "width", "presets", "theme"];
+  function cfgDefOf(id) { return C.SETTINGS.filter(function (s) { return s.id === id; })[0] || null; }
+  // مفاتيح الملف: كل إعدادٍ في CFG_ORDER، ولما كان لكل موقعٍ مفتاحٌ بلاحقته للمواقع المشحونة (ALL_IDS)
+  function cfgKeys() {
+    var out = [];
+    CFG_ORDER.forEach(function (id) {
+      var s = cfgDefOf(id);
+      if (!s) return;
+      if (s.per === "site") ALL_IDS.forEach(function (d) { out.push(s.k + "." + d); });
+      else out.push(s.k);
+    });
+    return out;
+  }
+  // مقارنةٌ لا تتبع ترتيب الحقول (ملفٌّ كُتب بيدٍ أو بنسخةٍ أخرى)
+  function cfgCanon(v) {
+    if (Array.isArray(v)) return "[" + v.map(cfgCanon).join(",") + "]";
+    if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + cfgCanon(v[k]); }).join(",") + "}";
+    return JSON.stringify(v === undefined ? null : v);
+  }
+  function cfgSame(a, b) { return cfgCanon(a) === cfgCanon(b); }
+  // القيمة الفعلية لمفتاحٍ من قراءة التخزين: الصالحة المحصورة، أو الافتراضي لما غاب أو فسد (كما يقرؤه المحرّك والصفحة)
+  function cfgVal(k, r) {
+    var v = r && r[k] !== undefined ? C.settingValid(k, r[k]) : undefined;
+    return v === undefined ? C.settingDefault(k) : v;
+  }
+  // سطر الحال: يبقى حتى الفعل التالي (لا يُمحى بعد ثوانٍ كـ flash: الرفض جملةٌ تُقرأ)
+  function cfgSay(t, err) {
+    var st = $("cfgStatus");
+    if (!st) return;
+    st.textContent = t || "";
+    st.classList.toggle("err", !!err);
+  }
+  // ── أسماء الإعدادات وقيمها في التأكيد، بحروف الصفحة ──
+  var CFG_ENGINE = { v2: "الشامل", v1: "المبسّط" };
+  var CFG_SCOPE = { both: "المحادثة في claude.ai ومتون المقالات", chat: "المحادثة في claude.ai", art: "متون المقالات" };
+  var CFG_THEME = { system: "النظام", light: "فاتح", dark: "داكن" };
+  function cfgLabel(k) {
+    var s = C.settingDef(k), dot = k.indexOf("."), d = dot > 0 ? k.slice(dot + 1) : "";
+    if (!s) return k;
+    switch (s.id) {
+      case "enabled": return "تفعيل التعريب";
+      case "rtl": return "عكس اتجاه الصفحة (RTL)";
+      case "chatrtl": return "ضبط اتجاه نص المحادثة";
+      case "composerDir": return "اتجاه مربع الكتابة وعناوين المحادثات";
+      case "rtlEngine": return "المحرّك الافتراضي للاتجاه";
+      case "site": return "تعريب " + qn(d);
+      case "engineSite": return "محرّك الاتجاه في " + qn(d);
+      case "uiFont": return "الخط العربي";
+      case "font": return "خط القراءة";
+      case "scope": return "القراءة تعمل في";
+      case "size": return "حجم الخط";
+      case "lh": return "ارتفاع السطر";
+      case "para": return "تباعد الفقرات";
+      case "align": return "المحاذاة";
+      case "word": return "تباعد الكلمات";
+      case "width": return "حدّ عرض القراءة";
+      case "presets": return "الإعدادات المسبقة";
+      case "theme": return "مظهر الإعدادات";
+    }
+    return k;
+  }
+  function cfgFontName(v) {
+    if (v === "ui") return "كخط الواجهة";
+    if (v === C.FONT_SITE) return "خط الموقع كما هو";
+    if (C.FONT_SYSTEM && v === C.FONT_SYSTEM) return "خط النظام";
+    var f = fontEntry(v);
+    return f ? f.family : String(v);
+  }
+  function cfgText(k, v) {
+    var s = C.settingDef(k);
+    if (!s) return String(v);
+    switch (s.id) {
+      case "enabled": case "rtl": case "chatrtl": case "composerDir": case "site": return v ? "مفعّل" : "متوقّف";
+      case "rtlEngine": return CFG_ENGINE[v] || String(v);
+      case "engineSite": return v ? CFG_ENGINE[v] || String(v) : "يتبع المحرّك الافتراضي";
+      case "uiFont": case "font": return cfgFontName(v);
+      case "scope": return CFG_SCOPE[v] || String(v);
+      case "size": case "lh": return v === s.d ? RD_AT_SITE : v + "٪";
+      case "para": case "align": case "word": return (RD_SEG[s.id] && RD_SEG[s.id].t[v]) || String(v);
+      case "width": return v === s.d ? RD_AT_SITE : v + " بكسل";
+      case "presets": return v && v.length ? v.map(function (p) { return "«" + p.name + "»"; }).join("، ") : "لا شيء";
+      case "theme": return CFG_THEME[v] || String(v);
+    }
+    return String(v);
+  }
+  function cfgLine(k, from, to) { return "  " + cfgLabel(k) + ": " + cfgText(k, from) + " ← " + cfgText(k, to); }
+
+  // ── حفظ الإعدادات في ملف ──
+  function cfgExport() {
+    var keys = cfgKeys();
+    chrome.storage.local.get(keys, function (r) {
+      void chrome.runtime.lastError;
+      var set = {};
+      keys.forEach(function (k) { set[k] = cfgVal(k, r || {}); });
+      var file = {
+        _app: CFG_APP,
+        _kind: CFG_KIND,
+        _schema: C.SETTINGS_VERSION,
+        _note: "ملف إعدادات «تعريب كلود»: الإعدادات وحدها، بلا تصحيحات ولا نتائج فحص. يُستعاد من «استعادة الإعدادات من ملف…» في «المزامنة والنسخ».",
+        settings: set,
+      };
+      download(CFG_FILE, JSON.stringify(file, null, 2));
+      cfgSay("حُفظت إعداداتك في الملف «" + CFG_FILE + "»، ولا شيء فيه من تصحيحاتك.");
+    });
+  }
+
+  // ── استعادة الإعدادات من ملف ──
+  // يعيد جملة الرفض، أو null لملف إعداداتٍ سليم الغلاف
+  function cfgRefuse(obj) {
+    if (Array.isArray(obj)) return CFG_IS_TERMS;
+    if (!isObj(obj)) return CFG_NOT_CFG;
+    if (obj._kind !== CFG_KIND || obj._app !== CFG_APP) {
+      if (obj._kind === "terms" || obj._kind === "source-bare" || obj._kind === "source-full") return CFG_IS_TERMS;
+      // بلا نوع: ملف تصحيحاتٍ منظَّم أو كائنٌ مسطّح {الإنجليزي: العربي} يقبله «استيراد الترجمات»
+      if (typeof obj._kind !== "string" && (isStructured(obj) || Object.keys(obj).some(function (k) { return typeof obj[k] === "string"; }))) return CFG_IS_TERMS;
+      return CFG_NOT_CFG;
+    }
+    var v = obj._schema;
+    if (typeof v !== "number" || !isFinite(v) || v < 1 || Math.floor(v) !== v) return "تعذّرت الاستعادة: إصدار المخطط في الملف غير صالح، فلم يُستعَد شيء.";
+    if (v > C.SETTINGS_VERSION) {
+      return "هذا الملف من إصدارٍ أحدث من الإضافة (مخططه " + v + "، وهذه النسخة تفهم حتى " + C.SETTINGS_VERSION +
+        ")، فلم يُستعَد منه شيء. حدّث الإضافة ثم أعد المحاولة.";
+    }
+    if (!isObj(obj.settings)) return "تعذّرت الاستعادة: لا قسم إعداداتٍ في الملف، فلم يُستعَد شيء.";
+    return null;
+  }
+  // قيم الملف على المخطط: المقبولة كما هي (vals)، وما لا يقبله المخطط كما هو (bad: يُردّ الملف كله)، وما لا تعرفه هذه النسخة (unknown: يُتجاهل ويُسمّى)
+  function cfgParse(obj) {
+    var known = {}, out = { vals: {}, bad: [], unknown: [] };
+    cfgKeys().forEach(function (k) { known[k] = 1; });
+    Object.keys(obj).forEach(function (k) {
+      if (["_app", "_kind", "_schema", "_note", "settings"].indexOf(k) < 0) out.unknown.push(k);
+    });
+    Object.keys(obj.settings).forEach(function (k) {
+      if (!known[k]) { out.unknown.push(k); return; }
+      var v = obj.settings[k], d = C.settingDefault(k);
+      if (v === null && d === null) { out.vals[k] = null; return; }   // «يتبع المحرّك الافتراضي»: المفتاح غائب
+      var x = C.settingValid(k, v);
+      if (x === undefined || !cfgSame(x, v)) { out.bad.push(k); return; }
+      out.vals[k] = x;
+    });
+    return out;
+  }
+  function cfgImportFile(file) {
+    if (!file) return;
+    if (file.size > IMPORT_MAX_BYTES) { cfgSay("تعذّرت الاستعادة: الملف أكبر من أن يكون ملف إعدادات، فلم يُستعَد شيء.", true); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var obj;
+      try { obj = JSON.parse(reader.result); } catch (e) { cfgSay("تعذّرت الاستعادة: الملف ليس JSON صالحًا، فلم يُستعَد شيء.", true); return; }
+      var why = cfgRefuse(obj);
+      if (why) { cfgSay(why, true); return; }
+      var p = cfgParse(obj);
+      if (p.bad.length) {
+        cfgSay("تعذّرت الاستعادة: في الملف قيمٌ لا تصلح (" + p.bad.map(cfgLabel).join("، ") + ")، فلم يُستعَد شيء.", true);
+        return;
+      }
+      var ign = p.unknown.length ? "ويُتجاهل ما لا تعرفه هذه النسخة: " + p.unknown.join("، ") + "." : "";
+      var keys = Object.keys(p.vals);
+      if (!keys.length) { cfgSay("لا إعدادات تعرفها الإضافة في الملف، فلم يُستعَد شيء." + (ign ? " " + ign : ""), true); return; }
+      chrome.storage.local.get(keys, function (r) {
+        void chrome.runtime.lastError;
+        var ch = [];
+        keys.forEach(function (k) { var cur = cfgVal(k, r || {}); if (!cfgSame(cur, p.vals[k])) ch.push({ k: k, from: cur, to: p.vals[k] }); });
+        if (!ch.length) { cfgSay("إعدادات الملف هي إعداداتك الحالية نفسها، فلا شيء يتغيّر." + (ign ? " " + ign : "")); return; }
+        cfgSay("");
+        var msg = "سيتغيّر في هذا الجهاز " + arCount(ch.length, N.setting) + ":\n" +
+          ch.map(function (x) { return cfgLine(x.k, x.from, x.to); }).join("\n") +
+          (ign ? "\n\n" + ign : "") +
+          "\n\nولا يمسّ هذا تصحيحاتك ولا نتائج الفحص. أتتابع؟";
+        askConfirm($("cfgImport"), msg, "نعم، استعد الإعدادات", function () {
+          var set = {}, rem = [];
+          ch.forEach(function (x) {
+            var d = C.settingDefault(x.k);
+            if (x.to === null || cfgSame(x.to, d)) rem.push(x.k); else set[x.k] = x.to;
+          });
+          chrome.storage.local.set(set, function () {
+            var e1 = chrome.runtime && chrome.runtime.lastError;
+            if (e1) { cfgSay("تعذّرت الاستعادة: لم يُحفظ شيء (" + (e1.message || e1) + ").", true); return; }
+            chrome.storage.local.remove(rem, function () {
+              void chrome.runtime.lastError;
+              cfgSay("استُعيدت الإعدادات: تغيّر " + arCount(ch.length, N.setting) + "." + (ign ? " " + ign : ""));
+            });
+          });
+        }, function () { cfgSay("أُلغيت الاستعادة، ولم يتغيّر شيء."); });
+      });
+    };
+    reader.readAsText(file);
+  }
+  function initCfg() {
+    if (!$("cfgSection")) return;
+    $("cfgExport").addEventListener("click", cfgExport);
+    $("cfgImport").addEventListener("click", function () { cfgSay(""); $("cfgImportFile").click(); });
+    $("cfgImportFile").addEventListener("change", function (e) {
+      if (e.target.files && e.target.files[0]) cfgImportFile(e.target.files[0]);
+      e.target.value = "";
+    });
+  }
+
+  // ── الإعدادات المسبقة ──
+  var PS_DEF = cfgDefOf("presets");
+  function psReadDefs() { return C.SETTINGS.filter(function (s) { return s.read; }); }   // قيم القراءة السبع وخطّها
+  // القائمة والقيم الجارية من التخزين نفسه عند كل فعل (خط القراءة ليس في قيم الصفحة المتتبَّعة حتى م4)
+  function psLoad(cb) {
+    chrome.storage.local.get([PS_DEF.k].concat(psReadDefs().map(function (s) { return s.k; })), function (r) {
+      void chrome.runtime.lastError;
+      r = r || {};
+      var cur = {};
+      psReadDefs().forEach(function (s) { cur[s.id] = cfgVal(s.k, r); });
+      cb(C.settingValid(PS_DEF.k, r[PS_DEF.k]) || [], cur);
+    });
+  }
+  function psSay(t, err) { rdStatus(t); if (err) { var st = $("readStatus"); if (st) st.classList.add("err"); } }
+  // الاسم كما يحفظه المخطط: بلا محارف تحكّم، والمسافات واحدة، وبحدّه من المحارف (presetsVal في cml-const.js)
+  function psName(raw) {
+    var nm = String(raw || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    return Array.from(nm).slice(0, PS_DEF.nameMax).join("").trim();
+  }
+  function psRender(list) {
+    var sel = $("presetSel");
+    if (!sel) return;
+    var keep = sel.value;
+    sel.textContent = "";
+    var ph = document.createElement("option");
+    ph.value = ""; ph.textContent = list.length ? "اختر إعدادًا مسبقًا…" : "لا إعدادات مسبقة بعد";
+    sel.appendChild(ph);
+    list.forEach(function (p) { var o = document.createElement("option"); o.value = p.name; o.textContent = p.name; sel.appendChild(o); });
+    sel.value = list.some(function (p) { return p.name === keep; }) ? keep : "";
+    sel.disabled = !list.length;
+    $("presetDel").disabled = !sel.value;
+  }
+  function psWrite(list, cb) {
+    var done = function () { var e = chrome.runtime && chrome.runtime.lastError; cb(e || null); };
+    if (!list.length) chrome.storage.local.remove(PS_DEF.k, done);   // القائمة الفارغة افتراضيُّها: لا تُكتب
+    else { var o = {}; o[PS_DEF.k] = C.settingValid(PS_DEF.k, list); chrome.storage.local.set(o, done); }
+  }
+  function psNameRow(on) {
+    $("presetNameRow").classList.toggle("hidden", !on);
+    if (on) { $("presetName").value = ""; try { $("presetName").focus(); } catch (e) {} }
+  }
+  function psSave() {
+    var nm = psName($("presetName").value);
+    if (!nm) { psSay("اكتب اسمًا للإعداد أولًا.", true); try { $("presetName").focus(); } catch (e) {} return; }
+    psLoad(function (list, cur) {
+      var i = -1;
+      list.forEach(function (p, j) { if (p.name === nm) i = j; });
+      function put() {
+        var next = list.slice(), item = { name: nm, v: cur };
+        if (i >= 0) next[i] = item; else next.push(item);
+        psWrite(next, function (err) {
+          if (err) { psSay("تعذّر الحفظ: " + (err.message || err), true); return; }
+          psRender(next);
+          $("presetSel").value = nm; $("presetDel").disabled = false;
+          psNameRow(false);
+          psSay((i >= 0 ? "حُدِّث «" : "حُفظ «") + nm + "» على هذا الجهاز.");
+          try { $("presetSel").focus(); } catch (e) {}
+        });
+      }
+      if (i >= 0) {
+        askConfirm($("presetNameGo"), "في القائمة إعدادٌ مسبق باسم «" + nm + "». أتستبدل قيمه بقيم القراءة الحالية؟", "نعم، استبدله", put, null, [$("presetName")]);
+        return;
+      }
+      if (list.length >= PS_DEF.max) {
+        psSay("في القائمة " + arCount(PS_DEF.max, N.setting) + "، وهو حدّها. احذف واحدًا ثم احفظ.", true);
+        return;
+      }
+      put();
+    });
+  }
+  function psApply() {
+    var nm = $("presetSel").value;
+    $("presetDel").disabled = !nm;
+    if (!nm) return;
+    psLoad(function (list, cur) {
+      var p = list.filter(function (x) { return x.name === nm; })[0];
+      if (!p) { psRender(list); return; }
+      var ch = psReadDefs().filter(function (s) { return !cfgSame(cur[s.id], p.v[s.id]); });
+      if (!ch.length) { psSay("قيم القراءة الحالية هي قيم «" + nm + "» نفسها، فلا شيء يتغيّر."); return; }
+      var msg = "سيُطبَّق «" + nm + "» على القراءة، فيتغيّر:\n" +
+        ch.map(function (s) { return cfgLine(s.k, cur[s.id], p.v[s.id]); }).join("\n") + "\n\nأتتابع؟";
+      // (مراجعة م8) تأكيدٌ أُغلق بلا تطبيق («إلغاء»، أو «حذف» الاسم) يعيد القائمة إلى «اختر…»: لم يُطبَّق الاسم، واختياره ثانيةً
+      // يجب أن يسأل من جديد (القائمة لا تبثّ change لاسمٍ مختارٍ أصلًا). واسمٌ آخر اختير والتأكيد مفتوح لا يُمسّ
+      askConfirm($("presetSel"), msg, "نعم، طبّقه", function () {
+        ch.forEach(function (s) { RU.write(RD, s.id, p.v[s.id]); });
+        rdRender();
+        psSay("طُبِّق «" + nm + "».");
+      }, function () {
+        var sl = $("presetSel");
+        if (sl && sl.value === nm) { sl.value = ""; $("presetDel").disabled = true; }
+      }, [$("presetSel")]);
+    });
+  }
+  function psDelete() {
+    var nm = $("presetSel").value;
+    if (!nm) return;
+    // تأكيد تطبيقٍ مفتوحٌ لهذا الاسم يُلغى أولًا: لا يُطبَّق بعد الحذف ما لم يعد في القائمة
+    if (CFM.cur && CFM.cur.anchor === $("presetSel")) closeConfirm(false, true);
+    psLoad(function (list) {
+      var next = list.filter(function (p) { return p.name !== nm; });
+      psWrite(next, function (err) {
+        if (err) { psSay("تعذّر الحذف: " + (err.message || err), true); return; }
+        psRender(next);
+        psSay("حُذف «" + nm + "» من القائمة.");
+        try { $(next.length ? "presetSel" : "presetSave").focus(); } catch (e) {}
+      });
+    });
+  }
+  function initPresets() {
+    if (!$("presetSel") || !PS_DEF || !RU) return;
+    psRender([]);
+    psLoad(function (list) { psRender(list); });
+    $("presetSel").addEventListener("change", psApply);
+    $("presetDel").addEventListener("click", psDelete);
+    $("presetSave").addEventListener("click", function () { psNameRow(true); });
+    $("presetNameGo").addEventListener("click", psSave);
+    $("presetNameCancel").addEventListener("click", function () { psNameRow(false); try { $("presetSave").focus(); } catch (e) {} });
+    $("presetName").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); psSave(); }
+      else if (e.key === "Escape") { e.preventDefault(); psNameRow(false); try { $("presetSave").focus(); } catch (x) {} }
+    });
+    // صفحة إعداداتٍ أخرى، أو ملف إعداداتٍ استُعيد، أو «إعادة ضبط كل شيء» (cml_presets من صنف الإعدادات): تتبعها القائمة
+    chrome.storage.onChanged.addListener(function (ch, area) {
+      if (area === "local" && ch && Object.prototype.hasOwnProperty.call(ch, PS_DEF.k)) psRender(C.settingValid(PS_DEF.k, ch[PS_DEF.k].newValue) || []);
+    });
+  }
+
+  initTabs(); initTheme(); initComposer(); initKeys(); initMore(); initRead(); initReadFont(); initPreview(); initPresets(); initCfg();
   fillAbout(); fillEngineWhy(); buildSites(); buildRtlSites(); buildScanRows(); buildFontList(); initDomainBar(); renderCaps();
   wire(); loadState(); checkAccess(); initFfPermBox(); renderWelcome(); renderFontReach();
 })();

@@ -3,7 +3,7 @@
    وأدوات التحقق والانتظار. الصفحة تعرّف قبلها jsErrors وجدول النتائج #tbl.
    خيارات makeFrame: tabs (قشرة chrome.tabs للنافذة)، noAccess (permissions.contains ⇒ false:
    «الوصول إلى المواقع» مقيَّد في المتصفح — ج٣)، manifest (ما يُرجعه runtime.getManifest بدل مانيفست القشرة — ر8-ب)،
-   status ({<نطاق>: صيغة status} تُكتب في جدول النطاقات داخل الإطار بعد cml-const.js وقبل الصفحة — ر15: تشغيل النطاق القادم كما يشغّله CM-د). */
+   commands (قشرة chrome.commands — م7)، status ({<نطاق>: صيغة status} تُكتب في جدول النطاقات داخل الإطار بعد cml-const.js وقبل الصفحة — ر15: تشغيل النطاق القادم كما يشغّله CM-د). */
 var EXT = new URL("../extension/", location.href).href;
 var EXT_ID = "cmloptstest";
 var XURL = "chrome-extension://" + EXT_ID + "/";
@@ -69,12 +69,14 @@ function makeFrame(page, seed, opts) {
   var addL = ch.storage.onChanged.addListener;
   ch.storage.onChanged.addListener = function (fn) { L.changed++; addL(fn); };
   if (opts.tabs) ch.tabs = opts.tabs;
+  // ★ (م7) قشرة chrome.commands (getAll وonCommand) لاختبار الاختصار؛ وبغيابها لا chrome.commands أصلًا، كما كانت القشرة
+  if (opts.commands) ch.commands = opts.commands;
   // «الوصول إلى المواقع» مقيَّدٌ في المتصفح (كروم «عند النقر»، أو فايرفوكس بلا منح): contains ⇒ false
   if (opts.noAccess) ch.permissions = {
     contains: function (q, cb) { setTimeout(function () { cb(false); }, 0); },
     onAdded: { addListener: function () {} }, onRemoved: { addListener: function () {} },
   };
-  var env = { mock: mock, L: L, removes: removes, blobs: [], confirms: [], w: null };
+  var env = { mock: mock, L: L, removes: removes, blobs: [], confirms: [], nativeConfirms: 0, autoConfirm: true, w: null };
   window.__install = function (w) {
     env.w = w;
     w.chrome = ch;
@@ -92,7 +94,17 @@ function makeFrame(page, seed, opts) {
     w.URL.createObjectURL = function (b) { env.blobs.push(b); return "blob:test"; };
     w.URL.revokeObjectURL = function () {};
     w.HTMLAnchorElement.prototype.click = function () {};
-    w.confirm = function (m) { env.confirms.push(m); return true; };
+    w.confirm = function (m) { env.confirms.push(m); env.nativeConfirms++; return true; };
+    // ★ (م5-2، DESIGN-SPEC §١ البند ٧) التأكيد داخل الصفحة بدل confirm(): لوحة ‎.cfm‎ تحت الزر. القشرة تسجّل نصّها في env.confirms كما كانت
+    // تسجّل نصّ الحوار، وتضغط فعلها ما دام env.autoConfirm (فحوص لوحة المفاتيح في _confirmtest تطفئه لتقود اللوحة بنفسها)
+    new w.MutationObserver(function () {
+      if (!env.autoConfirm) return;
+      var p = w.document.querySelector(".cfm:not([data-seen])");
+      if (!p) return;
+      p.setAttribute("data-seen", "1");
+      env.confirms.push(p.querySelector(".cfm-msg").textContent);
+      p.querySelector(".cfm-yes").click();
+    }).observe(w.document.documentElement, { childList: true, subtree: true });
   };
   var html = page === "options.html" ? OPTS_HTML : POPUP_HTML;
   var head = '<base href="' + EXT + '"><script>parent.__install(window);<\/script>';

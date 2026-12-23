@@ -324,7 +324,7 @@ function show(r) { return r.ok ? "true" : (r.how + " " + r.a.join(",") + " ≠ "
       contiguous + "/" + bands.every(function (b) { return b.w[1] < 600 || b.w[0] >= 600; }) + "/" + bands.every(function (b) { return /^Segoe UI/.test(b.names[0]); }));
     check("FONT_SYS: لا يُحسم إلى ملف (لا نسخة يكتبها العامل)، ومرآة Arial العريضة باسميها", "null/" + 'local("Arial Bold"), local("Arial-BoldMT")',
       C.fontResolve(C.FONT_SYSTEM) + "/" + C.fontFallbackSrc("Arial", true));
-    check("لا fetch في أيٍّ من الأطر («خط النظام» بلا ملف)", "0", FETCHES);
+    check("★ لا fetch في أيٍّ من الأطر («خط النظام» بلا ملف)", "0", FETCHES);
     check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
   } catch (e) {
     check("استثناء في الاختبار", "", String(e && (e.stack || e.message) || e).slice(0, 500));

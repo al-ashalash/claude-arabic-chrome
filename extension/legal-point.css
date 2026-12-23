@@ -16,7 +16,7 @@
 /* ★ (ر29-ح) بالصيغة الجديدة (LEGAL_CHROME): الترويسة ورابط التخطّي والتذييل أبناء <body> المباشرون (وبسمتيهما data-site-nav وdata-skip-link)،
    وقائمة الجوال حوارٌ فيه ‎<nav>‎ الموقع، والقوائم المنسدلة ‎[role=menu]‎، ولافتة الموافقة ‎_consentBanner‎، ومنتقي اللغة ‎_LanguageSelect‎
    وقائمته ‎[role=listbox]‎. وحوار سجل الإصدارات (بلا ‎<nav>‎) خارجها كما كان */
-html[data-cml="on"][dir="rtl"] :is(body > header, header[data-site-nav], a[data-skip-link], body > a[href^="#"], body > footer,
+html[data-cml="on"][data-cml-flip] :is(body > header, header[data-site-nav], a[data-skip-link], body > a[href^="#"], body > footer,
   [role=dialog]:has(nav), [role=menu], [class*="_consentBanner"], [class*="_LanguageSelect"], [role=listbox]) {
   direction: ltr;
   --cml-island: ltr;
@@ -31,6 +31,6 @@ html[data-cml="on"][dir="rtl"] :is(body > header, header[data-site-nav], a[data-
    ببكسلٍ واحد يسارَ الصفحة فلا يُمرَّر إليه؛ وفي صفحتنا RTL الفيضُ يسارًا يُمرَّر إليه: كانت الوثائق الخمس تتمرّر أفقيًّا ببكسلٍ (1366 و390)
    وشريط التمرير الأفقي ظاهرٌ على الحاسوب، وبلا الإضافة صفر (الفحص الحيّ). فالهامش صفرٌ مهمّ (النمط سطريّ): يبقى الحقل مخفيًّا بقصّه
    (clip-path) بعرض بكسلٍ في ركن الصفحة، ولا يعود فيضٌ */
-html[data-cml="on"][dir="rtl"] input[aria-hidden="true"][tabindex="-1"] {
+html[data-cml="on"][data-cml-flip] input[aria-hidden="true"][tabindex="-1"] {
   margin: 0 !important;
 }

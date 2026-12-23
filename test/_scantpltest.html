@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>scantpl test</title>
+<!--
+  ★ (هـ1-ب، ٢٤ جمادى الآخرة ١٤٤٨هـ) «فحص الترجمة» يحكم على القالب ذي المتغيّرات بحكم أداة تغطية الكتالوج (catalogue-coverage.mjs، judge):
+  كان الماسح يطلب القالب بأقواسه حرفيًّا، فلا يطابقه نمطه، فيُسرد «غير مترجَم» وهو مترجَم (198 سطرًا في تصدير المالك، ت17-0 «الهندسة»).
+  بالمحرّك الحقيقي وماسح فهرس الصفحات (scan:"llms")، وقاموسٍ اصطناعي يحلّ محلّ قاموس الوثائق المشحون (مفاتيح «Zq…»: لا نصَّ من الموقع):
+   ١) قالبٌ له نمطه الخاص (‎en‎ النمط هو القالب، وتعبيره لا يطابق عرضه النموذجي) ⇒ مغطًّى؛
+   ٢) قالبٌ يترجم نمطٌ عامّ عرضَه النموذجي (المتغيّر العددي «3») ⇒ مغطًّى؛
+   ٣) قالبٌ يترجم مدخلُ جمعٍ عرضَه ⇒ مغطًّى؛  ٤) قالبٌ عرضُه النموذجي مدخلٌ حرفي ⇒ مغطًّى؛
+   ٥) قالبٌ لا لفظ لاتينيًّا خارج متغيّراته ⇒ مغطًّى؛
+   ٦) قالبٌ يترجم نمطٌ عرضَه ويُبقي ألفاظًا إنجليزية (مختلط) ⇒ يبقى في القائمة؛  ٧) قالبٌ لا يغطّيه شيء ⇒ يبقى؛
+   ٨) والنص الثابت بلا لفظٍ مغطًّى لا يُحكم عليه بحكم القالب (يبقى في قائمة الثابتة).
+  العقد: document.title = "scantpl N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+</head>
+<body>
+<h1>اختبار «فحص الترجمة»: القالب المغطّى لا يُسرد غير مترجَم</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<pre id="log"></pre>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script>
+  var MOCK = makeChromeMock({ session: false });
+  window.__store = MOCK.localStore;
+  window.chrome = MOCK.chrome;
+</script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/dict-docs.js"></script>
+<script>
+  var L = globalThis.CLAUDE_L10N;
+  var HERE = location.pathname.replace(/[^\/]*$/, "");
+  L.meta = { scan: "llms", llms: "/__cml-scantpl-fixture.txt", live: false, chat: false, hydrate: "none", routes: { full: [HERE, "/docs/en/"] } };
+  // قاموسٌ اصطناعي كاملًا (لا قاموس الوثائق): الأنماط بترتيب التخصيص، والجمع بصيغة القواميس
+  L.dicts = { ar: {
+    dir: "rtl",
+    strings: { "Zql Zeddicus literal": "حرفيٌّ تجريبي", "Zqs plain": "ثابتٌ تجريبي" },
+    plurals: { "Zqp %d lesson": { plural: "Zqp %d lessons", forms: ["%d دروس", "درس", "درسان", "%d دروس", "%d درسًا", "%d درس"] } },
+    patterns: [
+      { en: "Zqo open {name} now", re: "^Zqo open (\\d+) now$", ar: "افتح $1 الآن" },
+      { en: "Zqg {n} files ready", re: "^Zqg (\\d+) files ready$", ar: "$1 ملفات جاهزة" },
+      { en: "Zqx {rest}", re: "^Zqx (.+)$", ar: "تجريبي $1" }
+    ]
+  } };
+  L.keep = [];
+  var TITLES = [
+    "Zqo open {name} now",          // ١ نمطه الخاص
+    "Zqg {count} files ready",      // ٢ نمطٌ عامّ يترجم عرضه (العدد 3)
+    "Zqp {count} lessons",          // ٣ جمع
+    "Zql {name} literal",           // ٤ عرضُه مدخلٌ حرفي
+    "{count} · {total}",            // ٥ لا لفظ لاتيني خارج المتغيّرات
+    "Zqx {name} and more words",    // ٦ مختلط: يبقى
+    "Zqu {name} untranslated",      // ٧ لا يغطّيه شيء: يبقى
+    "Zqs plain untranslated"        // ٨ ثابتٌ غير مترجَم: يبقى في الثابتة
+  ];
+  var FIXTURE = ["# Test index", "", "## English", ""].concat(TITLES.map(function (t, i) {
+    return "- [" + t + "](/docs/en/zqt-" + (i + 1) + ".md)";
+  })).concat([""]).join("\n");
+  var realFetch = window.fetch;
+  window.fetch = function (u, o) {
+    if (String(u && u.url || u).indexOf("/__cml-scantpl-fixture.txt") >= 0)
+      return Promise.resolve(new Response(FIXTURE, { status: 200, headers: { "content-type": "text/plain" } }));
+    return realFetch.apply(window, arguments);
+  };
+</script>
+<script src="../extension/engine.js"></script>
+<script>
+(function () {
+  var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+  function check(name, expect, got) {
+    total++; var ok = String(expect) === String(got); if (ok) pass++;
+    var tr = document.createElement("tr");
+    [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+    tb.appendChild(tr);
+    document.title = "scantpl " + pass + "/" + total + " …";
+  }
+  function done() { document.title = "scantpl " + pass + "/" + total; }
+  var C = CMLConst, K = C.key("cml_scan_result", "docs");
+  function scan(id) {
+    return new Promise(function (res) {
+      var before = window.__store[K] && window.__store[K].at;
+      chrome.storage.local.set({ cml_scan_request: { d: "docs", kind: "scan", at: Date.now(), id: id } });
+      var t0 = Date.now();
+      var poll = setInterval(function () {
+        var r = window.__store[K];
+        if ((!r || r.status !== "done" || r.at === before) && Date.now() - t0 < 20000) return;
+        clearInterval(poll);
+        res(r || {});
+      }, 100);
+    });
+  }
+  setTimeout(function () { run().then(done, function (e) { check("استثناء في الاختبار", "", String(e && (e.stack || e.message) || e).slice(0, 400)); done(); }); }, 300);
+
+  async function run() {
+    var r = await scan("t1");
+    var list = r.list || [], vars = r.varList || [];
+    document.getElementById("log").textContent = JSON.stringify({ list: list, varList: vars, missing: r.missing, tpl: r.tpl }, null, 1);
+    check("تمهيد: الفحص انتهى من الفهرس الاصطناعي بعناوينه الثمانية", "done/llms/8", r.status + "/" + r.source + "/" + r.found);
+    check("★ (هـ1-ب) القالب الذي له نمطه الخاص لا يُسرد", "false", vars.indexOf("Zqo open {name} now") >= 0);
+    check("★ (هـ1-ب) القالب الذي يترجم نمطٌ عامّ عرضَه النموذجي لا يُسرد", "false", vars.indexOf("Zqg {count} files ready") >= 0);
+    check("★ (هـ1-ب) القالب الذي يترجم جمعٌ عرضَه لا يُسرد", "false", vars.indexOf("Zqp {count} lessons") >= 0);
+    check("★ (هـ1-ب) القالب الذي عرضُه مدخلٌ حرفي لا يُسرد", "false", vars.indexOf("Zql {name} literal") >= 0);
+    check("★ (هـ1-ب) القالب الذي لا لفظ لاتينيًّا خارج متغيّراته لا يُسرد", "false", vars.indexOf("{count} · {total}") >= 0);
+    check("★ (هـ1-ب) والمختلط (نمطٌ يُبقي ألفاظًا إنجليزية في عرضه) والذي لا يغطّيه شيء يبقيان في قائمة المتغيّرات وحدهما",
+      "Zqu {name} untranslated|Zqx {name} and more words", vars.join("|"));
+    check("★ (هـ1-ب) والثابت غير المترجَم يبقى في قائمته، وحكم القالب لا يمسّه", "Zqs plain untranslated", list.join("|"));
+    check("★ (هـ1-ب) والعدّ الحقيقي يساوي المعروض، والقوالب المغطّاة معدودة في النتيجة (tpl)", "3/3/5",
+      r.missing + "/" + r.shown + "/" + r.tpl);
+    check("لا أخطاء جافاسكربت في الصفحة", 0, jsErrors);
+  }
+})();
+</script>
+</body>
+</html>

@@ -79,13 +79,13 @@ function matcherOf(dict) {
   // ★ (٢١ ربيع الآخر ١٤٤٨هـ، توجيه المالك: لا سقف طول) الأنماط بفهرس المحرّك نفسه (cml-shared patternIndex) وشرطه: ما تلتقطه
   // المتغيّرات من النص مجتمعةً ≤ PATTERN_CAPTURE_MAX — فالنص الطويل يُقاس كما يعرضه المحرّك (قالبه الطويل يغطّيه، ونمطٌ قصيرٌ
   // عامّ لا يُعدّ غطاءً له)، وبلا مسحٍ خطيٍّ لآلاف التعبيرات على كل نصٍّ طويل
-  const rawPats = (dict.patterns || []).map((p) => { try { return { re: new RegExp(p.re), ar: p.ar, src: p.re, t: /%T\d/.test(p.ar), fill: /%[MWPT]\d/.test(p.ar) }; } catch { return null; } }).filter(Boolean);
+  const rawPats = (dict.patterns || []).map((p) => { try { return { re: new RegExp(p.re), ar: p.ar, src: p.re, t: /%T\d/.test(p.ar), fill: /%[MWPTR]\d/.test(p.ar) }; } catch { return null; } }).filter(Boolean);
   const pidx = SHARED.patternIndex(rawPats.map((p) => p.src));
   const CAPMAX = C.PATTERN_CAPTURE_MAX;
   // ★ (ر12، ٥ جمادى الأولى ١٤٤٨هـ — PLAN-3.0.0 E2) أول نمطٍ يعرّب النصّ حقًّا كالمحرّك: نمطٌ بـ%T لا يُعدّ مطابقًا إلا إن كان كلُّ التقاطٍ
   // %T فيه مفتاحًا حرفيًّا في قاموس النطاق (cml-shared fillPattern)، وإلا يُجرَّب التالي — كما يتخطّاه المحرّك. وكذلك %M/%W/%P بجداول المحرّك
   // نفسها (patternRes): قيمةٌ لا يعرفها الجدول لا تطابق (تعابير القواميس قوائمُ مغلقة من مفاتيحها، فلا يتغيّر عدٌّ قائم)
-  const TRES = SHARED.toolRes(S);
+  const TRES = SHARED.toolRes(S, dict.patMaps, dict.plurals); // ★ (ت20-11-ج، (ك)) ص/م القاموس كما يعرضها المحرّك
   const firstPat = (s) => {
     const r = pidx.find(s, (i) => (rawPats[i].fill ? (SHARED.patternApply(rawPats[i].re, rawPats[i].ar, s, TRES) ? { i } : null) : (rawPats[i].re.test(s) ? { i } : null)), CAPMAX);
     return r ? rawPats[r.i] : null;
@@ -220,6 +220,14 @@ function scopeExemptOf(d) {
   const f = path.join(workDir(d), "scope-exempt.json");
   if (!fs.existsSync(f)) return new Map();
   return new Map((readJson(f).pages || []).map((x) => [canonUrl(x.url), x.why || ""]));
+}
+// ★ (ت21-ب، السؤال 221) ونصوصُ واجهةٍ تُعفى ببصمتها من الملف نفسه ({strings:[{fp, why, date}]}، fp = SHARED.blockFp للنصّ): قائمة اختيار اللغة في مركزَي
+// المساعدة والخصوصية أسماءُ لغاتٍ لا تُكتب في المستودع ولا تعرّبها الإضافة، فالمدخل بصمةٌ وسببٌ لا نصّ. تُعفى من «باقٍ بلا ترجمة» في الواجهة وحدها،
+// وتُعدّ ويُطبع عددها؛ ومدخلٌ بلا سببٍ لا يُعفي، ونصٌّ خارج القائمة يُخفق كما كان، وبصمةٌ لم يعد لها نصٌّ باقٍ تُذكر تنبيهًا لتُحذف
+function exemptStringsOf(d) {
+  const f = path.join(workDir(d), "scope-exempt.json");
+  if (!fs.existsSync(f)) return new Map();
+  return new Map((readJson(f).strings || []).filter((x) => x && x.fp && x.why).map((x) => [x.fp, x.why]));
 }
 function matchesUrl(patterns, url) {
   return (patterns || []).some((p) => new RegExp("^" + p.split("*").map(esc).join(".*") + "$").test(url));
@@ -362,9 +370,10 @@ for (const d of DOMS) {
       bodyAttrKeys = [...new Set(hk.filter((r) => r.zone === "body" && (r.kinds || []).some((k) => String(k).indexOf("attr:") === 0)).map((r) => r.key))];
   } else fail(d, "text", "لا حصاد DOM لـ" + label(d), undefined, { kind: "no-dom-harvest", n: 1 });
   R.text.inventories = [];
+  const exStr = exemptStringsOf(d), exUsed = new Set();
   for (const inv of inventories) {
     const uniq = [...new Set(inv.items)];
-    let hit = 0, kept = 0; const miss = [], mixed = [];
+    let hit = 0, kept = 0, exempt = 0; const miss = [], mixed = [];
     const by = { literal: 0, pattern: 0, plural: 0 };
     for (const s of uniq) {
       const how = covers(s);
@@ -383,10 +392,11 @@ for (const d of DOMS) {
       if (inv.dom && (how === "pattern" || how === "plural") && keep.has(s)) { const r = covers.render(s); mixed.push(s + "  ⇒  " + (r ? r.out : how)); continue; }
       if (how) { hit++; by[how]++; continue; }
       if (keep.has(s) || !/[A-Za-z]{2}/.test(s)) { kept++; continue; } // مُستبقًى بقرار، أو لا نصَّ لاتينيًّا فيه
+      if (exStr.size && inv.dom) { const fp = SHARED.blockFp(s); if (exStr.has(fp)) { exempt++; exUsed.add(fp); continue; } } // معفًى ببصمته وسببه
       miss.push(s);
     }
-    const rec = { name: inv.name, total: uniq.length, covered: hit, keptEnglish: kept, missing: miss.length, mixed: mixed.length,
-      pct: +(100 * (hit + kept) / Math.max(1, uniq.length)).toFixed(2), by, icu: inv.icu };
+    const rec = { name: inv.name, total: uniq.length, covered: hit, keptEnglish: kept, exempt, missing: miss.length, mixed: mixed.length,
+      pct: +(100 * (hit + kept + exempt) / Math.max(1, uniq.length)).toFixed(2), by, icu: inv.icu };
     R.text.inventories.push(rec);
     fs.mkdirSync(workDir(d), { recursive: true });
     fs.writeFileSync(path.join(workDir(d), `_completeness-missing-${R.text.inventories.length}.txt`), miss.join("\n") + "\n", "utf8");
@@ -397,6 +407,8 @@ for (const d of DOMS) {
       fs.writeFileSync(mixedFile, mixed.join("\n") + "\n", "utf8");
     } else fs.rmSync(mixedFile, { force: true });
   }
+  if (inventories.length && exUsed.size < exStr.size) warn(d, "text", `scope-exempt.json: ${exStr.size - exUsed.size} من ${exStr.size} بصمةً معفاةً بلا نصٍّ باقٍ يقابلها (عُرِّب أو زال) — احذفها`,
+    [...exStr.keys()].filter((fp) => !exUsed.has(fp)));
   // ★ (ر5) السمات داخل المتن: بمنطق المحرّك على قاموس الواجهة (حرفي ثم نمط ثم جمع)، ثم قرار الإبقاء، وما لا حرفين لاتينيين فيه؛ وخطر الخلط
   // (مُبقًى لا يعرّبه إلا نمطٌ أو جمع) يُعدّ فيها ولا يُسقط البوابة. والباقي في ‎_completeness-body-attrs.txt‎ (خارج git)
   if (bodyAttrKeys) {
@@ -632,7 +644,7 @@ const L = { scope: "النطاق", text: "النصوص", integrity: "السلا�
 for (const [d, R] of Object.entries(report.domains)) {
   console.log(`\n■ ${label(d)}`);
   if (R.scope.index !== undefined) console.log(`  النطاق: فهرس ${R.scope.index} عنوانًا ← مقصود ${R.scope.intended}${R.scope.shell ? ` · هيكل ${R.scope.shell} (محصودٌ منها ${R.scope.shellHarvested})` : ""} · خامل ${R.scope.idle} · محصود ${R.scope.harvested} · مقصودٌ لم يُحصد ${R.scope.notHarvested}${R.scope.exempted ? ` · معفًى بقرار ${R.scope.exempted}` : ""}${(R.scope.failed || []).length ? ` · أخفق حصاده ${R.scope.failed.length}` : ""}`);
-  for (const inv of R.text.inventories || []) console.log(`  النصوص: ${inv.name}: ${inv.total} ← مغطّى ${inv.covered} (حرفي ${inv.by.literal} · نمط ${inv.by.pattern} · جمع ${inv.by.plural}) + مُستبقًى ${inv.keptEnglish} = ${inv.pct}% · باقٍ ${inv.missing}${inv.mixed ? ` · خطر خلط ${inv.mixed}` : ""}${inv.icu ? ` · ICU مركّبة ${inv.icu}` : ""}`);
+  for (const inv of R.text.inventories || []) console.log(`  النصوص: ${inv.name}: ${inv.total} ← مغطّى ${inv.covered} (حرفي ${inv.by.literal} · نمط ${inv.by.pattern} · جمع ${inv.by.plural}) + مُستبقًى ${inv.keptEnglish}${inv.exempt ? ` + معفًى ببصمته ${inv.exempt}` : ""} = ${inv.pct}% · باقٍ ${inv.missing}${inv.mixed ? ` · خطر خلط ${inv.mixed}` : ""}${inv.icu ? ` · ICU مركّبة ${inv.icu}` : ""}`);
   if (R.text.bodies) { const b = R.text.bodies; console.log(`  المتون: ${b.blocks} كتلة في ${b.pages} صفحة ← مترجم ${b.translated} · مُستبقًى ${b.keptSource}${b.keptList ? ` (منها من قائمة الإبقاء ${b.keptList})` : ""} · عبر الواجهة ${b.viaUi} = ${b.pct}% · باقٍ ${b.missing} (صفحاتٌ ناقصة ${b.pagesIncomplete})`); }
   if (R.text.bodyAttrs) { const a = R.text.bodyAttrs; console.log(`  سمات المتن (فئةٌ مستقلة، لا تُسقط البوابة): ${a.total} ← مغطّى ${a.covered} + مُستبقًى ${a.keptEnglish} = ${a.pct}% · باقٍ ${a.missing}${a.mixed ? ` · خطر خلط ${a.mixed}` : ""}`); }
   else if (R.text.bodyAttrs === null) console.log("  سمات المتن (فئةٌ مستقلة): لا حصاد DOM — غير مقيسة");

@@ -2,23 +2,58 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
+  <!-- ★ (م5-4، القرار 155) سمة النافذة قبل الرسم: الملفّ نفسه الذي يُحمَّل أولَ صفحة الإعدادات (cml-theme.js) يكتب data-theme على <html>
+       من نسخة cml_theme في localStorage (الأصل واحد: النافذة والصفحة من أصلٍ واحد). ملفٌّ من الحزمة، لا سكربتٌ داخل الصفحة (MV3) -->
+  <script src="cml-theme.js"></script>
   <style>
     /* اللوحة نفسها في صفحة الإعدادات (انظر شرحها هناك): --brand لون الأيقونة للتعبئة
        الصامتة، و--accent أخوه الأدكن لما يحمل نصًّا — لأن لون الأيقونة تباينه 2.97 على
-       الفاتح والمطلوب 4.5. ولا يجوز أن تختلف المنبثقة عن الإعدادات فتبدو الإضافة بلونين. */
-    :root { --bg:#faf9f7; --fg:#1a1a19; --mut:#6b6b68; --line:#e3e1dc;
-            --brand:#d97757; --accent:#a34e30; --accent-fg:#ffffff; --ctl:#85827c; }
-    @media (prefers-color-scheme: dark) { :root { --bg:#1f1e1d; --fg:#f3f2ef; --mut:#a3a29e; --line:#3a3937;
-            --brand:#d97757; --accent:#e9a084; --accent-fg:#2a1610; --ctl:#7d7b77; } }
+       الفاتح والمطلوب 4.5. ولا يجوز أن تختلف المنبثقة عن الإعدادات فتبدو الإضافة بلونين.
+       ★ (م5-4، DESIGN-SPEC §٦-٢) والنافذة تأخذ نسخة رموز الصفحة كلها بلا زيادة، وسمتها الثلاثية كما هي: «النظام» بلا data-theme يتبع
+       المتصفح، و«فاتح» و«داكن» صريحان */
+    :root {
+      --bg:#faf9f7; --card:#ffffff; --fg:#1a1a19; --mut:#6b6b68; --line:#e3e1dc;
+      --brand:#d97757; --accent:#a34e30; --accent-fg:#ffffff; --ok:#a34e30;
+      --danger:#b3261e; --danger-bg:#fbeceb;
+      --tag-bg:#fbe6de; --tag-fg:#8f4426;
+      --ctl:#85827c; --warn:#8a5a2b;
+      color-scheme:light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg:#1f1e1d; --card:#272625; --fg:#f3f2ef; --mut:#a3a29e; --line:#3a3937;
+        --brand:#d97757; --accent:#e9a084; --accent-fg:#2a1610; --ok:#e9a084;
+        --danger:#f2b8b5; --danger-bg:#3a2422;
+        --tag-bg:#3a2419; --tag-fg:#f0b79b;
+        --ctl:#7d7b77; --warn:#e2b07e;
+        color-scheme:dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg:#1f1e1d; --card:#272625; --fg:#f3f2ef; --mut:#a3a29e; --line:#3a3937;
+      --brand:#d97757; --accent:#e9a084; --accent-fg:#2a1610; --ok:#e9a084;
+      --danger:#f2b8b5; --danger-bg:#3a2422;
+      --tag-bg:#3a2419; --tag-fg:#f0b79b;
+      --ctl:#7d7b77; --warn:#e2b07e;
+      color-scheme:dark;
+    }
+    /* ★ (م5-4، DESIGN-SPEC §٦-٣) خطّ النافذة Cairo المضمَّن في الحزمة (fonts/cairo.woff2، ملفّ صفحة الإعدادات نفسه)، لا خطّ شبكة، وبعده
+       خطّ 3.0.0 احتياطًا. ولـ Cairo ارتفاع سطرٍ افتراضيٌّ كبير، فارتفاع السطر صريح: 1.5 في النافذة. ولا يمسّ هذا المواقع ولا خطّها المختار */
+    @font-face { font-family:"Cairo"; src:url("fonts/cairo.woff2") format("woff2"); font-weight:200 1000; font-style:normal; font-display:swap; }
     * { box-sizing: border-box; }
-    /* كان ارتفاعها 645px بعرض 320 فيتجاوز سقف كروم 600 — فأول ما يراه المستخدم شريطُ تمرير */
+    /* كان ارتفاعها 645px بعرض 320 فيتجاوز سقف كروم 600 — فأول ما يراه المستخدم شريطُ تمرير.
+       ★ (م5-4، DESIGN-SPEC §٥ البند ٧) وميزانيتها بالخط المضمَّن مقيسةٌ في _popuptest لكل حالةٍ مرسومة، كلها دون 600 */
     body { width: 320px; margin: 0; padding: 12px 12px 10px; background: var(--bg); color: var(--fg);
-      font-family: "Segoe UI", Tahoma, sans-serif; font-size: 14px; }
-    h1 { font-size: 15px; margin: 0 0 2px; }
-    .sub { color: var(--mut); font-size: 12px; margin: 0 0 8px; }
+      font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; font-size: 14px; line-height: 1.5; }
+    /* الرأس (DESIGN-SPEC §٥ البند ٢-١): الأيقونة 30 بكسل، والعنوان وسطره */
+    .ph { display: flex; align-items: center; gap: 9px; padding-bottom: 8px; }
+    .ph img { width: 30px; height: 30px; border-radius: 7px; flex: none; }
+    h1 { font-size: 15px; margin: 0; line-height: 1.35; }
+    .sub { color: var(--mut); font-size: 12px; margin: 0; line-height: 1.4; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 0; border-top: 1px solid var(--line); }
-    label { font-weight: 600; }
+      padding: 6px 0; border-top: 1px solid var(--line); }
+    label { font-weight: 700; }
+    .row > label { font-size: 13.5px; }
     select, input, button { font: inherit; padding: 5px 8px; border: 1px solid var(--ctl);
       border-radius: 8px; background: var(--bg); color: var(--fg); }
     button { cursor: pointer; }
@@ -27,35 +62,90 @@
     .switch { position: relative; width: 42px; height: 24px; flex: none; }
     /* الحقل يغطي المفتاح كاملًا وهو شفاف: كان بأبعاد صفرية و«الزالقة» تحجب النقر،
        فلم تكن المفاتيح تستجيب للفأرة إطلاقًا (لوحة المفاتيح وحدها). نفس نمط صفحة الإعدادات. */
-    .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+    .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
     .slider { position: absolute; inset: 0; background: var(--ctl); border-radius: 24px; transition: .2s; pointer-events: none; }
     .slider::before { content: ""; position: absolute; height: 18px; width: 18px; right: 3px; top: 3px;
       background: #fff; border-radius: 50%; transition: .2s; }
-    input:checked + .slider { background: var(--brand); }  /* تعبئة بلا نصّ ⇒ لون الأيقونة نفسه */
+    /* تعبئة بلا نصّ ⇒ لون الأيقونة نفسه، وحدٌّ داخلي --accent (DESIGN-SPEC §٦-٢: --brand على --bg الفاتح 2.97 دون 3) */
+    input:checked + .slider { background: var(--brand); box-shadow: inset 0 0 0 1px var(--accent); }
     input:checked + .slider::before { transform: translateX(-18px); }
     .switch input:disabled { cursor: not-allowed; }
     .switch input:disabled + .slider { opacity: .5; }
-    .switch input:focus-visible + .slider { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
     .add { display: grid; grid-template-columns: 1fr; gap: 5px; padding-top: 8px; }
     .add textarea { width: 100%; font: inherit; padding: 5px 8px; border: 1px solid var(--ctl); border-radius: 6px;
                     background: var(--bg, #fff); color: inherit; resize: vertical; box-sizing: border-box; }
-    .blksrc { font-size: 12px; opacity: .75; max-height: 90px; overflow: auto; border: 1px dashed var(--ctl);
+    /* ★ (م4، القرار 203 — السؤال 128) حقل تحرير الفقرة أصغر لتبقى النافذة دون 600 مفتوحًا: أصل الفقرة في صندوقٍ أقصر (90 ← 40) يمرّ داخله،
+       والحقل ثلاثة أسطر (كان خمسة) ويُكبَّر بمقبضه، وسطر الرموز خلف «المزيد»، وسطر الإعدادات يُطوى إلى رابطه ما دام الصندوق مفتوحًا.
+       قِيس في _popuptest: 759 قبلها، و631 بالحقل والرموز وسطر الإعدادات وحدها، فطُوي معها سطرا الإرشاد وحال الخط: 586، و598 بفقرةٍ طويلة */
+    .blksrc { font-size: 12px; opacity: .75; max-height: 40px; overflow: auto; border: 1px dashed var(--ctl);
               border-radius: 6px; padding: 4px 6px; text-align: left; unicode-bidi: plaintext; }
-    .hint { color: var(--mut); font-size: 11px; margin-top: 6px; line-height: 1.45; }
+    .hint { color: var(--mut); font-size: 11.5px; margin-top: 6px; line-height: 1.45; }
     .ok { color: var(--accent); font-size: 12px; min-height: 16px; }
     .ok:empty { min-height: 0; }
-    details#blkBox > summary { font-weight: 600; cursor: pointer; padding: 6px 0 2px; }
+    details#blkBox { border-top: 1px solid var(--line); }
+    /* ★ (م5-4، النموذج 09) مطويًّا كما رُسم: خطٌّ فوقه، وسهمٌ إلى أسفل لا يتعلّق بجهة (DESIGN-SPEC §١ البند ١) يصير إلى أعلى عند الفتح */
+    details#blkBox > summary { display: flex; align-items: center; gap: 7px; list-style: none;
+      font-weight: 700; font-size: 13.5px; cursor: pointer; padding: 6px 0 4px; }
+    details#blkBox > summary::-webkit-details-marker { display: none; }
+    details#blkBox > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: -4px;
+      border-right: 2px solid var(--fg); border-bottom: 2px solid var(--fg); transform: rotate(45deg); }
+    details#blkBox[open] > summary::before { margin-top: 3px; transform: rotate(225deg); }
+    details#blkBox > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .count { color: var(--mut); font-size: 11.5px; }
     .hidden { display: none !important; }
-    .optrow { display: block; }
-    .optrow .hint { margin: 0 0 4px; }
+    /* ★ (م5-4، DESIGN-SPEC §٥ البند ٢-٦ و§٦-١، النماذج 08 و09 و11) «القراءة»: رأسٌ بموضع الضوابط («في المحادثة» أو «في متن المقالة»)، ثم
+       منزلقا حجم الخط وارتفاع السطر بقيمتيهما في شارة (--tag-bg و--tag-fg)، ومسارٌ 6 بكسل --line بحدّ --ctl والمقطوع منه --brand من اليمين
+       بحدٍّ داخلي --accent، ومقبضٌ 18 --card بحلقة --accent، وعلامة «كما في الموقع» حين لا تكون في بدايته خطٌّ 2 بكسل --ctl. والمعطَّل
+       بشفافية 0.5 وسببه تحته، والمطويّ رأسه وسببه وحدهما */
+    .rsec { border-top: 1px solid var(--line); padding: 6px 0 2px; }
+    .rsec .rh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .rsec .rh .lbl { font-weight: 700; font-size: 13.5px; }
+    .rsec .rh .hint { margin: 0; }
+    /* المسار 6 بكسل في وسط حقلٍ بارتفاع المقبض (18)، فالمسافة فوقه وتحته أقلّ من النموذج بست بكسل (7−6): المرسوم نفسه بلا زيادة ارتفاع */
+    .psl { padding: 5px 0 1px; }
+    .psl .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1px; }
+    .psl .head label { font-size: 13px; }
+    .val { background: var(--tag-bg); color: var(--tag-fg); border-radius: 7px; padding: 0 9px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .dis { opacity: .5; }
+    .rsec.fold .psl { display: none; }
+    .why { color: var(--mut); font-size: 11.5px; margin: 0 0 4px; line-height: 1.45; }
+    .trk { position: relative; margin: 0 2px; }
+    .trk input[type="range"] { -webkit-appearance: none; appearance: none; position: relative; z-index: 1; display: block; width: 100%; height: 18px;
+               margin: 0; padding: 0; border: none; border-radius: 9px; background: transparent; cursor: pointer; --fill: 9px; }
+    .trk input[type="range"]:disabled { cursor: not-allowed; }
+    /* خلفية النافذة --bg، و--brand عليها في الفاتح 2.97 دون 3 (DESIGN-SPEC §٦-٢): فللجزء المقطوع حدٌّ داخلي 1 بكسل --accent (5.41) كالمفتاح
+       المفعّل، ولسائر المسار حدّه --ctl — طبقتان: الحدّ كله من الخارج، وفوقه التعبئة أصغر منه ببكسلٍ من كل جهة */
+    .trk input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px;
+               background: linear-gradient(to left, var(--brand) 0, var(--brand) var(--fill), var(--line) var(--fill)) 1px 1px / calc(100% - 2px) 4px no-repeat,
+                           linear-gradient(to left, var(--accent) 0, var(--accent) var(--fill), var(--ctl) var(--fill)); }
+    .trk input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 18px; height: 18px;
+               margin-top: -6px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); }
+    .trk input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--line); box-shadow: inset 0 0 0 1px var(--ctl); }
+    .trk input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--brand); box-shadow: inset 0 0 0 1px var(--accent); }
+    .trk input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); }
+    .trk input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .trk .mk { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-inline-start: -1px; border-radius: 1px; background: var(--ctl); pointer-events: none; }
+    .optrow { display: block; border-top: 1px solid var(--line); padding: 7px 0 0; }
+    .optrow .hint { margin: 0 0 4px; font-size: 11px; line-height: 1.5; }
+    .optrow.fold #optHint { display: none; }
+    /* وما دام الحقل مفتوحًا بفقرةٍ مجلوبة: يُطوى سطر الإرشاد «حدّد نصًّا…» (زرّ الجلب باقٍ باسمه)، وسطر حال الخط (معلومةٌ لا تحكّم فيها) */
+    #blkBox:has(#blkEdit:not(.hidden)) .add > .hint:first-child { display: none; }
+    body:has(#blkBox[open]:not(.hidden) #blkEdit:not(.hidden)) #fontNote { display: none !important; }
+    details.tags > summary { cursor: pointer; color: var(--accent); font-size: 11.5px; font-weight: 700; }
+    details.tags > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #openOptions { color: var(--accent); font-size: 13px; font-weight: 700; text-decoration: none; }
+    #openOptions:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .privacy { margin-top: 8px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px;
-      color: var(--mut); font-size: 11px; line-height: 1.45; }
+      color: var(--mut); font-size: 11px; line-height: 1.5; }
+    #footHint { font-size: 11px; }
   </style>
 </head>
 <body>
-  <h1>تعريب كلود</h1>
-  <p class="sub">صفحات Claude بالعربية · محليًّا بالكامل</p>
+  <div class="ph"><img src="icons/icon128.png" alt="" width="30" height="30">
+    <div><h1>تعريب كلود</h1>
+    <p class="sub">صفحات Claude بالعربية · محليًّا بالكامل</p></div>
+  </div>
 
   <div class="row">
     <label for="enabled">تفعيل التعريب (المواقع كلها)</label>
@@ -81,7 +171,26 @@
     <span class="switch"><input type="checkbox" id="chatrtl" aria-label="ضبط اتجاه نص المحادثة"><span class="slider"></span></span>
   </div>
 
-  <!-- مطويٌّ افتراضيًّا: النافذة تبقى دون سقف كروم (600 بكسل) في صفحات المقالات -->
+  <!-- ★ (م5-4، القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٥؛ والسؤال 107 (أ): قيمٌ واحدة) «القراءة»: ضابطان فقط في النافذة، حجم الخط
+       وارتفاع السطر، يكتبان مفتاحي صفحة الإعدادات نفسيهما (cml_read_size وcml_read_lh) بقاعدتها نفسها (cml-pageui.js): المخطط وحده،
+       والحصر، والافتراضي يحذف ولا يكتب، ولا شيء يُكتب عند الفتح. فما تغيّر هنا تغيّر هناك، ويبلغ المحادثة المفتوحة حيًّا من مستمع المحرّك.
+       يظهر في محادثة claude.ai («في المحادثة») وفي مقالةٍ من موقعٍ معرَّب («في متن المقالة»)، ومعطَّلًا بسببه إن أُوقف الموقع أو استثنت
+       «تعمل في» نوع الصفحة، ولا يظهر في موقعٍ قادم ولا في صفحةٍ ليست من مواقع الإضافة. تنسيقٌ وحده: لا يقرأ نصّ المحادثة ولا يغيّره -->
+  <section class="rsec hidden" id="readBox" aria-labelledby="readHead">
+    <div class="rh"><span class="lbl" id="readHead">القراءة</span><span class="hint" id="readWhere"></span></div>
+    <div class="psl" data-read="size">
+      <div class="head"><label for="popSize">حجم الخط</label><b class="val" id="popSizeVal" aria-hidden="true"></b></div>
+      <div class="trk"><input type="range" id="popSize" aria-describedby="readWhy"></div>
+    </div>
+    <div class="psl" data-read="lh">
+      <div class="head"><label for="popLh">ارتفاع السطر</label><b class="val" id="popLhVal" aria-hidden="true"></b></div>
+      <div class="trk"><input type="range" id="popLh" aria-describedby="readWhy"></div>
+    </div>
+    <p class="why hidden" id="readWhy"></p>
+  </section>
+
+  <!-- مطويٌّ افتراضيًّا: النافذة تبقى دون سقف كروم (600 بكسل) في صفحات المقالات. ★ (م5-4، DESIGN-SPEC §٥ البند ٧) وفتحُه يطوي «القراءة»
+       إلى سطرها الأول، لتبقى النافذة دون 600 مع حقل التحرير -->
   <details class="hidden" id="blkBox">
     <summary>تصحيح فقرةٍ من المقالة</summary>
     <div class="add">
@@ -89,8 +198,10 @@
     <button id="blkGet">جلب الفقرة المحدّدة</button>
     <div class="hidden" id="blkEdit" style="display:grid;gap:5px">
       <div class="blksrc" id="blkSrc" dir="ltr" aria-label="أصل الفقرة الإنجليزي"></div>
-      <textarea id="blkAr" rows="5" dir="rtl" aria-label="ترجمة الفقرة"></textarea>
+      <textarea id="blkAr" rows="3" dir="rtl" aria-label="ترجمة الفقرة"></textarea>
+      <details class="tags"><summary>المزيد</summary>
       <p class="hint" style="margin:0">أبقِ الرموز مثل <span dir="ltr">&lt;a1&gt;…&lt;/a1&gt;</span> و<span dir="ltr">&lt;c2/&gt;</span> كما هي وبترتيبها: هي روابط الفقرة وتعليماتها البرمجية.</p>
+      </details>
       <button class="primary" id="blkSave">حفظ تصحيح الفقرة</button>
       <button class="hidden" id="blkDel">حذف تصحيحي لهذه الفقرة</button>
     </div>
@@ -100,10 +211,12 @@
 
   <!-- ★ (ر28-ج2، ٢٥ جمادى الأولى ١٤٤٨هـ — القرار 140) لا نموذج «إضافة أو تصحيح ترجمة» في النافذة: مكانه صفحة الإعدادات (التصحيح اليدوي في
        «إدارة قاموس التعريب»، وتصحيحات الفقرات). وقبل رابطها سطرٌ موجز بما فيها، على أقسامها كما هي.
-       ★ (ت14-هـ0، ٢٦ جمادى الأولى ١٤٤٨هـ — القرار 141) والسطر يسمّي أقسام الإعدادات العشرة كلها بترتيبها في صفحتها، من «التشغيل» إلى «حول الإضافة والخصوصية» -->
-  <div class="row optrow">
-    <p class="hint" id="optHint">في الإعدادات: تشغيل التعريب، وتعريب كل موقع، والخط العربي، وفحص الترجمة، واتجاه الصفحة، وتصحيح قاموس التعريب واستيراده وتصديره، وتصحيحات فقرات المقالات، والمزامنة بين أجهزتك، وإعادة الضبط، ونبذة عن الإضافة والخصوصية.</p>
-    <a href="#" id="openOptions" style="color:var(--accent);font-size:13px;text-decoration:none">الإعدادات المتقدمة وإعادة الضبط ↩</a>
+       ★ (ت14-هـ0، ٢٦ جمادى الأولى ١٤٤٨هـ — القرار 141) والسطر يسمّي أقسام الإعدادات بترتيبها في صفحتها.
+       ★ (م5-4، DESIGN-SPEC §٥ البند ٨) ويسمّي التبويبات الستة بأسمائها وترتيبها وما في كلٍّ منها باختصار؛ ويطابق _optionstest الأسماء بين «»
+       بأسماء التبويبات (role="tab") في الصفحة بترتيبها -->
+  <div class="optrow">
+    <p class="hint" id="optHint">في الإعدادات ستة أقسام: «عام» للاختصار والمظهر والمواقع، و«الخط والقراءة» ومعاينتها، و«الاتجاه» ومفاتيحه وفحصه، و«الترجمة» وقاموسها وتصحيحاتها وفحصها، و«المزامنة والنسخ» وإعادة الضبط، و«حول» الإضافة والخصوصية.</p>
+    <a href="#" id="openOptions">الإعدادات المتقدمة وإعادة الضبط ↩</a>
   </div>
 
   <p class="privacy">🔒 تطابق هذه الإضافة نصوص الصفحات بقاموس مضمَّن فيها فتكتب الترجمة مكانها، و<b>لا تخزّن شيئًا مما يظهر على شاشتك ولا ترسله إلى أي جهة</b>. ونصّ محادثاتك مستثنًى من الترجمة أصلًا.</p>
@@ -112,6 +225,7 @@
   <p class="hint" id="footHint">تُطبَّق تغييراتك فورًا على تبويبات مواقع Claude المفتوحة.<br>لتحديث التعريب مع تحديثات الموقع: الإعدادات ← «فحص الترجمة».</p>
 
   <script src="cml-const.js"></script>
+  <script src="cml-pageui.js"></script>
   <script src="cml-shared.js"></script>
   <script src="popup.js"></script>
 </body>

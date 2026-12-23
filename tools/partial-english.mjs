@@ -65,7 +65,7 @@ export function makeLookup(dict) {
   const patRes = [];
   (dict.patterns || []).forEach((p, idx) => { if (!p || !p.re || !p.ar) return; try { patRes.push({ re: new RegExp(p.re), ar: p.ar, src: p.re, en: p.en, idx }); } catch {} });
   const patIdx = SHARED.patternIndex(patRes.map((p) => p.src));
-  const RES = SHARED.toolRes(strings);
+  const RES = SHARED.toolRes(strings, dict.patMaps, dict.plurals); // ★ (ت20-11-ب) ص/م القاموس إن كتبها، كالمحرّك
   function tryPatterns(text) {
     if (!patRes.length || !/[A-Za-z]/.test(text)) return null;
     const hit = patIdx.find(text, (i) => {

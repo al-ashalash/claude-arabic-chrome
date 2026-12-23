@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>tagged test</title>
+<!--
+  ★ (ت20-11-ج، ٢٣ جمادى الآخرة ١٤٤٨هـ — ملحق ت20-11 (ح)) مدخل الرسالة الموسومة كاملة في claude.ai (الجدول "tagged"، engine.js taggedPass، والصيغة في
+  cml-shared عند tagKeyOf) بجدول النطاقات الحقيقي لـ claude.ai (المحادثة مستثناة، والمستثنى الحقيقي) وقاموسٍ صغيرٍ للاختبار:
+   ١) المطابقة تكتب كل خانة: <b>، ورابطٌ بسمة href ومستمع نقرٍ يعمل بعد الكتابة، و<code> ذرّةٌ لا يُكتب فيها، ووسمان وثلاثة، وجمعٌ داخل الرسالة عند
+      1 و2 و3 و11، وخانةُ تاريخٍ وعدد؛ والعناصر هي هي (الهوية والسمات والعدد).
+   ٢) كلمةٌ تنتقل عبر الحدّ لا تسقط ولا تتكرّر (النص الموصول هو العربية حرفًا)، وكلمتان تلتصقان أو تنفصلان بمسافة القيمة.
+   ٣) ما لا يطابق يبقى على ترجمة المقاطع اليوم (الحرفيّ لكل عقدة)، وخانةٌ فارغةٌ تُكتب فراغًا وتبقى عقدتها.
+   ٤) إعادة الرسم بعقدةٍ جديدة تُطابَق مرّةً بلا حلقة (عدّ الكتابات)، وتغيّرُ نصٍّ في الكتلة يُرجعها إلى المقاطع.
+   ٥) كتلةٌ فيها قابلٌ للتحرير أو محادثة أو مستثنى لا تُطابق ولا يُقرأ المحميّ (جاسوس قراءة)، والاتجاه، والإطفاء والتشغيل.
+  العقد: document.title = "tagged N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+#tbl{border-collapse:collapse;width:100%;margin-top:12px}
+#tbl td,#tbl th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<main id="main">
+  <p id="t1">Click <b>here</b> to continue.</p>
+  <p id="t2">Read the <a id="t2a" href="#zq-link" data-zq="keep">usage policy</a> first.</p>
+  <p id="t3">Run <code>claude --help</code> to see options.</p>
+  <p id="t4">Open <b>Settings</b> and choose <a href="#zq2">Privacy</a>.</p>
+  <p id="t5"><b>Note:</b> see <a href="#zq3">terms</a> and <i>policy</i> now.</p>
+  <p id="p1">You have <b>1 file</b> left</p>
+  <p id="p2">You have <b>2 files</b> left</p>
+  <p id="p3">You have <b>3 files</b> left</p>
+  <p id="p11">You have <b>11 files</b> left</p>
+  <p id="p1k">You have <b>1,000 files</b> left</p>
+  <p id="d1">Renews on <b>Dec 5, 2026</b> for 12 seats</p>
+  <p id="g1">Use the<b> Projects</b> tab</p>
+  <p id="e1">Saved <b>draft</b></p>
+  <p id="e2">Saved <b>draft</b> now</p>
+  <p id="n1">Click <b>here</b> to stop.</p>
+  <p id="n2">You have <b>3 files</b> left today</p>
+  <p id="rr">Click <b>here</b> to continue.</p>
+  <p id="ch">Click <b>here</b> to continue.</p>
+  <p id="ce">Click <b contenteditable="true">here</b> to continue.</p>
+  <div class="prose"><p id="cv">Click <b>here</b> to continue.</p></div>
+  <p id="cp">Click <b>here</b> to <span class="prose">continue.</span></p>
+  <p id="sk">Use the <span data-testid="chat-title-standin">Projects</span> tab</p>
+  <p id="r1">Stop <code>~/.zshenv</code> on zq-host from asking. Ask zq-host’s admin.</p>
+  <p id="r2">Stop <code>~/.zshenv</code> on zq-host from asking. Ask zq-other’s admin.</p>
+  <!-- ★ (هـ4-هـ، ٢٦ جمادى الآخرة ١٤٤٨هـ) مفتاحٌ بلا مقطعٍ ثابتٍ بحرف خارج الرموز: مرشِّحه مقطعٌ بين رمزين (mid) يُسأل بالاحتواء -->
+  <p id="m1"><b>Zq Doe lost the zq seat</b>, since zq never listed zq-team.</p>
+  <!-- ★ (هـ2-ب2، ٢٥ جمادى الآخرة ١٤٤٨هـ) خانة الوقت ‎{x:time}‎ (res.R) وخانة القاموس ‎{x:lit}‎ (res.T) بالمحرّك الحقيقي: تُعرَّب القيمة، وما لا مدخل له لا يطابق -->
+  <p id="tm1">Wait until 3:45 PM for <b>zq usage</b>.</p>
+  <p id="tm2">Wait until 2 days ago for <b>zq usage</b>.</p>
+  <p id="tm3">Wait until Monday for <b>zq usage</b>.</p>
+  <p id="tm4">Wait until 15:45 for <b>zq usage</b>.</p>
+  <!-- ★ (هـ5-أ، ٢٦ جمادى الآخرة ١٤٤٨هـ) صيغة أداة التنكير للوحدة الواحدة في خانة الوقت: «a day ago» هي «1 day ago» بمدخل الجمع القائم؛ و«a few days ago» تشبهها وليست منها فلا تطابق -->
+  <p id="tm5">Wait until a day ago for <b>zq usage</b>.</p>
+  <p id="tm6">Wait until a few days ago for <b>zq usage</b>.</p>
+  <p id="ac1">Allow zq to <b>run a zq workflow</b>?</p>
+  <p id="ac2">Allow zq to <b>run a zq unknown</b>?</p>
+  <!-- ★ (هـ2-ب3، ٢٥ جمادى الآخرة ١٤٤٨هـ) خانة اسم اليوم ‎{x:wday}‎ (res.W، الجدول المغلق لـ%W) بالمحرّك الحقيقي: الاسم الكامل والمختصر يُعرَّبان، وما ليس اسم يوم لا يطابق -->
+  <p id="wd1">Zq resets <b>Monday</b> at 3 PM</p>
+  <p id="wd2">Zq resets <b>Fri</b> at 2 days ago</p>
+  <p id="wd3">Zq resets <b>tomorrow</b> at 3 PM</p>
+</main>
+<table id="tbl" lang="ar"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script>
+var TAGGED = {
+  "Click ⟦1⟧here⟦/1⟧ to continue.": "انقر ⟦1⟧هنا للمتابعة⟦/1⟧.",
+  "Read the ⟦1⟧usage policy⟦/1⟧ first.": "اقرأ ⟦1⟧سياسة الاستخدام⟦/1⟧ أولًا.",
+  "Run ⟦1⟧claude --help⟦/1⟧ to see options.": "شغّل ⟦1⟧claude --help⟦/1⟧ لعرض الخيارات.",
+  "Open ⟦1⟧Settings⟦/1⟧ and choose ⟦2⟧Privacy⟦/2⟧.": "افتح ⟦1⟧الإعدادات⟦/1⟧ واختر ⟦2⟧الخصوصية⟦/2⟧.",
+  "⟦1⟧Note:⟦/1⟧ see ⟦2⟧terms⟦/2⟧ and ⟦3⟧policy⟦/3⟧ now.": "⟦1⟧ملاحظة:⟦/1⟧ راجع ⟦2⟧الشروط و⟦/2⟧⟦3⟧السياسة⟦/3⟧ الآن.",
+  "You have ⟦1⟧1 file⟦/1⟧ left": "لديك ⟦1⟧ملف واحد⟦/1⟧ متبقٍّ",
+  "You have ⟦1⟧2 files⟦/1⟧ left": "لديك ⟦1⟧ملفان⟦/1⟧ متبقيان",
+  "You have ⟦1⟧{count:pl-few} files⟦/1⟧ left": "لديك ⟦1⟧{count:pl-few} ملفات⟦/1⟧ متبقية",
+  "You have ⟦1⟧{count:pl-many} files⟦/1⟧ left": "لديك ⟦1⟧{count:pl-many} ملفًا⟦/1⟧ متبقيًا",
+  "You have ⟦1⟧{count:pl-other} files⟦/1⟧ left": "لديك ⟦1⟧{count:pl-other} ملف⟦/1⟧ متبقٍ",
+  "Renews on ⟦1⟧{date:date}⟦/1⟧ for {seats:num} seats": "يتجدد في ⟦1⟧{date:date}⟦/1⟧ لعدد {seats:num} من المقاعد",
+  "Use the⟦1⟧ Projects⟦/1⟧ tab": "استخدم علامة التبويب ⟦1⟧المشاريع⟦/1⟧",
+  "Saved ⟦1⟧draft⟦/1⟧": "⟦1⟧⟦/1⟧حُفظت المسودة",
+  "Saved ⟦1⟧draft⟦/1⟧ now": "حُفظت ⟦1⟧⟦/1⟧المسودة الآن",
+  "Stop ⟦1⟧~/.zshenv⟦/1⟧ on {host:token} from asking. Ask {host:token}’s admin.": "امنع ⟦1⟧~/.zshenv⟦/1⟧ على {host:token} من السؤال. اسأل مسؤول {host:token}.",
+  "⟦1⟧{who:word} lost the zq seat⟦/1⟧, since zq never listed {team:token}.": "⟦1⟧فقد {who:word} مقعد زق⟦/1⟧، لأن زق لم يُدرج {team:token}.",
+  "Wait until {time:time} for ⟦1⟧zq usage⟦/1⟧.": "انتظر حتى {time:time} ⟦1⟧لاستخدام زق⟦/1⟧.",
+  "Allow zq to ⟦1⟧{action:lit}⟦/1⟧?": "اسمح لـ زق ⟦1⟧{action:lit}⟦/1⟧؟",
+  "Zq resets ⟦1⟧{day:wday}⟦/1⟧ at {time:time}": "يُعاد زق ⟦1⟧{day:wday}⟦/1⟧ الساعة {time:time}",
+};
+// حرفيّات المقاطع كما يترجمها القاموس اليوم (ما لا يطابق يبقى عليها)
+var STRINGS = { "here": "هنا", "Click": "انقر", "to stop.": "للإيقاف.", "Projects": "المشاريع", "draft": "مسودة", "Settings": "الإعدادات", "run a zq workflow": "تشغيل سير عمل زق" };
+// ★ (هـ2-ب2) جمع «%d day ago» وص/م القاموس لخانة الوقت (res.R)
+var PLURALS = { "%d day ago": { plural: "%d days ago", forms: ["اليوم", "منذ يوم واحد", "منذ يومين", "منذ %d أيام", "منذ %d يومًا", "منذ %d يوم"] } };
+var CHECK = Object.keys(TAGGED).map(function (k) { return CMLShared.taggedCheck(k, TAGGED[k]); }).filter(Boolean);
+var IDX = CMLShared.taggedIndex(TAGGED);
+var LM = CMLConst.domain("app").meta;
+var META = Object.assign({}, LM, { hydrate: "none", live: false, routes: null, scan: "none" });
+var MOCK = makeChromeMock({ session: false, sendMessage: function (msg, cb) { if (cb) cb(null); } });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "app", meta: META, default: "ar", langs: [{ code: "ar", endonym: "العربية", englishName: "Arabic", direction: "rtl" }],
+  dicts: { ar: { dir: "rtl", strings: STRINGS, plurals: PLURALS, patterns: [], counts: {}, tagged: IDX, patMaps: { P: { AM: "ص", PM: "م" } } } } };
+function $(id) { return document.getElementById(id); }
+var ORIG = {}; ["t1", "t2", "t3", "t5", "n1", "ce", "cv", "cp", "sk"].forEach(function (id) { ORIG[id] = $(id).innerHTML; });
+var ORIG_T = {}; ["t1", "t2", "t3", "t5", "p3", "rr"].forEach(function (id) { ORIG_T[id] = $(id).textContent; });
+var EL = { t2a: $("t2a"), t3c: $("t3").querySelector("code"), t3cText: $("t3").querySelector("code").firstChild, e2b: $("e2").querySelector("b"), e2bt: $("e2").querySelector("b").firstChild };
+var clicks = 0; EL.t2a.addEventListener("click", function (e) { e.preventDefault(); clicks++; });
+// جاسوس القراءة على عقد النص المحمية (قابل التحرير، والمحادثة، والمستثنى)
+var ND = Object.getOwnPropertyDescriptor(Node.prototype, "nodeValue"), CD = Object.getOwnPropertyDescriptor(CharacterData.prototype, "data"),
+    TD = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+var SPY = {};
+function spyOn(name, t) {
+  var bag = SPY[name] = { r: 0, w: 0 };
+  [["nodeValue", ND], ["data", CD], ["textContent", TD]].forEach(function (x) {
+    Object.defineProperty(t, x[0], { configurable: true, get: function () { bag.r++; return x[1].get.call(this); }, set: function (v) { bag.w++; x[1].set.call(this, v); } });
+  });
+}
+spyOn("edit", $("ce").querySelector("b").firstChild);
+spyOn("chat", $("cp").querySelector(".prose").firstChild);
+spyOn("skip", $("sk").querySelector("span").firstChild);
+// عدّاد الكتابات في الكتلة التي يُعاد رسمها
+var WR = 0;
+new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "characterData") WR++; }); }).observe($("rr"), { characterData: true, subtree: true });
+</script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function settle(ms, pred) {
+  return wait(ms).then(function () {
+    var t0 = Date.now();
+    return new Promise(function (r) { (function poll() { if (pred() || Date.now() - t0 > 6000) r(); else setTimeout(poll, 25); })(); });
+  });
+}
+var MARKS = new RegExp("[" + String.fromCharCode(0x200E) + String.fromCharCode(0x200F) + String.fromCharCode(0x2066) + "-" + String.fromCharCode(0x2069) + "]", "g");
+function txt(id) { return $(id).textContent.replace(MARKS, "").replace(/\s+/g, " ").trim(); }
+function nodes(id) { var o = [], w = document.createTreeWalker($(id), NodeFilter.SHOW_TEXT), t; while ((t = w.nextNode())) o.push(t.nodeValue.replace(MARKS, "")); return o.join("|"); }
+function shape(id) { var o = []; $(id).querySelectorAll("*").forEach(function (e) { o.push(e.tagName + "[" + Array.from(e.attributes).map(function (a) { return a.name + "=" + a.value; }).join(",") + "]"); }); return o.join(" "); }
+function fire(ch) { MOCK.fireChanged(ch, "local"); }
+var SH0 = { t2: shape("t2"), t4: shape("t4"), t5: shape("t5") };
+
+(async function () {
+  await settle(400, function () { return txt("t1") === "انقر هنا للمتابعة." && txt("p11") === "لديك 11 ملفًا متبقيًا"; });
+  // (هـ2-ب3) ذوات الرموز 7 ← 8: مدخل خانة اسم اليوم ‎{day:wday}‎؛ (هـ4-هـ) 8 ← 9: مدخلٌ مرشِّحه بين رمزين
+  check("★ البناء: الجدول سليم كلّه (taggedCheck)، والفهرس بصمةٌ للثابت وقائمةٌ لذي الرموز ومقاطع", "0/10/9/true",
+        CHECK.length + "/" + Object.keys(IDX.fp).length + "/" + IDX.typed.length + "/" + (IDX.frag["You have"] === 1));
+  check("★ <b>: كلمةٌ انتقلت إلى داخل الوسم — لا تسقط ولا تتكرّر", "انقر هنا للمتابعة.", txt("t1"));
+  check("★ <b>: خانةٌ لكل عقدة نص", "انقر |هنا للمتابعة|.", nodes("t1"));
+  check("★ الرابط: نصُّه عربي، والعنصر هو هو بسماته", "اقرأ سياسة الاستخدام أولًا.|true|" + SH0.t2, txt("t2") + "|" + ($("t2").querySelector("a") === EL.t2a) + "|" + shape("t2"));
+  EL.t2a.click();
+  check("★ الرابط: مستمع النقر يعمل بعد الكتابة", "1", clicks);
+  check("★ <code>: ذرّةٌ لا يُكتب فيها (العنصر وعقدته هما هما)، وما حولها عربي", "شغّل |claude --help| لعرض الخيارات.|true|true",
+        nodes("t3") + "|" + ($("t3").querySelector("code") === EL.t3c) + "|" + ($("t3").querySelector("code").firstChild === EL.t3cText));
+  check("★ وسمان", "افتح الإعدادات واختر الخصوصية.|" + SH0.t4, txt("t4") + "|" + shape("t4"));
+  check("★ ثلاثة وسوم، وواوٌ انتقلت إلى داخل الوسم الثاني", "ملاحظة: راجع الشروط والسياسة الآن.|" + SH0.t5, txt("t5") + "|" + shape("t5"));
+  check("★ جمعٌ داخل الرسالة عند 1 و2 و3 و11 (القسم العربي لكل عدد)", "لديك ملف واحد متبقٍّ|لديك ملفان متبقيان|لديك 3 ملفات متبقية|لديك 11 ملفًا متبقيًا",
+        [txt("p1"), txt("p2"), txt("p3"), txt("p11")].join("|"));
+  // ★ (مراجع ت20-11-ج) ‎#‎ الجمع بفاصلة الآلاف كما ترسمه en-US: يُطابَق بلا فاصلة ويُعاد العدد إلى صورته (القرار 142)
+  check("★ جمعٌ داخل الرسالة عند 1,000 بفاصلة الآلاف (قسم other) والعدد بصورته", "لديك 1,000 ملف متبقٍ", txt("p1k"));
+  check("★ البناء يرفض متغيّرًا بلا نوع ‎{n}‎ ورمزًا مجهولًا", "true|true",
+        (CMLShared.taggedCheck("Seats ⟦1⟧{n}⟦/1⟧ left", "المقاعد ⟦1⟧{n}⟦/1⟧") !== null) + "|" + (CMLShared.taggedCheck("Seats ⟦1⟧{n:any}⟦/1⟧ left", "المقاعد ⟦1⟧{n:any}⟦/1⟧") !== null));
+  check("★ رمزٌ مكرّر باسمه ونوعه (ت20-15، الجزء الخامس): يُقبل، ويُرفض بنوعٍ آخر أو رمزَ جمع", "true|true|true",
+        (CMLShared.taggedCheck("Ask ⟦1⟧{h:token}⟦/1⟧ or {h:token}", "اسأل ⟦1⟧{h:token}⟦/1⟧ أو {h:token}") === null) + "|" +
+        (CMLShared.taggedCheck("Ask ⟦1⟧{h:token}⟦/1⟧ or {h:num}", "اسأل ⟦1⟧{h:token}⟦/1⟧ أو {h:num}") !== null) + "|" +
+        (CMLShared.taggedCheck("Ask ⟦1⟧{n:pl-few}⟦/1⟧ or {n:pl-few}", "اسأل ⟦1⟧{n:pl-few}⟦/1⟧ أو {n:pl-few}") !== null));
+  check("★ رمزٌ مكرّر بالقيمة نفسها في الموضعين: تُطابَق الكتلة، والشيفرة ذرّةٌ كما هي", "امنع ~/.zshenv على zq-host من السؤال. اسأل مسؤول zq-host.|~/.zshenv", txt("r1") + "|" + $("r1").querySelector("code").textContent);
+  check("★ مرشِّح المدخل ليس نصَّ ذرّة شيفرة (ت20-15، الجزء الخامس): المقطع الأطول ‎~/.zshenv‎ يُتخطّى إلى مقطعٍ نثري", "Stop",
+        CMLShared.taggedTriggers("Stop ⟦1⟧~/.zshenv⟦/1⟧ on {host:token} from asking. Ask {host:token}’s admin.").join("|"));
+  check("★ رمزٌ مكرّر بقيمتين مختلفتين: لا مطابقة، والكتلة على المقاطع كما اليوم", "Stop |~/.zshenv| on zq-host from asking. Ask zq-other’s admin.", nodes("r2"));
+  // ★ (هـ4-هـ) يُخفقان على الأساس: «Stop» مرشِّحٌ في frag، والمفتاح بلا مقطعٍ ثابتٍ بحرف يرفضه البناء (taggedCheck) فتبقى الكتلة على المقاطع
+  check("★ المرشِّح بين رمزين (mid): «Stop» ليس في frag، والمقطعان في mid", "false|, since zq never listed|from asking. Ask",
+        (IDX.frag["Stop"] === 1) + "|" + Object.keys(IDX.mid || {}).sort().join("|"));
+  check("★ كتلةٌ مرشِّحها بين رمزين: تُطابَق بالاحتواء وتُكتب كلُّها، والقيمتان كما هما", "فقد Zq Doe مقعد زق|، لأن زق لم يُدرج zq-team.", nodes("m1"));
+  check("★ رمزٌ مكرّر يتلوه رقمٌ حرفي (مراجع ت20-15، الجزء الخامس): الإحالة لا تلتصق بالرقم، وبقيمةٍ أخرى لا مطابقة", "اسأل ⟦1⟧zq⟦/1⟧ أو zq5 أخرى|null",
+        (function () { var C = CMLShared.taggedCompile(CMLShared.taggedIndex({ "Ask ⟦1⟧{h:token}⟦/1⟧ or {h:token}5 more": "اسأل ⟦1⟧{h:token}⟦/1⟧ أو {h:token}5 أخرى" }));
+          return CMLShared.taggedFind(C, "Ask ⟦1⟧zq⟦/1⟧ or zq5 more", null) + "|" + CMLShared.taggedFind(C, "Ask ⟦1⟧zq⟦/1⟧ or zr5 more", null); })());
+  // ★ (هـ2-ب2) تُخفقان على الأساس: النوعان مجهولان فيُسقط البناءُ مدخليهما (taggedCheck: رمزٌ مجهول)، فتبقى الكتل على المقاطع
+  check("★ خانة الوقت ‎{x:time}‎ (res.R): الساعة بص/م القاموس، والوقت النسبي بمدخل الجمع، وساعة الأربع والعشرين بلا حرفٍ كما هي؛ وما لا مدخل له (Monday) لا يطابق والمقاطع كما اليوم",
+        "انتظر حتى 3:45 م لاستخدام زق.|انتظر حتى منذ يومين لاستخدام زق.|انتظر حتى 15:45 لاستخدام زق.|Wait until Monday for |zq usage|.", txt("tm1") + "|" + txt("tm2") + "|" + txt("tm4") + "|" + nodes("tm3"));
+  // ★ (هـ5-أ) يُخفق على الأساس: خانة الوقت لا تعرف صيغة أداة التنكير فتبقى الكتلة على المقاطع
+  check("★ هـ5-أ: خانة الوقت ‎{x:time}‎ بصيغة أداة التنكير («a day ago» بمدخل الجمع عند 1)؛ و«a few days ago» لا تطابق والمقاطع كما اليوم",
+        "انتظر حتى منذ يوم واحد لاستخدام زق.|Wait until a few days ago for |zq usage|.", txt("tm5") + "|" + nodes("tm6"));
+  check("★ خانة القاموس ‎{x:lit}‎ (res.T): القيمة مفتاحٌ حرفي فتُكتب عربيته؛ وبلا مفتاح لا مطابقة ولا إنجليزيٌّ داخل العربية",
+        "اسمح لـ زق تشغيل سير عمل زق؟|Allow zq to |run a zq unknown|?", txt("ac1") + "|" + nodes("ac2"));
+  // ★ (هـ2-ب3) يُخفق على الأساس: النوع wday مجهولٌ فيُسقط البناءُ مدخله (taggedCheck: رمزٌ مجهول)، فتبقى الكتل على المقاطع
+  check("★ خانة اسم اليوم ‎{x:wday}‎ (res.W): Monday وFri بأسمائهما العربية مع خانة الوقت؛ وما ليس اسم يومٍ (tomorrow) لا يطابق ولا إنجليزيٌّ داخل العربية",
+        "يُعاد زق الاثنين الساعة 3 م|يُعاد زق الجمعة الساعة منذ يومين|Zq resets |tomorrow| at 3 PM", txt("wd1") + "|" + txt("wd2") + "|" + nodes("wd3"));
+  check("★ خانةُ تاريخٍ (الشهر العربي) وعدد", "يتجدد في 5 ديسمبر 2026 لعدد 12 من المقاعد", txt("d1"));
+  check("★ الالتصاق والانفصال: المسافة من القيمة (الإنجليزي «the<b> Projects</b>»)", "استخدم علامة التبويب |المشاريع|", nodes("g1"));
+  check("★ خانةٌ فارغة تُكتب فراغًا وتبقى عقدتها في عنصرها", "حُفظت ||المسودة الآن|true|true",
+        nodes("e2") + "|" + ($("e2").querySelector("b") === EL.e2b) + "|" + (EL.e2bt.parentNode === EL.e2b && EL.e2bt.nodeValue === ""));
+  check("★ نصٌّ في خانةٍ لا عقدة فيها (بعد الوسم الأخير): لا مطابقة ولا عقدةٌ تُنشأ، والمقاطع كما اليوم", "Saved |مسودة|1", nodes("e1") + "|" + $("e1").childNodes.length / 2);
+  check("★ لا مطابقة: المقاطع كما تُترجم اليوم (الحرفيّ لكل عقدة)", "انقر |هنا| للإيقاف.", nodes("n1"));
+  check("★ لا مطابقة (نصٌّ زائد في الكتلة): الرمز لا يلتقط ما ليس شكله، والمقاطع على أصلها", "You have |3 files| left today", nodes("n2"));
+  check("★ قابلٌ للتحرير في الكتلة: لا مطابقة ولا قراءة له، وما حوله على المقاطع (الحرفيّ «Click»)", ORIG.ce.replace("Click", "انقر") + "|0|0", $("ce").innerHTML + "|" + SPY.edit.r + "|" + SPY.edit.w);
+  check("★ المحادثة سلفٌ للكتلة: لا يُكتب فيها شيء", ORIG.cv, $("cv").innerHTML);
+  check("★ محادثةٌ داخل الكتلة: لا مطابقة ولا قراءة لها", "0|0|false", SPY.chat.r + "|" + SPY.chat.w + "|" + /للمتابعة/.test($("cp").textContent));
+  check("★ مستثنى claude.ai داخل الكتلة: لا مطابقة ولا قراءة له", "0|0|" + ORIG.sk, SPY.skip.r + "|" + SPY.skip.w + "|" + $("sk").innerHTML);
+  check("★ الاتجاه: الكتلة المكتوبة كلّها RTL بلا dir يخالفها", "rtl|", getComputedStyle($("t1")).direction + "|" + ($("t1").getAttribute("dir") === "ltr" ? "ltr" : ""));
+
+  // ---- إعادة الرسم: الموقع يستبدل عقدة نصٍّ في كتلةٍ مكتوبة بعقدةٍ جديدة بنصّها الإنجليزي ----
+  await settle(300, function () { return txt("rr") === "انقر هنا للمتابعة."; });
+  var w0 = WR, b = $("rr").querySelector("b");
+  b.replaceChild(document.createTextNode("here"), b.firstChild);
+  await settle(500, function () { return txt("rr") === "انقر هنا للمتابعة."; });
+  await wait(600);
+  var w1 = WR;
+  await wait(700);
+  check("★ إعادة الرسم: تُطابَق الكتلة مرّةً (كتابةٌ واحدة للعقدة الجديدة) ولا حلقة", "انقر هنا للمتابعة.|1|0", txt("rr") + "|" + (w1 - w0) + "|" + (WR - w1));
+
+  // ---- الموقع يغيّر نصًّا في الكتلة: لا تطابق بعدُ، فتعود إلى المقاطع ----
+  var ft = $("ch").lastChild; ft.nodeValue = " to stop.";
+  await settle(500, function () { return nodes("ch") === "انقر |هنا| للإيقاف."; });
+  check("★ نصٌّ جديدٌ يكتبه الموقع في الكتلة: لا تطابق، فتعود المقاطع كما اليوم", "انقر |هنا| للإيقاف.", nodes("ch"));
+
+  // ---- الإطفاء والتشغيل ----
+  fire({ cml_enabled: { newValue: false } });
+  await settle(400, function () { return $("t1").innerHTML === ORIG.t1; });
+  check("★ الإطفاء يُرجع الكتل حرفًا بحرف", [ORIG.t1, ORIG.t2, ORIG.t3, ORIG.t5].join("|"), [$("t1").innerHTML, $("t2").innerHTML, $("t3").innerHTML, $("t5").innerHTML].join("|"));
+  fire({ cml_enabled: { newValue: true } });
+  await settle(500, function () { return txt("t1") === "انقر هنا للمتابعة."; });
+  check("★ والتشغيل يعيدها", "انقر هنا للمتابعة.|لديك 3 ملفات متبقية", txt("t1") + "|" + txt("p3"));
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+})().then(finish, function (e) { check("استثناء غير متوقع", "(لا شيء)", String(e && e.message || e)); finish(); });
+function finish() {
+  document.title = "tagged " + pass + "/" + total;
+  var h = document.createElement("p");
+  h.className = pass === total ? "ok" : "bad";
+  h.textContent = "TAGGED: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(h);
+}
+</script>

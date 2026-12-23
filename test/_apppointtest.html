@@ -196,7 +196,7 @@ function lgFrames(arWritten, done) {
     var tpl = document.createElement("div");
     tpl.appendChild(document.getElementById("lgTpl").content.cloneNode(true));
     tpl.querySelector("#lgAr").textContent = arWritten;
-    fr.srcdoc = '<!doctype html><html data-cml="on" dir="rtl" lang="ar"><head><meta charset="utf-8">' +
+    fr.srcdoc = '<!doctype html><html data-cml="on" data-cml-flip dir="rtl" lang="ar"><head><meta charset="utf-8">' +
       ["base.css", "rtl-overrides.css", "app-point.css"].map(function (f) { return '<link rel="stylesheet" href="' + abs("../extension/" + f) + '">'; }).join("") +
       "<style>body{margin:0}" + document.getElementById("lgCss").textContent + "</style></head><body>" + tpl.innerHTML + "</body></html>";
     function measure() {
@@ -205,7 +205,7 @@ function lgFrames(arWritten, done) {
       if (!h) { out[w] = { on: "(لا إطار)", miss: "-", unmirror: "-", siteRtl: "-", off: "-" }; fr.remove(); one(k + 1); return; }
       var all = function () { return ["lgDesc", "lgAr", "lgPure", "lgSib"].map(function (id) { return lgShape(d, id); }).join(" | "); };
       r.on = all(); r.miss = lgMiss(d);
-      h.removeAttribute("dir"); r.unmirror = all();
+      h.removeAttribute("dir"); h.removeAttribute("data-cml-flip"); r.unmirror = all();   // (هـ3) والقلب يُرفع مع سمته كما يرفعهما المحرّك
       h.setAttribute("dir", "rtl"); h.removeAttribute("data-cml"); r.siteRtl = all();
       h.removeAttribute("dir"); r.off = all();
       out[w] = r; fr.remove(); one(k + 1);

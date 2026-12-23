@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>readart test</title>
+<!--
+  ضوابط القراءة في متون المقالات (4.0.0، م3؛ القرار 161: السؤال 84 (ب)). ستة إطارات (_readartframe.html?s=<النطاق>) بجدول النطاقات الحقيقي والمحرّك
+  الحقيقي على بنيةٍ مصنوعة من القياس الحيّ لكل نطاق (M3-1 §١): مركز المساعدة (support وprivacy)، والوثائق القانونية، ووثائق المطوّرين، ووثائق
+  Claude Code، والأكاديمية. لكل نطاق:
+   ١) الافتراضي «كما في الموقع» لا يكتب شيئًا، و«تعمل في» المحادثة وحدها لا تكتب شيئًا في المقالة (سمات <html> ورأس الصفحة والأنماط كما هي)،
+      وحدّ العرض وحده لا يبلغ المقالات بعد (م3-2).
+   ٢) كل ضابطٍ يغيّر خاصّيته وحدها داخل حاوية المتن وحدها: الحجم وارتفاع السطر (مركز المساعدة وحده الآن) وتباعد الفقرات والمحاذاة وتباعد الكلمات،
+      ولا يمسّ الشيفرة ولا الجداول ولا التنقّل ولا الأزرار ولا التبويبات ولا البطاقات الروابط ولا جذور القصّ ولا عنوان الطيّ ولا ما خارج المتن
+      ولا ما يستثنيه النطاق (skipSel).
+   ٣) إعادة رسم المتن والتنقّل في الصفحة الواحدة والمتن المتأخر، ورفع الموقع الورقةَ أو السمة: تبقى أو تعود.
+   ٤) لا نصّ يُقرأ (جاسوس)، ولا سمة dir، و«عكس الاتجاه» والمفتاح الرئيس يرفعانها، والإعادة كما كان حرفًا بحرف.
+  و«تعمل في» المقالات وحدها لا تمسّ المحادثة في claude.ai: في _readchattest.html. النص مثالٌ كتبناه نحن. العقد: document.title = "readart N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1100px;margin:auto}iframe{width:900px;height:900px;border:1px solid #ccc;display:block;margin-bottom:8px}
+#tbl{border-collapse:collapse;width:100%;margin-top:12px}
+#tbl td,#tbl th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<h1>اختبار ضوابط القراءة في متون المقالات</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+var SITES = ["support", "privacy", "legal", "docs", "code", "academy"];
+(async function () {
+  for (var i = 0; i < SITES.length; i++) {
+    var s = SITES[i], f = document.createElement("iframe");
+    f.src = "_readartframe.html?s=" + s;
+    document.getElementById("frames").appendChild(f);
+    var w = null;
+    for (var k = 0; k < 150; k++) { await wait(100); try { w = f.contentWindow; if (w && w.DONE) break; } catch (e) {} }
+    if (!w || !w.DONE) { check("★ " + s + ": اكتمل الإطار", "true", "false"); continue; }
+    w.RES.forEach(function (r) {
+      var star = r[0].charAt(0) === "★";
+      check((star ? "★ " : "") + s + ": " + (star ? r[0].slice(2) : r[0]), r[1], r[2]);
+    });
+  }
+  document.title = "readart " + pass + "/" + total;
+})();
+</script>

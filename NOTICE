@@ -8,3 +8,11 @@ government glossaries and regulations. Equivalents from Siwar lexicons are credi
 platform and to the Academy; the others, to their issuing authority. The 33 sources, with their publishers,
 are listed on the extension's About page (the options page, extension/options.html). No lexicon data ships
 with the project.
+
+Direction rules: the rules the extension uses to decide the reading order of mixed Arabic and English
+text (a text that starts with an Arabic letter reads right to left; otherwise its words are counted, a Latin
+word with a capital letter or a digit being a name that is not counted; inline code, placeholders, tags and
+addresses do not decide), the rule that a list, a quote or a table takes one side from its first text, and
+the reading of dates and times as typed inside Arabic text, are adapted from Rasf
+(https://github.com/qunaieer/rasf), a text editor for Arabic, released under the MIT License, Copyright
+(c) 2026 Rasf contributors. They were rewritten in this project's own code; no source file of Rasf is included.

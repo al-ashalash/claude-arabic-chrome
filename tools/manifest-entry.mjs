@@ -2,7 +2,7 @@
 // مصدرٌ واحد يبني به build.mjs مانيفست الحزمة، ويضيف به rtl-audit مدخلَ النطاق القادم إلى نسخته المشغَّلة المؤقتة.
 // ★ (ر28-ب، ٢٠ جمادى الأولى ١٤٤٨هـ — السؤال 2 على افتراضه، PLAN §٧ الخطر 3) مانيفست الحزمة يحمل مداخل النطاقات المشحونة وحدها: النطاق القادم
 // (status.upcoming: claude.com وبوابة Anthropic) لا مدخل له، لأن مضيفًا جديدًا في تحديثٍ يجعل كروم يعطّل الإضافة عند المستخدم حتى يوافق على
-// الإذن الجديد، والنطاق القادم لا يعمل فيه شيئًا. فيُعلن المضيف مع قاموسه في الإصدار الذي يشحنه (3.1.0)، وصفُّه وقاموسه وأوراقه باقيةٌ في الشجرة.
+// الإذن الجديد، والنطاق القادم لا يعمل فيه شيئًا. فيُعلن المضيف مع قاموسه في الإصدار الذي يشحنه (الإصدار التالي لـ3.0.0: 4.0.0، أو 4.x لاحقٌ إن نقلته نقطة القطع في الخطة)، وصفُّه وقاموسه وأوراقه باقيةٌ في الشجرة.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -13,10 +13,18 @@ export const SNAPSHOT = { app: "rtl-overrides.css", support: "rtl-intercom.css",
 export const POINT = { app: "app-point.css", support: "intercom-point.css", privacy: "intercom-point.css", docs: "docs-point.css", code: "code-point.css",
   legal: "legal-point.css", academy: "academy-point.css", com: "com-point.css" };
 
+// ملف بصمات التغطية لنطاقٍ (أو null): من الجدول نفسه، فالمانيفست وverify-package وقدرة «فحص الاتجاه» (C.caps) حكمٌ واحد
+export function coverageOf(id, C) {
+  const m = (C && C.RTL_COVERAGE) || {};
+  return Object.prototype.hasOwnProperty.call(m, id) && m[id] ? m[id] : null;
+}
+
 // C: جدول النطاقات المحمَّل (globalThis.CMLConst، أو جدول نسخةٍ مشغَّلة)؛ ext: مجلد الإضافة الذي تُطلب فيه الأوراق
 export function contentScriptFor(domain, C, ext) {
   const js = ["cml-const.js", "cml-shared.js", "cml-rtl.js"];
-  if (domain.id === "app") js.push("rtl-coverage.js");
+  // ★ (هـ5-ط — القرار 212) بصمات تغطية لقطة الاتجاه لكل موقعٍ له ورقة اتجاه (C.RTL_COVERAGE)، لا للتطبيق وحده: بياناتٌ ساكنة يقرؤها «فحص الاتجاه» وحده
+  const cov = coverageOf(domain.id, C);
+  if (cov) js.push(cov);
   // وحدة الخط العربي بعد الاتجاه وقبل القاموس (DESIGN-fonts §٤.٣): يُنشئها المحرّك عند document_start فتركّب محفّزاتها
   // ★ (ر20-أ) وقاموس كل صنف مسارٍ مشحون بعد قاموس النطاق وقبل المحرّك؛ والقادم لا يُحقن (C.classUpcoming)
   js.push("cml-font.js", domain.dict, ...C.routeClasses(domain.id).filter((c) => !C.classUpcoming(c)).map((c) => c.dict), "engine.js");
@@ -28,6 +36,8 @@ export function contentScriptFor(domain, C, ext) {
   // والأسهم والحركات ومتن الهيكل — ر16-أ؛ وكل قواعده خلف سمات المحرّك)
   const point = POINT[domain.id];
   if (point && fs.existsSync(path.join(ext, point))) css.push(point);
+  // ★ (م3-ب) ورقة خط القراءة في المتون بعدها، في النطاقات التي يرسم متنَها خطُّ الواجهة وحدها (C.READ_FONT_BODY)؛ وكل قواعدها خلف سمةٍ يكتبها المحرّك
+  if ((C.READ_FONT_BODY || []).includes(domain.id) && fs.existsSync(path.join(ext, "read.css"))) css.push("read.css");
   const cs = { matches: domain.matches.slice(), js, css, run_at: "document_start", all_frames: !!domain.allFrames };
   if (domain.excludeMatches && domain.excludeMatches.length) cs.exclude_matches = domain.excludeMatches.slice();
   return cs;

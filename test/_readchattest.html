@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>readchat test</title>
+<!--
+  ضوابط القراءة في محادثة claude.ai (4.0.0، م2): ورقة القراءة الواحدة ومتغيّراتها على صفحةٍ مصنوعة ببنية المحادثة كما في لقطة أوراق
+  الموقع (web/code/sitecss: ‎.font-claude-response‎ و‎.standard-markdown‎ شبكةٌ بفجوة، و‎.font-claude-response-body‎ ‏1rem/1.5، والعمود
+  ‎max-w-3xl‎ ‏48rem). والنص هنا مثالٌ كتبناه نحن، لا من محادثةٍ حقيقية.
+   ١) الافتراضي «كما في الموقع» لا يكتب شيئًا: لا ورقة ولا سمة، والقياسات كما هي.
+   ٢) كل ضابطٍ وحده يغيّر خاصّيته وحدها بمقدارها نسبةً إلى قيمة الموقع: الحجم، وارتفاع السطر (لا ينزل عن الموقع)، وتباعد الفقرات،
+      وضبط الطرفين (واتجاه كل فقرةٍ كما هو)، وتباعد الكلمات، وحدّ العرض (يضيّق ولا يوسّع).
+   ٣) يتغيّر حيًّا من مستمع التغيّر بلا إعادة تحميل ولا قراءة تخزين، وإطفاء الإضافة أو قلب الصفحة أو «تعمل في» المقالات وحدها يرفعها.
+   ٤) رسائل المستخدم معها (المواصفة §٤: «المحادثة» أجوبة Claude ورسائلك)، ومربع الكتابة والشيفرة وجذر القصّ لا تُمسّ، ولا عقدة نصٍّ تتغيّر.
+  العقد: document.title = "readchat N/N".
+-->
+<style>
+body{font-family:system-ui;padding:0;margin:0}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+/* بنية الموقع من لقطة أوراقه (قيمٌ مقيسة لا نص) */
+.max-w-3xl{max-width:48rem}.mx-auto{margin-inline:auto}
+.font-claude-response{font-family:Georgia,serif;line-height:1.5}
+.standard-markdown{display:grid;gap:10px}
+.font-claude-response-body{font-size:1rem;line-height:1.5;margin:0}
+.font-user-message{font-family:system-ui,sans-serif;line-height:1.5}
+.font-user-message p{margin:0}
+.standard-markdown ul{margin:0;padding-inline-start:20px}
+.standard-markdown h2{font-size:1.25rem;line-height:1.3;margin:0}
+.standard-markdown pre{font-size:13px;line-height:1.4;margin:0}
+.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.ProseMirror{line-height:1.5;font-size:1rem}
+._bubbleClamped_xr9fn_377{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.ProseMirror p{margin:0}
+/* (مراجعة م2) صنف ارتفاع السطر في الموقع يكتب قيمته في متغيّرٍ مسجَّلٍ لا يُورَّث، كما في لقطة أوراقه */
+@property --tw-leading{syntax:"*";inherits:false}
+.leading-\[1\.5\]{--tw-leading:1.5;line-height:1.5}.leading-\[1\.7\]{--tw-leading:1.7;line-height:1.7}
+</style>
+<h1>اختبار ضوابط القراءة في المحادثة</h1>
+<div id="chat" class="max-w-3xl mx-auto">
+  <div data-testid="user-message" id="um"><div class="font-user-message"><p id="uP">سؤالٌ قصير كتبناه مثالًا للاختبار.</p></div></div>
+  <div class="font-claude-response" id="resp">
+    <div class="standard-markdown" id="md">
+      <h2 id="aH">عنوانٌ في الجواب</h2>
+      <p class="font-claude-response-body" id="aP1">فقرةٌ أولى قصيرة للقياس.</p>
+      <p class="font-claude-response-body" id="aP2">فقرةٌ ثانية تأتي بعد الأولى.</p>
+      <p class="font-claude-response-body" id="aEn">An English line we wrote for the sample.</p>
+      <ul id="aUl"><li id="aLi"><p class="font-claude-response-body" id="aLiP">بندٌ في قائمة.</p></li><li>بندٌ ثانٍ.</li></ul>
+      <pre id="aPre"><code>let sample = 1;</code></pre>
+      <div class="line-clamp-2" id="aClamp"><p class="font-claude-response-body" id="aClampP">نصٌّ في جذر قصٍّ لا يُمسّ.</p></div>
+      <p class="font-claude-response-body" id="aLast">فقرةٌ أخيرة.</p>
+    </div>
+  </div>
+  <div class="font-claude-response leading-[1.5]" id="resp2"><div class="standard-markdown"><p class="leading-[1.7]" id="bOwn">فقرةٌ يكتب لها الموقع ارتفاع سطرٍ أكبر من حاويتها.</p><p id="bOwn2">وفقرةٌ ترث ارتفاع حاويتها.</p></div></div>
+  <div data-testid="user-message"><div class="font-user-message _bubbleClamped_xr9fn_377" id="ub"><p id="ubP">رسالةٌ مطويّة في فقاعةٍ مقصوصة.</p></div></div>
+  <fieldset><div class="font-user-message" id="compWrap"><div class="ProseMirror" contenteditable="true" id="comp"><p id="cP">مسودةٌ في مربع الكتابة.</p></div></div></fieldset>
+</div>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<link rel="stylesheet" href="../extension/base.css">
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/dictionary.js"></script>
+<script src="_chrome-mock.js"></script>
+<script>
+var jsErrors = 0; window.onerror = function () { jsErrors++; };
+var MOCK = makeChromeMock({ session: false });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_chatrtl: true, cml_rtl: true, cml_schema: 1 });
+var GETS = [];
+var realGet = MOCK.chrome.storage.local.get;
+MOCK.chrome.storage.local.get = function (keys, cb) { GETS.push(keys); return realGet.call(this, keys, cb); };
+window.chrome = MOCK.chrome;
+</script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function $(id) { return document.getElementById(id); }
+var H = document.documentElement;
+function set(o) { MOCK.chrome.storage.local.set(o); return wait(30); }
+function del(keys) { var ch = {}; keys.forEach(function (k) { ch[k] = { oldValue: 1 }; delete MOCK.localStore[k]; }); MOCK.fireChanged(ch, "local"); return wait(30); }
+var READ_KEYS = ["cml_read_size", "cml_read_lh", "cml_read_para", "cml_read_align", "cml_read_word", "cml_read_width", "cml_read_scope"];
+// حجم الخط المرسوم: ارتفاع مستطيل النص (عددٌ صحيح يتبع الحجم ولا يتبع ارتفاع السطر ولا تباعد الكلمات)، وعرضه للنسبة الدقيقة
+function glyph(id) { var r = document.createRange(); r.selectNodeContents($(id)); return r.getBoundingClientRect().height; }
+function adv(id) { var r = document.createRange(); r.selectNodeContents($(id)); return r.getBoundingClientRect().width; }
+function ratio(a, b, k) { return Math.abs(a / b - k) <= 0.01 * k; }
+function cs(id) { return getComputedStyle($(id)); }
+// المسافة من بداية كتلةٍ إلى بداية التي تليها: ارتفاعها مع فجوة الموقع وما نزيده
+function pitch(id) { var a = $(id), b = a.nextElementSibling; return b.getBoundingClientRect().top - a.getBoundingClientRect().top; }
+function w(id) { return $(id).getBoundingClientRect().width; }
+function r2(x) { return Math.round(x * 100) / 100; }
+function near(a, b, tol) { return Math.abs(a - b) <= (tol || 0.5); }
+// متّجه خصائص كتلة: ما يغيّره كل ضابطٍ بعينه
+function vec(id) {
+  var c = cs(id);
+  return { glyph: r2(glyph(id)), lh: c.lineHeight, pad: c.paddingBlockEnd, align: c.textAlign, word: c.wordSpacing, zoom: c.zoom };
+}
+function diffKeys(a, b) { return Object.keys(a).filter(function (k) { return String(a[k]) !== String(b[k]); }).join(",") || "—"; }
+function texts(root) {
+  var out = [], tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), t;
+  while ((t = tw.nextNode())) out.push(t);
+  return out;
+}
+function htmlAttrs() { return Array.from(H.attributes).map(function (a) { return a.name + "=" + a.value; }).sort().join(" "); }
+
+(async function () {
+  await wait(500);
+  // ---- ١) الافتراضي ----
+  var T0 = texts($("chat")), D0 = T0.map(function (t) { return t.data; }).join("|");
+  var A0 = htmlAttrs(), heads0 = document.head.children.length;
+  check("★ الافتراضي «كما في الموقع» لا يكتب شيئًا: لا ورقة قراءة ولا سمة على <html>", "false/false/false",
+    !!$("cml-read") + "/" + H.hasAttribute("data-cml-read") + "/" + /read/.test(A0));
+  check("والتعريب يعمل (data-cml=on، dir=rtl)", "on/rtl", H.getAttribute("data-cml") + "/" + H.getAttribute("dir"));
+  var B = { p: vec("aP1"), u: vec("uP"), h: vec("aH"), c: vec("cP"), pre: vec("aPre"), clamp: vec("aClampP"), li: vec("aLiP"), ub: vec("ubP") };
+  var G0 = pitch("aP1"), W0 = w("resp"), CW0 = w("comp"), AD = { p: adv("aP1"), u: adv("uP"), h: adv("aH"), li: adv("aLiP") };
+  var DIR0 = getComputedStyle($("aEn")).direction + "/" + getComputedStyle($("aP1")).direction;
+  check("قيم الموقع المقيسة على الصفحة: ارتفاع السطر 24px (1rem × 1.5)، والفجوة 10px بعد سطرٍ واحد، والعمود 768px (48rem) أو عرض النافذة", "24px/34/" + r2(Math.min(768, document.documentElement.clientWidth)),
+    B.p.lh + "/" + r2(G0) + "/" + r2(W0));
+
+  // ---- ٢) كل ضابطٍ وحده ----
+  await set({ cml_read_size: 120 });
+  var P = vec("aP1");
+  check("★ الحجم 120٪: النص المرسوم في جواب Claude 1.2 من حجم الموقع", "true", ratio(adv("aP1"), AD.p, 1.2) + "");
+  check("★ والحجم لا يغيّر غير خاصّيته (ارتفاع السطر المحسوب والحشوة والمحاذاة وتباعد الكلمات كما هي)", "glyph,zoom", diffKeys(B.p, P));
+  check("★ وارتفاع السطر المرسوم يتبع الحجم نسبةً (24 × 1.2)", "true", near($("aP1").getBoundingClientRect().height, 24 * 1.2));
+  check("★ ورسالة المستخدم معها، والعنوان معها بحجمه هو (1.2 من حجمه)", "true/true",
+    ratio(adv("uP"), AD.u, 1.2) + "/" + ratio(adv("aH"), AD.h, 1.2));
+  check("★ والبند المتداخل (li > p) 1.2 لا 1.44: الحجم على أبعد كتلةٍ وحدها", "true", ratio(adv("aLiP"), AD.li, 1.2) + "");
+  check("★ ولا يمسّ مربع الكتابة (ولو في حاويةٍ بصنف رسالة المستخدم) ولا الشيفرة ولا جذر القصّ ولا الفقاعة المقصوصة", "—/—/—/—",
+    diffKeys(B.c, vec("cP")) + "/" + diffKeys(B.pre, vec("aPre")) + "/" + diffKeys(B.clamp, vec("aClampP")) + "/" + diffKeys(B.ub, vec("ubP")));
+  check("★ وعرض الجواب كما هو (الكتلة تملأ عمودها)", "true", near(w("aP1"), w("md")) + "");
+  check("★ ورقةٌ واحدة وسمةٌ بضابطها وحده", "1/size", document.querySelectorAll("style#cml-read").length + "/" + H.getAttribute("data-cml-read"));
+  await del(["cml_read_size"]);
+  check("★ وإعادته «كما في الموقع» (حذف المفتاح) ترفع الورقة والسمة وتعيد القياس", "false/false/—",
+    !!$("cml-read") + "/" + H.hasAttribute("data-cml-read") + "/" + diffKeys(B.p, vec("aP1")));
+
+  await set({ cml_read_lh: 130 });
+  P = vec("aP1");
+  check("★ ارتفاع السطر 130٪ من ارتفاع الموقع (24 → 31.2px)، والحجم كما هو", "31.2px/lh", P.lh + "/" + diffKeys(B.p, P));
+  check("★ ورسالة المستخدم معها، والعنوان على ارتفاعه في الموقع", "31.2px/—", vec("uP").lh + "/" + diffKeys(B.h, vec("aH")));
+  check("★ ومربع الكتابة والشيفرة والفقاعة المقصوصة كما هي", "—/—/—", diffKeys(B.c, vec("cP")) + "/" + diffKeys(B.pre, vec("aPre")) + "/" + diffKeys(B.ub, vec("ubP")));
+  await set({ cml_read_lh: 90 });
+  check("★ ولا ينزل عن ارتفاع الموقع: 90 تُحصر إلى 100، فلا شيء يُكتب", "24px/false", vec("aP1").lh + "/" + H.hasAttribute("data-cml-read"));
+  await set({ cml_read_lh: 105 });
+  var low = ["aP1", "aP2", "uP", "aLiP", "aLast"].filter(function (id) { return parseFloat(cs(id).lineHeight) < 24 - 0.01; });
+  check("★ وبأدنى زيادة (105) لا كتلة متنٍ دون ارتفاع الموقع، والمتداخلة ترث ارتفاع أبعدها", "—/25.2px", (low.join(",") || "—") + "/" + vec("aLiP").lh);
+  var OWN0 = "27.2px/24px";
+  check("★ (مراجعة م2) ارتفاع السطر 105 على كتلةٍ ارتفاعها في الموقع أكبر من حاويتها (1.7 في 1.5): 1.05 من قيمتها هي لا من حاويتها، فلا تنزل عنها", "28.56px/25.2px",
+    cs("bOwn").lineHeight + "/" + cs("bOwn2").lineHeight);
+  await del(["cml_read_lh"]);
+  check("★ (مراجعة م2) وقيمتا الموقع للكتلتين عند الافتراضي", OWN0, cs("bOwn").lineHeight + "/" + cs("bOwn2").lineHeight);
+
+  await set({ cml_read_para: "wide" });
+  P = vec("aP1");
+  check("★ تباعد الفقرات «أوسع»: الفجوة تزيد 0.4em (6.4px) على فجوة الموقع ولا تحلّ محلّها", "true/pad",
+    near(pitch("aP1"), G0 + 6.4, 0.1) + "/" + diffKeys(B.p, P));
+  check("★ و«أوسع كثيرًا» 0.8em، والأخيرة بلا زيادة", "true/0px",
+    (await set({ cml_read_para: "wider" }), near(pitch("aP1"), G0 + 12.8)) + "/" + cs("aLast").paddingBlockEnd);
+  await del(["cml_read_para"]);
+
+  await set({ cml_read_align: "justify" });
+  P = vec("aP1");
+  check("★ ضبط الطرفين على كتل المتن وحدها، وآخر السطر إلى بداية فقرته", "justify/align/auto",
+    P.align + "/" + diffKeys(B.p, P) + "/" + cs("aP1").textAlignLast);
+  check("★ واتجاه كل فقرةٍ كما كان قبل الضبط (المحاذاة لا تمسّ الاتجاه)", DIR0,
+    getComputedStyle($("aEn")).direction + "/" + getComputedStyle($("aP1")).direction);
+  check("★ والعنوان ومربع الكتابة كما هما", "—/—", diffKeys(B.h, vec("aH")) + "/" + diffKeys(B.c, vec("cP")));
+  await del(["cml_read_align"]);
+
+  await set({ cml_read_word: "slight" });
+  P = vec("aP1");
+  check("★ تباعد الكلمات «أوسع قليلًا» 0.05em (0.8px) وحده", "0.8px/word", P.word + "/" + diffKeys(B.p, P));
+  await set({ cml_read_word: "wide" });
+  check("★ و«أوسع» 0.1em، ومربع الكتابة كما هو", "1.6px/—", vec("aP1").word + "/" + diffKeys(B.c, vec("cP")));
+  await del(["cml_read_word"]);
+
+  await set({ cml_read_width: 600 });
+  check("★ حدّ العرض 600: الجواب ورسالة المستخدم لا يتجاوزانه، والعمود نفسه كما هو", "600/true/" + r2(W0),
+    r2(w("resp")) + "/" + (w("um") <= 600.01) + "/" + r2(w("chat")));
+  check("★ وخصائص النص كما هي، ومربع الكتابة وحاويته بعرضهما", "—/" + r2(CW0) + "/" + r2(CW0), diffKeys(B.p, vec("aP1")) + "/" + r2(w("comp")) + "/" + r2(w("compWrap")));
+  await set({ cml_read_width: 1000 });
+  check("★ وحدٌّ أعرض من العمود (1000) لا يوسّعه", r2(W0), r2(w("resp")));
+  await del(["cml_read_width"]);
+
+  // ---- ٣) حيًّا، والإطفاء ----
+  var g0 = GETS.length, w0 = MOCK.localWrites.length;
+  // ★ (م11-أ) جاسوس القراءة (نموذج _composertest): كل قراءةٍ لنصّ رسالة المستخدم أو جواب Claude، أو لسلفٍ يحويهما، بأي جالب نص،
+  // في أثناء تطبيق الضوابط كلها حيًّا ثم تغيير واحدٍ منها. الورقة قواعد ثابتة وأعداد من المخطط، فلا شيء فيها يحتاج نصّ المحادثة
+  var SPY = (function () {
+    var prot = ["um", "resp", "resp2", "ub"].map($), n = { reads: 0, on: false };
+    function hit(x) { return !!x && prot.some(function (p) { return p === x || (p.contains && p.contains(x)) || (x.contains && x.contains(p)); }); }
+    [[Node.prototype, "textContent"], [Node.prototype, "nodeValue"], [CharacterData.prototype, "data"], [HTMLElement.prototype, "innerText"],
+     [Element.prototype, "innerHTML"], [Element.prototype, "outerHTML"]].forEach(function (pp) {
+      var ds = Object.getOwnPropertyDescriptor(pp[0], pp[1]);
+      if (!ds || !ds.get) return;
+      Object.defineProperty(pp[0], pp[1], { configurable: true, enumerable: ds.enumerable, set: ds.set, get: function () { if (n.on && hit(this)) n.reads++; return ds.get.call(this); } });
+    });
+    return n;
+  })();
+  SPY.on = true;
+  await set({ cml_read_size: 110, cml_read_lh: 120, cml_read_para: "wide", cml_read_align: "justify", cml_read_word: "slight", cml_read_width: 640 });
+  check("★ القيم كلها معًا حيًّا بلا إعادة تحميل: السمة بضوابطها، وقيمها في الورقة", "size lh para align word width/true",
+    H.getAttribute("data-cml-read") + "/" + /--cml-read-zoom:1\.1;--cml-read-lh:1\.2;--cml-read-para:0\.4em;--cml-read-word:0\.05em;--cml-read-w:640px/.test($("cml-read").textContent));
+  check("★ وتغيّرٌ واحد يبدّل قيمته وحده في الورقة نفسها", "1/size lh para align word width/true",
+    (await set({ cml_read_size: 140 }), document.querySelectorAll("style#cml-read").length) + "/" + H.getAttribute("data-cml-read") + "/" + (cs("aP1").zoom === "1.4" && /--cml-read-zoom:1\.4;/.test($("cml-read").textContent)));
+  SPY.on = false;
+  check("★ (م11-أ) الضوابط كلها حيًّا ثم تغيير أحدها لا تقرأ نصّ المحادثة (رسالة المستخدم وجواب Claude) بأي جالب نص", "0", SPY.reads);
+  var rules = Array.from($("cml-read").sheet.cssRules);
+  // (م2-ب) تسع قواعد: وزيدت قاعدة توسيط الجواب المضيَّق، وفحوصها في _readwidthtest
+  check("★ كل قاعدةٍ في الورقة تبدأ بسمةٍ على <html> لا يكتبها إلا المحرّك، ولا قاعدة @ (RULES §12)", "true/0/9",
+    rules.every(function (x) { return x.type === 1 && x.selectorText.indexOf("html[data-cml") === 0; }) + "/" +
+    rules.filter(function (x) { return x.type !== 1; }).length + "/" + rules.length);
+  check("★ والقيم أعدادٌ محصورة بمخططها في الورقة، ولا شيء في style على <html>", "null", H.getAttribute("style"));
+  check("★ ولا قراءة تخزين ولا كتابة من المحرّك (الكتابات كتاباتنا نحن في الاختبار)", "0/2", (GETS.length - g0) + "/" + (MOCK.localWrites.length - w0));
+  H.removeAttribute("data-cml-read");
+  await wait(50);
+  check("★ الموقع يمحو سمة القراءة فيعيدها مراقب <html>", "size lh para align word width", H.getAttribute("data-cml-read"));
+  await set({ cml_read_scope: "art" });
+  check("★ «تعمل في» متون المقالات وحدها: لا ورقة ولا سمة في المحادثة", "false/false", !!$("cml-read") + "/" + H.hasAttribute("data-cml-read"));
+  await set({ cml_read_scope: "chat" });
+  check("و«المحادثة» تعيدها", "true", !!$("cml-read") + "");
+  await set({ cml_rtl: false });
+  check("★ إطفاء قلب الصفحة يرفع الورقة والسمة", "false/false/—", !!$("cml-read") + "/" + H.hasAttribute("data-cml-read") + "/" + diffKeys(B.p, vec("aP1")).replace(/lh|align/g, "").replace(/^,+|,+$/g, "").replace(/,+/g, ",") || "—");
+  await set({ cml_rtl: true });
+  check("وتشغيله يعيدها", "true/size lh para align word width", !!$("cml-read") + "/" + H.getAttribute("data-cml-read"));
+  await set({ cml_enabled: false });
+  check("★ إطفاء الإضافة يرفع الورقة والسمة، والقياس قياس الموقع", "false/false/—", !!$("cml-read") + "/" + H.hasAttribute("data-cml-read") + "/" + diffKeys(B.c, vec("cP")));
+  await set({ cml_enabled: true });
+  check("وتشغيلها يعيدها", "true", !!$("cml-read") + "");
+  await del(READ_KEYS);
+  check("★ «إعادة القراءة كلها» (حذف المفاتيح): لا ورقة ولا سمة، وسمات <html> وعناصر <head> كما كانت عند الافتراضي", "false/" + A0 + "/" + heads0,
+    !!$("cml-read") + "/" + htmlAttrs() + "/" + document.head.children.length);
+
+  // ---- ٤) النص ----
+  var T1 = texts($("chat"));
+  check("★ لا عقدة نصٍّ تغيّرت: العقد نفسها ونصّها حرفًا بحرف", "true/true",
+    (T1.length === T0.length && T1.every(function (t, i) { return t === T0[i]; })) + "/" + (T1.map(function (t) { return t.data; }).join("|") === D0));
+  check("★ ومربع الكتابة كما كان", "—", diffKeys(B.c, vec("cP")));
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+  document.title = "readchat " + pass + "/" + total;
+  var p = document.createElement("p");
+  p.className = pass === total ? "ok" : "bad";
+  p.textContent = "READCHAT: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(p);
+})();
+</script>

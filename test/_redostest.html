@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>redos start</title>
+<!--
+  خانة «رمزٌ فيه رقم» في الأنماط (هـ6، ١١ رجب ١٤٤٨هـ — F-H1 من ح-أ؛ engine.js buildPatterns وNUMTOK_LIN).
+  نمطٌ بأربع خاناتٍ ‎([^\s]*\d[^\s]*)‎ كان يتراجع تراجعًا كارثيًّا على نصٍّ يطابق صدره ولا يطابق ذيله (مسافةٌ زائدة قبل الذيل): كل خانةٍ تُعاد
+  بكل مواضع رقمها، فالكلفة حاصل ضرب أطوالها، فيتجمّد التبويب نحو ثانيةٍ لكل معالجةٍ لعقدةٍ من 403 أحرف داخل سقف الفهرس. والمحرّك الآن يبني
+  الخانة بصيغتها الخطية ‎([^\s\d]*\d[^\s]*)‎ (رقمها أول رقمٍ في الرمز) والقاموس كما هو.
+  الصفحة بقاموسٍ بديل (نمطٌ من صنعنا بالشكل نفسه، لا نصّ موقع) وبالمحرّك الحقيقي:
+   ١) العقدة العدائية (403 أحرف: صدرٌ وذيلٌ ثابتان طولهما 106، وأربعة رموزٍ من 74 رقمًا، ومسافةٌ زائدة قبل الذيل): لا مهمةَ طويلة ≥ 200 مث، ولا تُترجم.
+   ٢) العقدة المطابقة بالرموز نفسها بلا المسافة الزائدة: تُترجم والالتقاطات في مواضعها.
+   ٣) نصٌّ عادي بالطول نفسه: لا يُمسّ.
+   ٤) التكافؤ: الصيغتان (المصدر والخطية) تعطيان المطابقة والالتقاطات نفسها على 400 مدخلٍ مولَّد.
+  العقد: document.title الختامي = "redos N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1100px;margin:auto}
+#tbl{border-collapse:collapse;width:100%;margin-top:12px}
+#tbl td,#tbl th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}</style>
+<main id="main"><div id="host"></div></main>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<script>
+var jsErrors = 0; window.onerror = function () { jsErrors++; };
+var LONG = [];
+try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { LONG.push(e.duration); }); }).observe({ type: "longtask", buffered: true }); } catch (e) {}
+// النمط البديل: صدرٌ ثابت 53 حرفًا، وثلاثة وسائط، وذيلٌ 10 أحرف (الثوابت 106 كما في النمط المشحون)، وأربع خانات «رمزٌ فيه رقم»
+var NT = "([^\\s]*\\d[^\\s]*)";
+var PRE = "Quota ledger for the sandbox workspace tally reached ";   // 53
+var M1 = " units versus ", M2 = " planned while ", M3 = " spare and so ", TAIL = " in total.";
+var SRC = "^" + PRE + NT + M1 + NT + M2 + NT + M3 + NT + TAIL.replace(".", "\\.") + "$";
+</script>
+<script src="_chrome-mock.js"></script>
+<script>
+var MOCK = makeChromeMock({ session: false });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+window.CLAUDE_L10N = { domain: "docs",
+  meta: { scan: "none", live: false, chat: false },
+  default: "ar", langs: [{ code: "ar" }],
+  dicts: { ar: { dir: "rtl", strings: { "Ready": "جاهز" },
+    patterns: [{ en: "x", re: SRC, ar: "السجلّ $1 و$2 و$3 و$4 إجمالًا" }], plurals: {} } } };
+</script>
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0;
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = String(v).slice(0, 160); tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function noBidi(s) { return String(s).replace(new RegExp("[" + String.fromCharCode(0x2066) + "-" + String.fromCharCode(0x2069) + String.fromCharCode(0x200E) + String.fromCharCode(0x200F) + "]", "g"), ""); }
+function digits(n, seed) { var s = ""; for (var i = 0; i < n; i++) s += String((i * 7 + seed) % 10); return s; }
+function loaded() { return new Promise(function (r) { if (document.readyState === "complete") r(); else window.addEventListener("load", r, { once: true }); }); }
+function add(id, text) { var d = document.createElement("div"); d.id = id; d.textContent = text; document.getElementById("host").appendChild(d); return d; }
+(async function () {
+  await loaded();
+  await wait(400);
+  var T = [digits(74, 1), digits(74, 3), digits(74, 5), digits(74, 7)];
+  var attack = PRE + T[0] + M1 + T[1] + M2 + T[2] + M3 + T[3] + " " + TAIL;          // المسافة الزائدة قبل الذيل
+  var match = PRE + T[0] + M1 + T[1] + M2 + T[2] + M3 + T[3] + TAIL;
+  var benign = attack.replace(/\d/g, "a");
+  check("طول العقدة العدائية 403 والمتغيّر داخل سقف الفهرس", "403/297", attack.length + "/" + (attack.length - 106));
+  var before = LONG.length;
+  add("benign", benign);
+  add("atk", attack);
+  add("ok", match);
+  await wait(900);
+  var worst = 0; for (var i = before; i < LONG.length; i++) worst = Math.max(worst, LONG[i]);
+  check("★ العقدة العدائية بلا مهمةٍ طويلة ≥ 200 مث (كانت نحو ثانية)", "true", worst < 200);
+  check("★ والعقدة العدائية لا تُترجم (لا تطابق)", attack, document.getElementById("atk").textContent);
+  check("★ والمطابقة بالرموز نفسها تُترجم والالتقاطات في مواضعها", "السجلّ " + T[0] + " و" + T[1] + " و" + T[2] + " و" + T[3] + " إجمالًا",
+        noBidi(document.getElementById("ok").textContent));
+  check("والنص العادي بالطول نفسه لا يُمسّ", benign, document.getElementById("benign").textContent);
+  // التكافؤ: المصدر والخطية على مدخلاتٍ مولَّدة (رموزٌ بأرقامٍ في مواضع مختلفة، وحروفٌ ورموزٌ قبلها وبعدها، ومسافاتٌ زائدة)
+  var LIN = SRC.split("([^\\s]*\\d[^\\s]*)").join("([^\\s\\d]*\\d[^\\s]*)");
+  var ra = new RegExp(SRC), rb = new RegExp(LIN), diff = 0, matched = 0;
+  var parts = ["7", "a7", "7a", "a7b8", "v2.1.0", "x", "12-34", "-9", "9-", "ab", "1a2b3c", ""];
+  var seps = [M1, M2, M3];
+  for (var k = 0; k < 400; k++) {
+    var tok = function (j) { return parts[(k * 5 + j * 3) % parts.length] + (k % 3 === j % 3 ? "" : parts[(k + j) % parts.length]); };
+    var s = PRE + tok(0) + seps[0] + tok(1) + seps[1] + tok(2) + seps[2] + tok(3) + (k % 7 === 0 ? "  " : "") + TAIL;
+    if (k % 11 === 0) s = s.replace(seps[1], " " + seps[1]);
+    var a = ra.exec(s), b = rb.exec(s);
+    if (a) matched++;
+    if (JSON.stringify(a) !== JSON.stringify(b)) diff++;
+  }
+  check("★ التكافؤ: الصيغتان بالمطابقة والالتقاطات نفسها (400 مدخل، منها مطابقٌ وغير مطابق)", "0/true", diff + "/" + (matched > 50 && matched < 400));
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+  document.title = "redos " + pass + "/" + total;
+  var h = document.createElement("p");
+  h.className = pass === total ? "ok" : "bad";
+  h.textContent = "REDOS: " + pass + "/" + total + (pass === total ? " — all pass" : " — FAIL");
+  document.body.appendChild(h);
+})();
+</script>

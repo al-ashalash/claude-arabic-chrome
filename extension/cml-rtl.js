@@ -308,6 +308,9 @@
       var start = j;
       var end = skipBlock(j);
       stats.skippedAt++;
+      // ★ (هـ5-ي2) اسمُ الخاصية المسجَّلة بـ‎@property‎ يُعلَّم لجدول المتغيّرات: ‎initial‎ فيها قيمتُها الابتدائية المسجَّلة لا «غير الصالحة»، فلا تكون متغيّر تبديل
+      var regm = /^@property\s+(--[\w-]+)/i.exec(prelude);
+      if (regm) customDecls.push([regm[1], "", "registered"]);
       if (/^@(?:(?:-webkit-)?keyframes|starting-style)/i.test(prelude) &&
           /translatex\s*\(|translate3d\s*\(|translate\s*\(|[^-\w](left|right)\s*:/i.test(text.slice(start, end))) {
         stats.animatedPhysical++;
@@ -426,46 +429,106 @@
    * أو مجهولٌ بلا احتياط) يبقى على حماية التبديل كما كان. والقيمة التي هي نفسها var() تُحلّ بالقاعدة ذاتها (والدَّور = غير آمن).
    * حدُّه المعروف: متغيّرٌ تكتبه جافاسكربت أو سمةُ style بقيمةٍ متعددة الأجزاء مع تصريحٍ مفرد في الأوراق — لا يُرى من الأوراق. */
   var CSS_WIDE_RE = /^(?:initial|inherit|unset|revert|revert-layer)$/i;
+  /* ★ (هـ5-ي2، ٢ رجب ١٤٤٨هـ — المتغيّر المبدِّل، خطة H5I §٦ البند 2) حالاتٌ جديدة في الجدول، كلُّها من تصريحات الأوراق نفسها، وما كان «one» بقي «one» حرفًا:
+   *  - «toggle»: متغيّر التبديل نفسه — كلُّ تصريحٍ له فارغٌ أو ‎initial‎ (وفيها فارغٌ واحدٌ على الأقل)، وليس مسجَّلًا بـ‎@property‎. حالتاه معروفتان: الفارغُ
+   *    لا يضيف شيئًا إلى القيمة، و‎initial‎ (أو غيابُ التصريح) هو «القيمة غير الصالحة»: var() بلا احتياطٍ تُبطل الإعلانَ كلَّه عند الحوسبة فيصير unset.
+   *  - «oneInv»: مكوِّنٌ واحدٌ أو غيرُ الصالح: كلُّ تصريحٍ مكوِّنٌ واحد، أو ‎initial‎ أو ‎inherit‎ أو ‎unset‎ (قيمةُ الأب: أحدُ هذه التصريحات أو غير الصالح)،
+   *    أو مكوِّنٌ واحدٌ بجواره متغيّرُ تبديل (يبطل المتغيّرَ كلَّه في حاله الأخرى). فإن كان لـvar() احتياطٌ من مكوِّنٍ واحد فهي مكوِّنٌ واحدٌ أبدًا (one)،
+   *    وبلا احتياطٍ: مكوِّنٌ واحدٌ أو إبطالٌ للإعلان كله (loose) — يكفي ذلك للحكم بالتناظر وحده، لا للقلب.
+   *  - len: var() لا تحمل إلا طولًا واحدًا (أو دالّة حساب) أو غير الصالح: مصرَّحٌ بها في الأوراق، وكلُّ تصريحٍ كذلك، واحتياطُها إن وُجد طولٌ. وغيرُ المصرَّح
+   *    بها لا يُعرف (تكتبها جافاسكربت غالبًا) ولو كان لها احتياط.
+   * والمسجَّلة بـ‎@property‎ لا تكون تبديلًا ولا تُقبل فيها الكلمات العامة (initial فيها قيمتُها الابتدائية المسجَّلة، ولا نقرؤها). */
+  var INV_KW_RE = /^(?:initial|inherit|unset)$/i;
+  var UNIT_LEN_RE = /^-?(\d*\.)?\d+[a-z%]+$/i; // (مراجعة هـ5-ي2) بُعدٌ بوحدته: لا يقبل العدد المجرّد (ولا ‎0‎) في vars.len
   function varTable(lists) {
-    var decl = new Map();
+    var decl = new Map(), reg = new Set();
     for (var a = 0; a < (lists || []).length; a++) {
       var L = lists[a] || [];
       for (var b = 0; b < L.length; b++) {
+        if (L[b][2] === "registered") { reg.add(L[b][0]); continue; }
         var nm = L[b][0], val = String(L[b][1] || "").trim();
         var set = decl.get(nm);
         if (!set) { set = new Set(); decl.set(nm, set); }
         set.add(val);
       }
     }
-    var memo = new Map();
-    function state(nm) { // "one" | "none" (غير مصرَّح) | "bad"
+    var memo = new Map(), lmemo = new Map();
+    function state(nm) { // "one" | "oneInv" | "toggle" | "none" (غير مصرَّح) | "bad"
       var s = memo.get(nm);
       if (s !== undefined) return s;
       var set = decl.get(nm);
       if (!set) { memo.set(nm, "none"); return "none"; }
       memo.set(nm, "bad"); // حارس الدَّور
-      s = "one";
-      set.forEach(function (val) { if (s === "one" && !oneTok(val)) s = "bad"; });
+      var free = !reg.has(nm), empty = false, onlyInit = true;
+      set.forEach(function (val) { if (!val) empty = true; else if (!/^initial$/i.test(val)) onlyInit = false; });
+      if (free && empty && onlyInit) { memo.set(nm, "toggle"); return "toggle"; }
+      var r = 1;
+      set.forEach(function (val) { if (r) { var t = tokState(val, free); r = t === 0 ? 0 : Math.max(r, t); } });
+      s = r === 1 ? "one" : r === 2 ? "oneInv" : "bad";
       memo.set(nm, s);
       return s;
     }
-    function oneTok(val) {
-      if (!val) return false;
-      var p = splitVals(val);
-      if (p.length !== 1 || CSS_WIDE_RE.test(p[0])) return false;
-      return isVarPart(p[0]) ? onePart(p[0]) : true;
+    function args(part) {
+      var inner = part.slice(part.indexOf("(") + 1, -1), ar = splitTopComma(inner);
+      return { nm: ar[0].trim(), fb: ar.length > 1 ? ar.slice(1).join(",").trim() : null };
     }
-    function onePart(part) {
-      var inner = part.slice(part.indexOf("(") + 1, -1);
-      var args = splitTopComma(inner), nm = args[0].trim();
-      var fb = args.length > 1 ? args.slice(1).join(",").trim() : null;
-      var fbOk = fb === null ? null : oneTok(fb);
-      var st = state(nm);
-      if (st === "one") return fb === null || fbOk;
-      if (st === "none") return fbOk === true;
-      return false;
+    function togglePart(part) {
+      if (!isVarPart(part)) return false;
+      var g = args(part);
+      return g.fb === null && state(g.nm) === "toggle";
     }
-    return { one: function (part) { return isVarPart(part) && onePart(part); }, size: decl.size };
+    // قيمةٌ (تصريحٌ أو احتياط): 1 مكوِّنٌ واحد، 2 مكوِّنٌ واحدٌ أو غير الصالح، 0 سوى ذلك. free: متغيّرٌ غير مسجَّل (الاحتياط يُقرأ بـfalse كما كان)
+    function tokState(val, free) {
+      if (!val) return 0;
+      var p = splitVals(val), rest = [], tg = false;
+      if (p.length === 1 && CSS_WIDE_RE.test(p[0])) return free && INV_KW_RE.test(p[0]) ? 2 : 0;
+      for (var q = 0; q < p.length; q++) { if (togglePart(p[q])) tg = true; else rest.push(p[q]); }
+      if (rest.length !== 1 || CSS_WIDE_RE.test(rest[0]) || (tg && !free)) return 0;
+      var t = isVarPart(rest[0]) ? partState(rest[0]) : 1;
+      return t && tg ? 2 : t;
+    }
+    function partState(part) {
+      var g = args(part), fs = g.fb === null ? -1 : tokState(g.fb, false), st = state(g.nm);
+      if (st === "one") return g.fb === null ? 1 : fs;     // كما كان
+      if (st === "oneInv") return g.fb === null ? 2 : fs;  // غير الصالح يأخذ الاحتياط
+      if (st === "none") return g.fb === null ? 0 : fs;    // كما كان: غيرُ المصرَّح به بالاحتياط وحده
+      return 0;
+    }
+    function lenName(nm) {
+      var s = lmemo.get(nm);
+      if (s !== undefined) return s;
+      var set = decl.get(nm);
+      lmemo.set(nm, false); // حارس الدَّور
+      if (!set || reg.has(nm)) return false;
+      var ok = false, bad = false;
+      set.forEach(function (val) { var t = lenTok(val, true); if (t === 0) bad = true; else if (!CSS_WIDE_RE.test(val)) ok = true; }); // تصريحٌ واحدٌ حقيقيٌّ على الأقل
+      s = ok && !bad;
+      lmemo.set(nm, s);
+      return s;
+    }
+    function lenTok(val, free) {
+      if (!val) return 0;
+      var p = splitVals(val), rest = [], tg = false;
+      if (p.length === 1 && CSS_WIDE_RE.test(p[0])) return free && INV_KW_RE.test(p[0]) ? 2 : 0;
+      for (var q = 0; q < p.length; q++) { if (togglePart(p[q])) tg = true; else rest.push(p[q]); }
+      if (rest.length !== 1 || (tg && !free)) return 0;
+      // ★ (مراجعة هـ5-ي2) الطولُ ذو وحدةٍ لا العددُ المجرّد: الصفرُ بلا وحدة طولٌ حرفيٌّ صالح في translate، لكنه داخل ‎calc(… * -1)‎ عددٌ لا طول،
+      // فيبطل المقلوب عند الحوسبة (unset، أي none) والأصلُ ‎0‎ صالح — فيضيع المكوِّن الصادي معه (‎var(--x,0) 5px‎). فيبقى عجزًا مُحصًى
+      var t = isVarPart(rest[0]) ? lenPart(rest[0]) : (UNIT_LEN_RE.test(rest[0]) || MATH_FN_RE.test(rest[0])) ? 1 : 0;
+      return t && tg ? 2 : t;
+    }
+    function lenPart(part) { // 1 طول، 2 طولٌ أو غير الصالح (والاحتياطُ يؤخذ عند غير الصالح)، 0 سوى ذلك
+      var g = args(part), fs = g.fb === null ? 2 : lenTok(g.fb, false);
+      if (!fs || !lenName(g.nm)) return 0;
+      return fs;
+    }
+    return {
+      one: function (part) { return isVarPart(part) && partState(part) === 1; },
+      loose: function (part) { return isVarPart(part) && partState(part) > 0; },
+      toggle: togglePart,
+      len: function (part) { return isVarPart(part) && lenPart(part) > 0; },
+      size: decl.size,
+    };
   }
   // جزءٌ هو var() عارية كاملة: يبدأ بها ويُغلَق قوسُها في آخره (‎var(--a)px‎ أو ‎var(--a),b‎ ليسا كذلك)
   function isVarPart(x) {
@@ -483,6 +546,26 @@
     for (var j = 0; j < parts.length; j++) if (/^var\(/i.test(parts[j]) && !vars.one(parts[j])) return false;
     return true;
   }
+  // ★ (هـ5-ي2) كلُّ var عارية مكوِّنٌ واحدٌ أو مُبطِلةٌ للإعلان كله (unset، متناظرٌ أبدًا): يكفي للحكم بالتناظر وحده، لا للقلب
+  function varsLoose(parts, vars) {
+    if (!vars || !vars.loose) return false;
+    for (var j = 0; j < parts.length; j++) if (/^var\(/i.test(parts[j]) && !vars.loose(parts[j])) return false;
+    return true;
+  }
+  /* ★ (هـ5-ي2، ٢ رجب ١٤٤٨هـ) متغيّر التبديل جزءًا في المختصر (‎padding: var(--_prose-noscope) .5em .875em‎ في وثائق المطوّرين وclaude.ai، 18 قاعدة في
+   * docs): حالتاه من الأوراق يقين (vars.toggle): الفارغُ لا يضيف شيئًا فالقيمة ما سواه، وغيرُ الصالح يُبطل الإعلان كله فيصير unset (متناظرٌ، ‎none‎ في
+   * translate). فالمرآة مرآةُ ما سواه: إن كان متناظرًا فلا شيء، وإن قُلب حُمل متغيّرُ التبديل في كل قيمةٍ مقلوبة فتبطل معه في حاله الأخرى كما يبطل
+   * الأصل (unset في الحالين). وما لا يُقلب مما سواه يبقى بسببه. خاصٌّ بالمختصرات الأربعة وborder-radius وtranslate (حيث العدُّ يحدّد الخانة) */
+  function toggleStrip(prop, v, vars, sel) {
+    var tparts = splitVals(v), tog = [], rest = [];
+    for (var q = 0; q < tparts.length; q++) (vars.toggle(tparts[q]) ? tog : rest).push(tparts[q]);
+    if (!tog.length) return undefined;
+    if (!rest.length) return null;
+    var ra = analyzeDecl(prop, rest.join(" "), vars, sel);
+    if (!ra || ra.kind !== "flip") return ra;
+    var pre = tog.join(" ") + " ";
+    return { kind: "flip", flips: ra.flips.map(function (x) { return { prop: x.prop, value: pre + x.value }; }), neutral: ra.neutral };
+  }
   function expand4(parts) {
     if (parts.length === 1) return [parts[0], parts[0], parts[0], parts[0]];
     if (parts.length === 2) return [parts[0], parts[1], parts[0], parts[1]];
@@ -498,10 +581,14 @@
   // ‎--_prose-noscope بموقعنا) — وcalc(مسافة * -1) يُبطل الإعلان كله عند الحوسبة.
   // استثناء الاستثناء: var(--spacing) وحدة تايلويند v4 المسجّلة طولًا حكمًا —
   // بياضُها مستحيل، فلفُّها آمن (بدونها بقيت ‎.translate-x-1‎ وحدها بلا قلب).
+  /* ★ (هـ5-ي، ١ رجب ١٤٤٨هـ) دوالّ الحساب كلها لا calc/min/max/clamp وحدها: ‎round(-50%, 1px)‎ (claude.ai، ‎--tw-translate-x‎) كان عجزًا. وقلبُها
+   * لفُّها في ‎calc(… * -1)‎، وهو النفي حرفيًّا (لا ‎round(50%, 1px)‎: التقريب إلى الأقرب يميل عند التعادل إلى +∞ فلا يتناظر). ودالّةٌ لا يعرفها
+   * المتصفح تُبطل الأصلَ والمقلوبَ معًا، فلا فرق. والدالّة كلُّها جزءٌ واحد (قوسها الأخير يختمها)، وإلا فليست قيمةً واحدة */
+  var MATH_FN_RE = /^(?:calc|min|max|clamp|round|mod|rem|abs|hypot)\([\s\S]*\)$/i;
   function flipX(v) {
     if (isZero(v)) return v;
     if (SIMPLE_LEN_RE.test(v)) return v.charAt(0) === "-" ? v.slice(1) : "-" + v;
-    if (/^(calc|min|max|clamp)\(/i.test(v) || /^var\(--spacing\)$/i.test(v)) return "calc(" + v + " * -1)";
+    if (MATH_FN_RE.test(v) || /^var\(--spacing\)$/i.test(v)) return "calc(" + v + " * -1)";
     return null; // var() عارية أو كلمة مفتاحية أو ما لا نفهمه — لا قلب أعمى
   }
   var XVAR_RE = /translate-x/i; // متغيّرات الإزاحة السينية (تايلويند وأشباهه)
@@ -598,13 +685,42 @@
     if (swapped === t) return null;
     return swapped.replace(new RegExp(PH + "(\\d+)" + PH, "g"), function (_, k) { return masked[+k]; });
   }
+  // (هـ5-ي) حارس قاعدتي الصفّ المختار (shadowBarSel، F6) حُذف: القلب صار في كل محدِّد حيث المرآة يقين، فهو أعمّ منه ويشمله
+  /* ★ (هـ5-ي، ١ رجب ١٤٤٨هـ — خطة H5I §٦ البند 1) الظلّ يُقلب حيث مرآته يقينٌ من الإعلان نفسه، في كل محدِّد (كان في قاعدتي الصفّ المختار وحدهما،
+   * F6، وعجزًا في غيرهما: 26 في المواقع الحيّة). مرآةُ الظلّ حول المحور الرأسي نفيُ إزاحته السينية وحدها، والإزاحة السينية أولُ طولٍ في الظلّ
+   * (‎<length>{2,4}‎: س ثم ص ثم التمويه ثم الانتشار)، ولا شيء غيره يتغيّر (inset واللون والتمويه والانتشار وترتيب الطبقات). فلكل ظلٍّ (الفصل
+   * على فواصل العمق صفر، فلا تُفصل فواصل ‎rgba()‎ و‎color-mix()‎):
+   *   - ما قبل الإزاحة السينية ‎inset‎ أو لونٌ صريح وحدهما (كلمة، أو سداسي، أو دالّة لون ولو في داخلها var() — فهي لونٌ أبدًا)؛
+   *   - والإزاحة السينية طولٌ صريح أو دالّة حساب (‎calc()‎ وأخواتها: في الظلّ طولٌ أبدًا، ولو فيها var())؛ وتليها الصادية طولًا أو دالّة حساب؛
+   *   - وما بعدهما (التمويه والانتشار واللون، ولو var() كسابقة F6) لا يُمسّ.
+   * ويبقى عجزًا: var() عارية قبل الإزاحة السينية أو مكانها أو مكان الصادية (قد تكون لونًا أو طولًا أو طولين، فلا يُعرف أيُّ الأطوال السينيُّ)،
+   * وظلٌّ كاملٌ في var() (‎var(--tw-shadow)‎: إزاحته في تصريح المتغيّر لا هنا) بجوار ظلٍّ له إزاحة، وما لا نفهمه. والصفرُ يبقى صفرًا، والسالب
+   * يصير موجبًا، ودالّة الحساب تُلفّ في ‎calc(… * -1)‎ (flipX). و‎!important‎ تحمله القاعدة لا القيمة، فيبقى كما هو. */
+  var SHADOW_PRE_RE = /^(?:inset|#[0-9a-f]{3,8}|[a-z]+|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\(.*\))$/i;
+  function shadowLen(t) { return SIMPLE_LEN_RE.test(t) || MATH_FN_RE.test(t); }
+  function shadowFlipX(value) {
+    var shadows = splitTopComma(value), out = [], changed = false;
+    for (var s = 0; s < shadows.length; s++) {
+      var toks = splitVals(shadows[s].trim()), i = 0;
+      while (i < toks.length && !shadowLen(toks[i])) { if (!SHADOW_PRE_RE.test(toks[i]) || isVarPart(toks[i])) return null; i++; }
+      if (i === toks.length) return null;
+      if (i + 1 >= toks.length || !shadowLen(toks[i + 1])) return null;
+      if (!isZero(toks[i])) {
+        var fx = flipX(toks[i]);
+        if (fx === null) return null;
+        toks[i] = fx; changed = true;
+      }
+      out.push(toks.join(" "));
+    }
+    return changed ? out.join(",") : null;
+  }
   function shadowHasX(value) {
     // ظلّ بإزاحة أفقية غير صفرية؟ لكل ظلّ (فواصل العمق صفر): أول طولٍ هو x
     var shadows = splitTopComma(value);
     for (var s = 0; s < shadows.length; s++) {
       var toks = splitVals(shadows[s].trim());
       for (var t = 0; t < toks.length; t++) {
-        if (SIMPLE_LEN_RE.test(toks[t])) {
+        if (shadowLen(toks[t])) { // ★ (هـ5-ي) ودالّة الحساب طولٌ في الظلّ: كانت ‎calc(…) 0‎ تُترك صامتةً كأن لا إزاحة لها
           if (!isZero(toks[t])) return true;
           break; // x صفر — انتقل للظل التالي
         }
@@ -676,8 +792,31 @@
     if (positioned && changed) return null;
     return { value: changed ? out + value.slice(j) : value, changed: changed };
   }
-  var GRAD_PROP_RE = /^(?:background|background-image|(?:-webkit-)?mask|(?:-webkit-)?mask-image)$/;
+  // ★ (هـ1-ب4، ت17-0 F5) و‎-webkit-mask-box-image‎ (تلاشي كتلة الشيفرة في claude.ai: ‎linear-gradient(270deg,transparent,#000 .25em) 0 fill / 0‎)
+  // بحارس الشرائح المتناظرة (boxSlicesSymmetric): القطع والعرض والبروز خارج الدوالّ متناظرةٌ أفقيًّا، وإلا بقيت عجزًا
+  var GRAD_PROP_RE = /^(?:background|background-image|(?:-webkit-)?mask|(?:-webkit-)?mask-image|-webkit-mask-box-image)$/;
   var GRAD_SHORT_RE = /^(?:background|(?:-webkit-)?mask)$/;
+  var BOX_IMAGE_RE = /^-webkit-mask-box-image$/;
+  var BOX_KEYWORD_RE = /^(?:fill|stretch|repeat|round|space)$/i;
+  // الشرائح خارج الدوالّ (‎<قطع> [fill] / <عرض> / <بروز> <تكرار>‎): كلُّ مجموعةٍ بين «/» أربعُ قيمٍ على الأكثر يساوي يمينُها يسارَها
+  // (‎expand4‎)؛ وقيمةٌ غير عددية (var() أو كلمةٌ مجهولة) خارج الدوالّ لا يُعرف موضعها، فلا تناظر
+  function boxSlicesSymmetric(value) {
+    var calls = [], rest = maskCalls(value, "[a-z-]+", calls).replace(new RegExp(PH + "\\d+" + PH, "g"), " ");
+    for (var ci = 0; ci < calls.length; ci++) if (!/^(?:(?:-webkit-|-moz-|-o-)?(?:repeating-)?(?:linear|radial|conic)-gradient|url|image-set|-webkit-image-set)\(/i.test(calls[ci])) return false;
+    var groups = rest.split("/");
+    for (var gi = 0; gi < groups.length; gi++) {
+      var toks = splitVals(groups[gi].trim()), nums = [];
+      for (var ti = 0; ti < toks.length; ti++) {
+        if (BOX_KEYWORD_RE.test(toks[ti])) continue;
+        if (!SIMPLE_LEN_RE.test(toks[ti])) return false;
+        nums.push(toks[ti]);
+      }
+      if (!nums.length) continue;
+      var e4 = expand4(nums);
+      if (!e4 || e4[1] !== e4[3]) return false;
+    }
+    return true;
+  }
   var ANGLED_GRAD_RE = /(?:linear|conic)-gradient\(\s*-?(?:\d*\.)?\d+(?:deg|grad|rad|turn)/i;
   // تدرّجٌ بزاوية: {kind:"flip"…} بعكس زواياه، أو عجزٌ (gradient-angle)، أو null إن لم يكن فيه زاويةٌ غير رأسية
   function gradientDecl(prop, v) {
@@ -686,6 +825,7 @@
     if (fg === null) return { kind: "physical-unflippable", reason: "gradient-angle" };
     if (!fg.changed) return null; // زواياه رأسية كلها
     if (!GRAD_PROP_RE.test(prop)) return { kind: "physical-unflippable", reason: "gradient-angle" };
+    if (BOX_IMAGE_RE.test(prop) && !boxSlicesSymmetric(fg.value)) return { kind: "physical-unflippable", reason: "gradient-angle" };
     if (GRAD_SHORT_RE.test(prop)) {
       var rest = maskCalls(fg.value, "[a-z-]+", []); // ما خارج الدوالّ: موضعٌ أو مقاسٌ عددي؟
       if (/\d/.test(rest.replace(new RegExp(PH + "\\d+" + PH, "g"), "").replace(/#[0-9a-f]{3,8}\b/gi, ""))) return { kind: "physical-unflippable", reason: "gradient-angle" }; // (اللون السداسي ليس موضعًا)
@@ -714,6 +854,31 @@
     return false;
   }
   var GRAD_KEPT = { kind: "physical-unflippable", reason: "gradient-angle" };
+  /* ★ (هـ5-ي) طبقةُ موضعٍ واحدة بلا كلمات جهة (swapWords قبلها يقلب ما فيه left أو right): جزءٌ أو جزءان، الأول سينيّ والثاني صاديّ.
+   * يرجع {v: القيمة المقلوبة، أو null إن كانت محايدة} أو null (لا نفهمها). السينيّ: نسبةٌ صرفة ⇒ ‎(100 − ن)%‎ كما كان، والمنتصف (50% أو
+   * center) محايد، والصفر ⇒ 100%؛ وطولٌ أو دالّة حساب ⇒ ‎right <س> <ص بكلمته>‎. والصاديّ: كلمةٌ (top/center/bottom) أو طولٌ أو نسبةٌ أو دالّة
+   * حساب، وغيابه منتصف. وكلمةٌ أولى صادية (‎top 5px‎) أو غير معروفة: null (ليست صيغتنا). */
+  var POS_Y_KW = { top: "top 0", center: "top 50%", bottom: "bottom 0" };
+  function posLayerFlip(t) {
+    if (t.length < 1 || t.length > 2) return null;
+    var px = t[0], py = t.length === 2 ? t[1] : "center";
+    var pyKw = Object.prototype.hasOwnProperty.call(POS_Y_KW, py.toLowerCase()) ? POS_Y_KW[py.toLowerCase()] : null;
+    var pyLen = SIMPLE_LEN_RE.test(py) || MATH_FN_RE.test(py);
+    if (!pyKw && !pyLen) return null;
+    if (/^center$/i.test(px)) return { v: null };
+    var pm = /^(\d*\.?\d+)%$/.exec(px);
+    if (pm || px === "0") {
+      var pn = pm ? parseFloat(pm[1]) : 0;
+      if (pn === 50) return { v: null }; // المنتصف محايد
+      t[0] = (100 - pn) + "%";
+      return { v: t.join(" ") };
+    }
+    if (SIMPLE_LEN_RE.test(px) || MATH_FN_RE.test(px)) {
+      if (isZero(px)) { t[0] = "100%"; return { v: t.join(" ") }; }
+      return { v: "right " + px + " " + (pyKw || "top " + py) };
+    }
+    return null;
+  }
 
   /* تحليل إعلان واحد. يرجع أحد:
    *  {kind:"flip", flips:[{prop,value}...], neutral:[{prop,value}...]}  — يُقلب
@@ -722,20 +887,29 @@
    *  null               — لا علاقة له بالاتجاه
    * تعريف «الفيزيائي» عند الطبيب = kind يبدأ بـ flip أو physical.
    * vars (اختياري، ر16-أ2): جدول varTable من مجموعة الأوراق نفسها — به تُعدّ var العارية الآمنة في المختصرات جزءًا واحدًا؛
-   * وبلا جدولٍ (الطبيب) يبقى المختصر ذو var العارية على حماية التبديل كما كان. */
-  function analyzeDecl(prop, value, vars) {
+   * وبلا جدولٍ يبقى المختصر ذو var العارية على حماية التبديل كما كان (والطبيب يمرّر جدول أوراق الصفحة منذ هـ1-ب4، ت17-0 F1).
+   * sel (اختياري، هـ1-ب4): محدِّد القاعدة — كان لظلّ الصفّ المختار وحده (F6)، ولا يُقرأ منذ هـ5-ي (الظلّ يُقلب في كل محدِّد)؛ والتوقيع باقٍ للطبيب. */
+  function analyzeDecl(prop, value, vars, sel) {
     var v = value;
     if (prop.charAt(0) === "-" && prop.charAt(1) === "-") {
       // خصائص مخصصة: لا نقلب إلا متغيّر الإزاحة السينية (تايلويند يمرّر كل إزاحات
       // translate عبره — قلبُ التصريح يقلبها جميعًا، والسطريّ المحسوب لا يمرّ به أصلًا)
       if (XVAR_RE.test(prop)) {
         var fx = flipX(v);
+        // ★ (هـ1-ب4، ت17-0 F3) متغيّرُ الإزاحة السينية بقيمة var() عارية (‎.translate-x-(--pull)‎ و‎translate-x-[var(--pl-hover-tx)]‎):
+        // لا يحمل هذا المتغيّر إلا طولًا بعقد الأداة (‎translate: var(--tw-translate-x) var(--tw-translate-y)‎)، فقلبُه ‎calc(-1 * var(…))‎؛
+        // والمتغيّر غير المعرَّف يُبطل الأصلَ والمقلوبَ معًا عند الحوسبة (القيمة الابتدائية). وحالة ‎round(-50%, 1px)‎ باقيةٌ عجزًا حتى الفحص الحيّ
+        if (fx === null && isVarPart(String(v).trim())) fx = "calc(-1 * " + String(v).trim() + ")";
         if (fx !== null && fx !== v) return { kind: "flip", flips: [{ prop: prop, value: fx }], neutral: [] };
         if (fx === null) return { kind: "physical-unflippable", reason: "var-translate-keyword" };
       }
       return null;
     }
     if (ALREADY_LOGICAL.test(prop)) return { kind: "logical" };
+    if (vars && vars.toggle && /var\(/i.test(v) && (SHORTHAND4[prop] !== undefined || prop === "border-radius" || prop === "translate")) {
+      var tgr = toggleStrip(prop, v, vars, sel);
+      if (tgr !== undefined) return tgr;
+    }
 
     var side = SIDE_LOGICAL[prop];
     if (side) {
@@ -749,7 +923,8 @@
       // كاذبًا — فالتفكيك إلى خانات يُنتج زوايا/جوانب خاطئة (حالة prose الحقيقية).
       // ★ (ر16-أ2) إلا أن يشهد جدولُ المتغيّرات أن كلَّ var عارية فيه مكوِّنٌ واحدٌ أبدًا: فالعدُّ صادق، فيُقلب أو يُنسخ كغيره
       if (parts.some(function (x) { return /^var\(/i.test(x); }) && !varsCounted(parts, vars)) {
-        return e4[1] === e4[3] && parts.length < 2 ? null : { kind: "physical-unflippable", reason: "shorthand-var-toggle" };
+        // ★ (هـ5-ي2) والمتناظر بعدٍّ يشهد له الجدول (كلُّ var مكوِّنٌ واحدٌ أو مُبطِلةٌ للإعلان كله) لا شأن للاتجاه به
+        return e4[1] === e4[3] && (parts.length < 2 || varsLoose(parts, vars)) ? null : { kind: "physical-unflippable", reason: "shorthand-var-toggle" };
       }
       if (e4[1] === e4[3]) return null; // متناظر — لا شأن للاتجاه به
       var slots = SHORTHAND4[prop];
@@ -774,6 +949,7 @@
       var rp = expand4(rparts);
       if (!rp) return { kind: "physical-unflippable", reason: "radius-odd" };
       if (rparts.length > 1 && rparts.some(function (x) { return /^var\(/i.test(x); }) && !varsCounted(rparts, vars)) {
+        if (rp[0] === rp[1] && rp[2] === rp[3] && varsLoose(rparts, vars)) return null; // (هـ5-ي2) متناظرٌ أفقيًّا بعدٍّ يشهد له الجدول
         return { kind: "physical-unflippable", reason: "shorthand-var-toggle" }; // متغيّر تبديل يكذّب العدّ
       }
       if (rp[0] === rp[1] && rp[2] === rp[3]) return null; // متناظر أفقيًّا
@@ -791,9 +967,10 @@
       return null;
     }
     if (prop === "float" || prop === "clear") {
-      // القيمة المنطقية (كروم 118+) تحترم الجزر؛ الفيزيائية قبلها احتياط لكروم 102–117
-      if (/^left$/i.test(v)) return { kind: "flip", flips: [{ prop: prop, value: "right" }, { prop: prop, value: "inline-start" }], neutral: [] };
-      if (/^right$/i.test(v)) return { kind: "flip", flips: [{ prop: prop, value: "left" }, { prop: prop, value: "inline-end" }], neutral: [] };
+      // القيمة المنطقية (كروم 118+) تحترم الجزر. ★ (هـ5-ج، تقرير هـ4 §5) حُذف احتياط كروم 102–117 (الفيزيائية قبلها): الحدّ الأدنى في
+      // المانيفست 120 فالمنطقية اللاحقة تغلب دائمًا، وكانت الفيزيائية ميتةً في كل متصفحٍ تُثبَّت فيه الإضافة
+      if (/^left$/i.test(v)) return { kind: "flip", flips: [{ prop: prop, value: "inline-start" }], neutral: [] };
+      if (/^right$/i.test(v)) return { kind: "flip", flips: [{ prop: prop, value: "inline-end" }], neutral: [] };
       return null;
     }
     if (prop === "transform") {
@@ -808,10 +985,16 @@
     if (prop === "translate") {
       // خاصية translate المستقلة: أول قيمة هي السينية
       var tv = splitVals(v);
-      if (!tv.length || /^none$/i.test(v)) return null;
+      // ★ (هـ5-ي) والكلمات العامة (inherit وinitial وunset وrevert) لا جهة فيها: الموروث يرث قلبَ أبيه، والابتدائي none؛ وrevert-layer يرجع إلى
+      // طبقةٍ سابقة لا نعرف قيمتها فيبقى عجزًا (translate-keyword)
+      if (!tv.length || /^none$/i.test(v) || /^(?:initial|inherit|unset|revert)$/i.test(String(v).trim())) return null;
       var x0 = tv[0];
       if (XVAR_RE.test(x0)) return null;  // متغيّر إزاحة — تصريحه يغطيه
       var fx2 = flipX(x0);
+      // ★ (هـ5-ي2) var() عارية في السيني تُقلب بلفّها في ‎calc(… * -1)‎ إذا شهدت الأوراق أنها لا تحمل إلا طولًا واحدًا (vars.len: مصرَّحٌ بها، وكلُّ تصريحٍ طولٌ
+      // أو دالّة حساب أو غير الصالح، واحتياطُها إن وُجد طول): فالأصل والمقلوب يبطلان معًا في حال غير الصالح (none). وغيرُ المصرَّح بها، أو ما قد يكون
+      // جزأين أو كلمة (none)، يبقى عجزًا (translate-keyword)
+      if (fx2 === null && vars && vars.len && vars.len(x0)) fx2 = "calc(" + x0 + " * -1)";
       if (fx2 === null) return { kind: "physical-unflippable", reason: "translate-keyword" };
       if (fx2 === x0) return null;        // صفر — محايد
       tv[0] = fx2;
@@ -832,31 +1015,54 @@
     // إلى 100% مع مرساته، والموقعُ يحسب إزاحته من اليسار — فوقع على القرص الخطأ.
     if (prop === "transform-origin" || prop === "perspective-origin") return null;
     if (prop === "background-position" || prop === "object-position") {
+      // ★ (هـ5-ي-ب، ٢ رجب ١٤٤٨هـ — ملاحظة مراجعة هـ5-ي 3) الطبقات المختلطة: طبقةٌ بكلمة جهة وطبقةٌ عددية (‎left top, 5px 0‎) كان swapWords
+      // يقلب كلماتها وحدها فتبقى الطبقة العددية على حالها، نصفَ قلب. فتُقلب طبقةً طبقة: swapWords لما فيه left أو right، وposLayerFlip لما سواه،
+      // إذا فُهمت كل طبقةٍ بلا كلمة جهة ولم يكن فيها var(). وما سوى ذلك كما كان: لا طبقة عددية تتغيّر (‎left top, center‎) فswapWords على
+      // القيمة كلها بفواصلها، وطبقةٌ بلا كلمة جهة فيها var() أو لا تُفهم فswapWords كما كان (طبقة var() تبقى كما هي)
+      var mlayers = splitTopComma(v);
+      if (mlayers.length > 1) {
+        // ★ (هـ5-ي2، ٢ رجب ١٤٤٨هـ — F-28، ما بقي بعد هـ5-ي-ب) وطبقةٌ بلا كلمة جهة لا يُعرف أثرها (فيها var()، أو لا يقرؤها posLayerFlip) بجوار طبقةٍ بكلمة
+        // جهة: كان swapWords يقلب الكلمات وحدها، نصفَ قلبٍ يعدّه المحلِّل قلبًا. فصار عجزًا مُحصًى (position-layer-unknown) لا قلبًا. والطبقة الصادية
+        // وحدها (‎top‎ و‎top center‎ و‎bottom‎) محايدةٌ أفقيًّا (السيني فيها المنتصف) فتبقى كما هي ويُقلب ما سواها كما كان
+        var mout = [], mKw = false, mNum = false, mUnk = false;
+        for (var ml = 0; ml < mlayers.length; ml++) {
+          var mt = mlayers[ml].trim(), msw = swapWords(mt);
+          if (msw !== null) { mout.push(msw); mKw = true; continue; }
+          if (/^(?:top|bottom|center)(?:\s+(?:top|bottom|center))?$/i.test(mt)) { mout.push(mt); continue; }
+          if (/var\(/i.test(mt)) { mUnk = true; continue; }
+          var mpr = posLayerFlip(splitVals(mt));
+          if (mpr === null) { mUnk = true; continue; }
+          if (mpr.v !== null) { mout.push(mpr.v); mNum = true; } else mout.push(mt);
+        }
+        if (mUnk && mKw) return { kind: "physical-unflippable", reason: "position-layer-unknown" };
+        if (!mUnk && mKw && mNum) return { kind: "flip", flips: [{ prop: prop, value: mout.join(", ") }], neutral: [] };
+      }
       var sw = swapWords(v);
       if (sw !== null) return { kind: "flip", flips: [{ prop: prop, value: sw }], neutral: [] };
       // المُصغِّر يحوّل الكلمات إلى أرقام (left → 0، right → 100%) فالاتجاه يُعبَّر
       // عدديًّا: أول قيمةٍ هي السينية — النسبةُ تُعكس حول المئة، والطولُ المطلق لا
       // يُعكس بأمان (لا نعرف عرض المرجع) فيُصرَّح به عجزًا بدل الصمت.
-      var ptoks = splitVals(v);
-      if (ptoks.length >= 1 && ptoks.length <= 2 && !/var\(|calc\(/i.test(v)) {
-        var px = ptoks[0];
-        var pm = /^(\d*\.?\d+)%$/.exec(px);
-        if (pm || px === "0") {
-          var pn = pm ? parseFloat(pm[1]) : 0;
-          if (pn === 50) return null; // المنتصف محايد
-          ptoks[0] = (100 - pn) + "%";
-          return { kind: "flip", flips: [{ prop: prop, value: ptoks.join(" ") }], neutral: [] };
-        }
-        if (SIMPLE_LEN_RE.test(px) && !isZero(px)) {
-          return { kind: "physical-unflippable", reason: "position-numeric" };
-        }
+      // ★ (هـ5-ي، ١ رجب ١٤٤٨هـ — خطة H5I §٦ البند 1) والطولُ المطلق لا يحتاج عرض المرجع: مرآةُ «س من اليسار» هي «س من اليمين» حرفيًّا
+      // (‎right <س>‎ بالصيغة ذات الأربع، والنسبة داخلها من المساحة نفسها)، فيُقلب كل طبقةٍ إلى ‎right <س> top <ص>‎ (‎5px 5px‎ في claude.ai كان عجزًا
+      // position-numeric). والطبقات بفواصل العمق صفر، وكلها تُقلب أو لا شيء. ويبقى كما كان: var() في أي طبقة (null: قد تكون جزأين فلا يُعرف
+      // السيني)، والنسبة الصرفة تُعكس حول المئة كما كانت، والمنتصف محايد، ويُعرف الصادي كلمةً (top/center/bottom) أو طولًا أو نسبةً أو دالّة حساب
+      if (/var\(/i.test(v)) return null;
+      var layers = splitTopComma(v), pout = [], pchanged = false;
+      for (var pl = 0; pl < layers.length; pl++) {
+        var pr = posLayerFlip(splitVals(layers[pl].trim()));
+        if (pr === null) return null;            // طبقةٌ لا نفهمها: لا نمسّ القيمة كلها
+        if (pr.v !== null) { pout.push(pr.v); pchanged = true; } else pout.push(layers[pl].trim());
       }
-      return null;
+      return pchanged ? { kind: "flip", flips: [{ prop: prop, value: pout.join(", ") }], neutral: [] } : null;
     }
     if (prop === "box-shadow" || prop === "text-shadow") {
-      // قرار موثَّق: الظلال لا تمسّ التخطيط ولا الاستعمال — لا تُقلب، وتُحصى للطبيب
-      if (shadowHasX(v)) return { kind: "physical-unflippable", reason: "shadow" };
-      return null;
+      // ★ (هـ5-ي) كان «قرارًا موثَّقًا» ألّا تُقلب الظلال (لا تمسّ التخطيط)، ونُقض في شريط الصفّ المختار وحده (هـ1-ب4، F6). لكن الظلّ جهةٌ مرئية:
+      // لوحةٌ على الحافّة اليمنى ظلُّها إلى اليسار، فإذا انعكست اللوحة بقي ظلُّها على جهتها القديمة داخلها. فيُقلب حيث مرآته يقين (shadowFlipX)، في
+      // كل محدِّد، ويبقى عجزًا ما سواه. والقلبُ قيمةٌ فيزيائية تحمل استثناء الجزر (PHYS_VALUE)، فلا يُقلب ظلٌّ داخل جزيرة LTR
+      if (!shadowHasX(v)) return null;
+      var sf = shadowFlipX(v);
+      if (sf !== null) return { kind: "flip", flips: [{ prop: prop, value: sf }], neutral: [] };
+      return { kind: "physical-unflippable", reason: "shadow" };
     }
     if (prop === "direction" || prop === "unicode-bidi") return { kind: "logical" };
     // عائلة mask كانت لا تُحلَّل أصلًا (لا قلب ولا تصريح) — كلمات الجهة تُقلب كالخلفية
@@ -1092,6 +1298,10 @@
    * ومحدِّد الجزيرة يُنقل بشرطه كما هو (بوابة html وحال المتن ومسار الهيكل)، فلا تُستثنى الجزيرة إلا حين تكون جزيرةً فعلًا. والقاعدة الحاملة
    * للعلامة تكون في المستوى الأعلى (لا @media ولا @supports): شرطٌ لا يُنقل إلى المحدِّد يُرفض في errors */
   var ISLAND_MARK = "--cml-island";
+  var ISLAND_IF = "if(style(" + ISLAND_MARK + ": ltr): revert-rule; else: ";
+  var ISLAND_NAMED_MARK = ISLAND_SEL.join(",");
+  var ISLAND_SUP_COND = "(color: revert-rule) and (color: if(style(" + ISLAND_MARK + ": ltr): red; else: blue))";
+  var ISLAND_SUP = "@supports " + ISLAND_SUP_COND, ISLAND_SUP_NOT = "@supports not (" + ISLAND_SUP_COND + ")";
   function islandSelectors(cssText) {
     var out = [], errors = [], p;
     try { p = parseCss(String(cssText || "")); } catch (e) { return { sels: out, errors: ["parse"] }; }
@@ -1114,7 +1324,8 @@
     var named = ISLAND_SEL.concat(ISLAND_SEL.map(function (s) { return s + " *"; }));
     return ":not(:where(" + named.concat(extra, extra.map(function (s) { return s + " *"; })).join(",") + "))";
   }
-  var PHYS_VALUE = { "transform": 1, "translate": 1, "background": 1, "background-image": 1, "background-position": 1, "object-position": 1 };
+  var PHYS_VALUE = { "transform": 1, "translate": 1, "background": 1, "background-image": 1, "background-position": 1, "object-position": 1,
+    "box-shadow": 1, "text-shadow": 1 }; // ★ (هـ5-ي) والظلّ المقلوب في كل محدِّد قيمةٌ فيزيائية: لا يُقلب داخل جزر LTR
   function physValue(prop) {
     return PHYS_VALUE[prop] === 1 || (prop.charAt(0) === "-" && prop.charAt(1) === "-") || /^(?:-webkit-)?mask/.test(prop);
   }
@@ -1207,22 +1418,23 @@
   // النسخة المطابقة بخاناتها الأفقية وحدها: [{prop, value}] — الخاصية كما هي إن كانت أفقيةً أصلًا (منطقية inline،
   // أو left/right، أو زوايا الإطار)، وnull إن لم يبقَ فيها أفقيٌّ متنازَع (عمودية خالصة: block/top/bottom)
   var VERTICAL_ONLY = /(^|-)(top|bottom)(-|$)|(^|-)block(-|$)/;
-  function identitySplit(prop, value) {
+  function identitySplit(prop, value, vars) {
     // النسخ المطابقة متناظرةٌ أفقيًّا (غير المتناظر يُقلب لا يُنسخ) ⇒ تُبثّ بالمختصر المنطقي الأفقي (‎-inline‎)؛
     // وما لم يتناظر لسببٍ ما يبقى كما كان احتياطًا
-    var m = /^(margin|padding|scroll-margin|scroll-padding|inset)$/.exec(prop);
-    if (m) {
-      var e4 = expand4(splitVals(value));
+    var m = /^(margin|padding|scroll-margin|scroll-padding|inset)$/.exec(prop), mb = m ? null : /^border-(width|style|color)$/.exec(prop);
+    if (m || mb) {
+      /* ★ (هـ5-ي2) متغيّر التبديل لا يُعدّ خانة: الخانة الأفقية مما سواه، ويُحمل في النسخة فتبطل معه كما يبطل الأصل (‎padding: var(--_prose-noscope)
+       * .0625em .375em‎ ← ‎padding-inline: var(--_prose-noscope) .375em‎، لا ‎.0625em‎). والمتعدّد الأجزاء الذي فيه var() لا يشهد الجدول أنها مكوِّنٌ واحد
+       * (المتناظر بـvarsLoose) لا يُنسخ — كما لم يكن يُنسخ وهو «متعذّر»: الخانة الأفقية وحدها تفكّ ارتباطه بإبطال الأصل كله */
+      var ps = splitVals(value), tg = [], rs = [];
+      for (var q = 0; q < ps.length; q++) (vars && vars.toggle && vars.toggle(ps[q]) ? tg : rs).push(ps[q]);
+      if (!rs.length) { rs = tg; tg = []; }
+      if (rs.length > 1 && rs.some(function (x) { return /^var\(/i.test(x); }) && !varsCounted(rs, vars)) return null;
+      var e4 = expand4(rs), pre = tg.length ? tg.join(" ") + " " : "";
       if (!e4 || e4[1] !== e4[3]) return [{ prop: prop, value: value }];
-      return [{ prop: prop + "-inline", value: e4[1] }];
+      return [{ prop: m ? prop + "-inline" : "border-inline-" + mb[1], value: pre + e4[1] }];
     }
     if (prop === "border") return [{ prop: "border-inline", value: value }];
-    m = /^border-(width|style|color)$/.exec(prop);
-    if (m) {
-      var e = expand4(splitVals(value));
-      if (!e || e[1] !== e[3]) return [{ prop: prop, value: value }];
-      return [{ prop: "border-inline-" + m[1], value: e[1] }];
-    }
     if (/radius/.test(prop)) return [{ prop: prop, value: value }];
     if (VERTICAL_ONLY.test(prop)) return null;
     return [{ prop: prop, value: value }];
@@ -1427,7 +1639,7 @@
       if (kindAt[r0]) continue;
       var an0 = anAt[r0] = new Array(rule0.decls.length);
       for (var d0 = 0; d0 < rule0.decls.length; d0++) {
-        var a0 = an0[d0] = analyzeDecl(rule0.decls[d0].prop, rule0.decls[d0].value, vars);
+        var a0 = an0[d0] = analyzeDecl(rule0.decls[d0].prop, rule0.decls[d0].value, vars, rule0.sel);
         // ★ (ر29-ب) فيزيائيٌّ يستهلك متغيّرًا يبدّله الموقع تحت RTL: جهته من الموقع — لا قلب ولا تصفير ولا نسخة مطابقة
         if (a0 && a0.kind !== "logical" && rtlVarHeld(rule0.decls[d0].value, rtlVars, rule0.sel)) { a0 = an0[d0] = SITE_RTL_VAR; continue; }
         // ★ (مراجعة ر30-ب) تدرّجٌ بزاوية وموضعُ بلاطته في القاعدة لا ينقلب: يبقى عجزًا (gradPlacementKept)
@@ -1448,6 +1660,18 @@
       if (sl) for (var z = 0; z < sl.length; z++) if (contested[sl[z]]) { v = true; break; }
       idNeed.set(prop, v);
       return v;
+    }
+    // ★ (هـ1-ب2، ر29-ل) الخانات التي بُثّ فيها مقلوبٌ حتى الموضع الحالي من الفرز (التمرير الثالث يمرّ بالترتيب نفسه)
+    var flipHit = {};
+    function markHit(prop) {
+      var sl = slotsOf(prop);
+      if (sl) for (var z = 0; z < sl.length; z++) flipHit[sl[z]] = 1;
+    }
+    function slotsHit(prop) {
+      var sl = slotsOf(prop);
+      if (!sl) return true; // خاناتٌ لا تُعرف: تبقى النسخة بلا استثناء كما كانت
+      for (var z = 0; z < sl.length; z++) if (flipHit[sl[z]]) return true;
+      return false;
     }
     // آخِرُ ظهورٍ لكل مفتاح. لا يُسأل عنه إلا المقلوب — لكن مفتاحَ غيرِه قد يساويه (تصادمُ بصمةٍ بقيمةٍ واحدة)
     // فيحسم أيَّهما الأخير؛ فيُحسب مفتاحُ غير المقلوب أيضًا متى كان ذيلُه ذيلَ مقلوب. ولا يتساوى مفتاحان إلا
@@ -1485,7 +1709,7 @@
         }
         continue;
       }
-      var flips = [], neut = [], pvals = [];
+      var flips = [], neut = [], pvals = [], idsEx = [], idsIf = [];
       for (var d = 0; d < rule.decls.length; d++) {
         var dec = rule.decls[d];
         var a = anAt[r][d];
@@ -1497,9 +1721,21 @@
           if (identityNeeded(dec.prop)) {
             // ★ (ق١) لا يُعاد المختصر كاملًا: ‎:where(*){padding:0;margin:0;border:0 solid}‎ كان يُبثّ بتخصيصنا خارج
             // الطبقات فيمحو الهوامش والحشوات والحدود العمودية لأدوات الموقع (5,958 عنصرًا في 43 من 49 تشغيلًا)
-            var parts0 = identitySplit(dec.prop, dec.value);
+            var parts0 = identitySplit(dec.prop, dec.value, vars);
             if (parts0 === null) { stats.identitySkipped = (stats.identitySkipped || 0) + 1; continue; }
-            for (var ip = 0; ip < parts0.length; ip++) flips.push({ prop: parts0[ip].prop, value: parts0[ip].value, important: dec.important });
+            // ★ (هـ1-ب2، ر29-ل) نسخةٌ لا يسبقها في الفرز قلبٌ على خاناتها لا تحتاج أن تغلب مقلوبًا، فدورُها داخل جزر LTR غلبةُ قواعد
+            // الموقع التي لم تُنسخ (خارج اللقطة أو متعذّرة) — وهو العيب: تمهيد Tailwind ‎@layer base *{padding:0}‎ يُبثّ ‎:where(*){padding-inline:0}‎
+            // بتخصيص الدرجة 3 فيغلب قواعد الموقع الطبقية داخل الجزيرة. فهذه وحدها تحمل استثناء الجزر وتُبثّ قبل مقلوبات قاعدتها (لا مقلوب قبلها على
+            // خاناتها، فلا يتغيّر الحسم خارج الجزر)، وما سبقه قلبٌ يبقى بلا استثناءٍ كما كان ليغلب المقلوبَ المغلوب عند الموقع. والاستثناء
+            // لإعادة الضبط وحدها (محدِّدٌ بلا صنفٍ ولا سمةٍ ولا معرّف ولو داخل ‎:where()‎: ‎*‎ والوسوم والزوائد)، وهي أوطأ ما يغلبه الموقع؛ وتعميمه
+            // على كل نسخةٍ صحيحٌ أيضًا لكنه يضاعف الأوراق حجمًا (الوثائق 339 ← 1,131 KiB) بنصّ الاستثناء الطويل في كل قاعدة
+            var exOk = !dec.important && !/[.#[]/.test(rule.sel) && !slotsHit(dec.prop);
+            for (var ip = 0; ip < parts0.length; ip++) {
+              if (!exOk) { flips.push({ prop: parts0[ip].prop, value: parts0[ip].value, important: dec.important }); continue; }
+              idsEx.push({ prop: parts0[ip].prop, value: parts0[ip].value, important: dec.important });
+              idsIf.push({ prop: parts0[ip].prop, value: ISLAND_IF + parts0[ip].value + ")", important: dec.important });
+            }
+            if (exOk) stats.identityIsland = (stats.identityIsland || 0) + 1;
             stats.identity++;
           }
           continue;
@@ -1513,6 +1749,8 @@
         if (lastAt.get(keyAt[r][d]) !== r * 100000 + d) { stats.deduped = (stats.deduped || 0) + 1; continue; }
         // ★ (ر24-ب2، CX-007) القيمة الفيزيائية المقلوبة (إزاحةٌ سينية، أو كلمة جهةٍ أو موضعٌ في خلفيةٍ أو قناع) تُفصل لتحمل استثناء الجزر
         for (var f = 0; f < a.flips.length; f++) (physValue(a.flips[f].prop) ? pvals : flips).push({ prop: a.flips[f].prop, value: a.flips[f].value, important: dec.important });
+        for (var fs = 0; fs < a.flips.length; fs++) markHit(a.flips[fs].prop);
+        for (var ns = 0; ns < a.neutral.length; ns++) markHit(a.neutral[ns].prop);
         for (var q = 0; q < a.neutral.length; q++) neut.push({ prop: a.neutral[q].prop, value: a.neutral[q].value, important: dec.important });
         stats.flipped++;
         if (a.grad) stats.gradient++; // ★ (ر30-ب) تدرّجٌ بزاوية عُكست زاويته
@@ -1523,7 +1761,12 @@
       // (البادئة تُبنى لما له ناتجٌ وحده — وكانت تُبنى مرتين لكل قاعدة ثم تُهمل في الغالب)
       if (neut.length) pushSplit(neutral, neutralImp, prefixTier(rule.sel, 2, anchorish(neut) ? NOFLIP_EXEMPT : ""), neut, rule.ctx, impOrder(rule, r));
       // (استثناء السطح المحسوب يُحكم على إعلانات القاعدة كلها كما كان قبل فصل القيم الفيزيائية، فلا يتغيّر لغير الجزر شيء)
-      var anch = anchorish(flips) || anchorish(pvals);
+      var anch = anchorish(flips) || anchorish(pvals) || anchorish(idsEx);
+      if (idsEx.length) {
+        var selIx = prefixTier(rule.sel, 3, anch ? NOFLIP_EXEMPT : "");
+        pushSplit(logical, logicalImp, selIx, idsIf, rule.ctx.concat([ISLAND_SUP]), impOrder(rule, r));
+        pushSplit(logical, logicalImp, selIx, idsEx, rule.ctx.concat([ISLAND_SUP_NOT]), impOrder(rule, r));
+      }
       if (flips.length) pushSplit(logical, logicalImp, prefixTier(rule.sel, 3, anch ? NOFLIP_EXEMPT : ""), flips, rule.ctx, impOrder(rule, r));
       if (pvals.length) pushSplit(logical, logicalImp, prefixTier(rule.sel, 3, (anch ? NOFLIP_EXEMPT : "") + islandEx), pvals, rule.ctx, impOrder(rule, r));
       stats.neutralized += neut.length;
@@ -1533,6 +1776,12 @@
     // نبثّها بترتيب العاديات فيغلب في طبقتنا الواحدة ‎cml-imp‎ ما كان مغلوبًا عند الموقع
     // (‎@layer first,second‎ بهامشين مهمّين: الأصل 1px، والمقلوب كان 2px). فتُرتَّب هنا
     // بأولوية المهمّات: الأضعف أولًا فالأقوى آخِرًا، والتخصيصُ فالموضعُ داخل الطبقة.
+    if (stats.identityIsland) {
+      var marks = [{ sel: prefixTier(ISLAND_NAMED_MARK, 1, ""), decls: [{ prop: ISLAND_MARK, value: "ltr", important: false }], ctx: [] }];
+      var pis = (opts && opts.islands) || [];
+      for (var mi = 0; mi < pis.length; mi++) marks.push({ sel: prefixTier(pis[mi], 1, ""), decls: [{ prop: ISLAND_MARK, value: "ltr", important: false }], ctx: [] });
+      logical = marks.concat(logical);
+    }
     sortImp(neutralImp); sortImp(logicalImp); sortImp(dirBoostImp);
     return {
       neutral: neutral, neutralImp: neutralImp,
@@ -1685,7 +1934,16 @@
     // ٨ ★ (ر29-ب): شرط RTL باللغة أو بصنف ‎.rtl‎ لا يُقلب ويُعاد قصدًا للموقع، ومستهلك متغيّرٍ يبدّله الموقع تحت RTL لا يُقلب (حواف التلاشي)
     // ٩ ★ (ر30-ب): زاوية التدرّج الخطي تُعكس (θ ↦ 360−θ)، وحارس متغيّرات الموقع بنطاق المكوّن (المرآة الحقيقية، أو قاعدة RTL على المكوّن نفسه)
     // ١٠ ★ (ر30-ب2): التدرّج بزاوية مع طبقةٍ شعاعية أو مخروطية بموضعٍ عددي غير موسَّط يبقى عجزًا (O4) — فلا تبقى ورقةٌ حيّة بنصف قيمةٍ معكوس
-    REV: 10,
+    // ١١ ★ (هـ1-ب2، ر29-ل): النسخة المطابقة التي لا يسبقها قلبٌ على خاناتها تحمل استثناء الجزر — فلا تبقى ورقةٌ حيّة يغلب فيها تمهيدُ الموقع قواعدَه داخل الجزر
+    // ١٢ ★ (هـ1-ب4، ت17-0): متغيّر الإزاحة السينية بـvar() عارية يُقلب (F3)، و‎-webkit-mask-box-image‎ بتدرّجٍ ذي زاوية وشرائح متناظرة (F5)،
+    //     وظلُّ الصفّ المختار في قاعدتيه (F6) — فلا تبقى ورقةٌ حيّة مخزَّنة بلا هذه القلوب
+    // ١٣ ★ (هـ5-ي): الظلّ يُقلب في كل محدِّد حيث مرآته يقين (ويحمل استثناء الجزر)، والموضع بطولٍ مطلق ‎right <س> top <ص>‎، ودوالّ الحساب كلها
+    //     في الإزاحة السينية (‎round()‎)، والكلمات العامة في translate محايدة — فلا تبقى ورقةٌ حيّة مخزَّنة بلا هذه القلوب
+    // ١٤ ★ (هـ5-ي2): متغيّر التبديل (فارغٌ أو initial) لا يُعدّ في المختصرات وtranslate ويُحمل في المقلوب والنسخة المطابقة، والمتناظر بعدٍّ يشهد له
+    //     الجدول لا شيء، وvar() المصرَّح بها طولًا في translate تُنفى، والطبقة المجهولة بجوار كلمة جهةٍ في الموضع عجز — فلا تبقى ورقةٌ حيّة بلا هذه
+    // ١٥ ★ (هـ6-ب): استثناء الجزر في نسخ إعادة الضبط المطابقة صار قيمةً شرطية بالعلامة الموروثة ‎--cml-island‎ (‎if()‎ مع ‎revert-rule‎) بدل
+    //     ‎:not(:where(I, I *))‎ على موضوعٍ كوني — فلا تبقى ورقةٌ حيّة مخزَّنة بالصيغة القديمة التي تؤخّر الوثائق
+    REV: 15,
     buildLiveSheet: buildLiveSheet,
     GATE: GATE,
     parseCss: parseCss,

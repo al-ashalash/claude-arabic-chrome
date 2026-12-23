@@ -1,0 +1,452 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>tabs test</title>
+<!--
+  اختبار هيكل التبويبات في صفحة الإعدادات (4.0.0، م5-1؛ القرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §١ و§٢ و§٣):
+  صفحة الإعدادات الحقيقية (options.html + options.js) وعامل الخدمة الحقيقي في إطار، بقشرة _options-harness.js نفسها.
+   ١) لا يسقط معرّفٌ ولا يتغيّر: قائمة الـ186 قبل م5-1 مجمّدةٌ هنا، فكلها في الصفحة مرةً واحدة، وما زيد هو معرّفات التصميم وحدها؛
+      ونصّ «حول» بصمتُه قبل م5-1 نفسها (FNV-1a على textContent)، والاسمان rtlEngine كما كانا.
+   ٢) التبويبات الستة بأسمائها وترتيبها وأدوارها (tablist وtab وtabpanel، وaria-selected وaria-controls)، ولكل data-sec تبويبه،
+      والرأس والتنبيهات وشريط «الموقع» خارج اللوحات، و«فحص الاتجاه» آخر «الاتجاه» خارج #rtlFs.
+   ٣) لوحة المفاتيح من اليمين: الأيسر للتالي والأيمن للسابق، وHome وEnd، والدوران؛ واللوحة غير المختارة لا تُرى ولا تُركَّز.
+   ٤) التبويب المختار محفوظٌ لكل مستخدم (cml_ui_tab) ويعود في صفحةٍ جديدة؛ و«اختيار الخط» وتسليم النافذة بقسمٍ يفتحان تبويبه؛
+      وسطر شريط «الموقع» في التبويبين العامّين.
+   ٥) «فحص الاتجاه» يتعطّل بسببه مكتوبًا إن أُوقف «عكس اتجاه الصفحة».
+   ٦) السمة قبل الرسم: cml-theme.js ملفٌّ أولَ <head> (لا سكربت داخل الصفحة) يكتب data-theme قبل أن يوجد <body>؛ والمظهر الثلاثي
+      يكتب cml_theme ونسخته، و«النظام» لا يكتب شيئًا، ويتبع تغيّر التخزين؛ ولا يدخل الملف في سكربتات المواقع.
+   ٧) لا فيضان أفقي على 375 بكسل في أي تبويب.
+   ٨) (م5-2) «المزيد»: الشروح الطويلة التي يطويها التصميم خلف <details> مطويّةٌ افتراضًا، والجملة الأولى ظاهرة، وكلمات كل بطاقةٍ هي كلماتها
+      قبل المرحلة (بصمةٌ على الكلمات مرتّبةً، وأُخذت من options.html في v4.0.0)؛ و«أقلّ» عند الفتح، وما فُتح يبقى مفتوحًا (cml_ui_more).
+   ٩) (م5-2) خطّ صفحتنا Cairo المضمَّن وحده (fonts/cairo.woff2 من الحزمة، لا رابط ولا خطّ شبكة) بارتفاع سطر 1.6، وعيّنة «خط الموقع كما هو» بخطّ 3.0.0.
+   ١٠) (م5-2) شريط «الموقع» المضغوط: القائمة القصيرة والجملة بجانبها على العريض وتحتها على الهاتف، بمعرّفاته.
+   ١١) (م5-2) مفاتيح المواقع siteOn_* بـ role="switch" وaria-checked يتبع حالها، كالمفاتيح الثابتة الثلاثة.
+   ١٢) (م5-2) علامةٌ على اسم «الترجمة» ما دام #reconBox ظاهرًا (في رأس بطاقته)، تزول بزواله ولا تمسّ اسم التبويب.
+  العقد: document.title = "tabs N/N". المفاتيح المحلية cml_ui_tab وcml_theme تُمحى قبل الاختبار وبعده.
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe{width:1000px;height:700px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار هيكل التبويبات في صفحة الإعدادات (م5-1)</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>var TEST_NAME = "tabs";</script>
+<script src="_options-harness.js"></script>
+<script>
+// معرّفات صفحة الإعدادات قبل م5-1 (186، بترتيبها في options.html عند v4.0.0 قبل المرحلة): لا يسقط منها شيء ولا يتغيّر
+var IDS_BEFORE = [
+    "appName", "domainBar", "domainSel", "domainNote", "welcomeBox", "welcomeTitle", "welcomeLines", "welcomeKeep", "welcomeKeepEn", "welcomeFont",
+    "welcomeDismiss", "welcomeFontBtn", "runSection", "ffPermBox", "ffPermGrant", "ffPermStatus", "enabled", "masterState", "gateBar", "gateText",
+    "allOffBar", "allOffText", "enableAllSites", "rtl", "chatRow", "chatLabel", "chatrtl", "chatWhy", "sitesSection", "sitesHead", "sitesTable",
+    "sitesBody", "sitesStatus", "fontSection", "fontOffWhy", "fontFs", "fontList", "fontOrder", "fontDefaultName", "fontSysNote", "fontStatus",
+    "fontReach", "fontRetryRow", "fontRetry", "scanSection", "scanScope", "scanDesc", "scanWhy", "scanCover", "scanFs", "scanWarn", "scanTable",
+    "scanBody", "scanCount", "startScan", "cancelScan", "scanStatus", "rtlSection", "rtlScope", "rtlOffWhy", "rtlFs", "rtlEngineBox", "rtlEngineV2",
+    "rtlEngineV2Why", "rtlEngineV1", "rtlEngineV1Why", "rtlEngineStatus", "rtlSitesHead", "rtlSitesTable", "rtlSitesBody", "rtlSitesStatus",
+    "rtlLiveWhy", "rtlLiveInfo", "rtlLiveRow", "rtlLiveRebuild", "rtlDocSection", "rtlDocWhy", "rtlDocFs", "rtlDocWarn", "rtlDocCount", "startRtlDoc",
+    "rtlDocStatus", "rtlDocBox", "rtlDocList", "rtlDocExport", "dictSection", "dictScope", "statsBox", "donutBoxT", "donutT", "pctT", "donutBoxU",
+    "donutU", "pctU", "statLine", "statsTable", "statsBody", "reconBox", "reconLines", "reconShowDiff", "reconDropSame", "reconDismiss", "termSearch",
+    "termFilter", "termFilterLex", "termsList", "termsStatus", "newDomain", "newSrc", "newDst", "addTerm", "newDomainNote", "importAsk", "importAskT",
+    "importAskSel", "importAskGo", "importAskCancel", "importAskStatus", "scanActions", "scanExport", "scanImportBtn", "importTransFile",
+    "scanExportWhy", "xferStatus", "exportSrcBare", "exportSrcFull", "exportOv", "clearAllOv", "blkSection", "blkScope", "blkWhy", "blkFs",
+    "blkSearch", "blkList", "blkCount", "blkStatusO", "syncSection", "syncOff", "syncEnableBtn", "syncConsent", "syncConfirm", "syncCancel", "syncOn",
+    "syncStateLine", "syncBarFill", "syncLocalLine", "syncDisableBtn", "syncDomainsLine", "syncWipeBox", "syncWipeBtn", "syncWipeNote", "syncStatus",
+    "resetSection", "resetScope", "resetWipeSync", "resetSiteLabel", "resetSiteSel", "resetSite", "resetSiteNote", "resetAllLabel", "resetAll",
+    "dangerStatus", "aboutSection", "aboutH_does", "privSites", "privScanKinds", "aboutH_privacy", "privLiveSites", "aboutH_keep", "aboutKeep",
+    "aboutKeepEn", "aboutH_update", "aboutH_sources", "lexSources", "lexSaudi", "lexOther", "aboutH_fonts", "fontCredits", "fontCreditNames",
+    "fontCreditsLink", "fontHolders", "aboutH_license", "aboutName", "aboutVersion", "licenseLine", "aboutH_contact"
+];
+// ما يزيده التصميم المعتمد في هذه المرحلة وحده (الرأس والتبويبات ولوحاتها، وبطاقة «مظهر الإعدادات»، وبطاقة الاستيراد والتصدير، وشارة فحص الاتجاه)
+var IDS_NEW = ["tabBar", "tab-general", "tab-reading", "tab-direction", "tab-dictionary", "tab-sync", "tab-about", "panel-general", "themeSection", "themeHead", "uiThemeLabel", "uiTheme", "uiThemeNote", "panel-reading", "panel-direction", "panel-dictionary", "xferSection", "rtlDocScope", "panel-sync", "panel-about"];   // (M17b) عشرون بعد حذف التبويب السابع ولوحته
+// (م5-3) معرّفات قسم «القراءة» بأسماء التصميم ومعها ما يربط تسمياته وقيمه وسطر حاله؛ ويفحصها _readsettest واحدًا واحدًا
+var IDS_M53 = ["readSection", "readScopeLabel", "readScopeChat", "readScopeArt", "readSizeHint", "readSizeSite", "readSizeVal", "readSize",
+               "readLhHint", "readLhSite", "readLhVal", "readLh", "readParaLabel", "readPara", "readAlignLabel", "readAlign", "readWordLabel",
+               "readWord", "readResetHint", "readReset", "readStatus", "readUndo"];
+// (م6) معرّفات المعاينة الحيّة بأسماء التصميم ومعها ما يربط عنوانها وشرحها وجملتها؛ ويفحصها _previewtest
+var IDS_M6 = ["previewSection", "previewHead", "previewHint", "previewKind", "previewBox", "previewNote"];
+// (م7) معرّفات «اختصار لوحة المفاتيح» بأسماء التصميم (#keySection و#keyShow و#keyChange) ومعها عنوانه وتسميته وسطرها؛ ويفحصها _shortcuttest
+var IDS_M7 = ["keySection", "keyHead", "keyLabel", "keyHint", "keyShow", "keyChange"];
+// (م8) معرّفات «الإعدادات المسبقة» و«نسخ الإعدادات» بأسماء التصميم (#presetSel و#presetSave و#presetDel، و#cfgSection و#cfgExport و#cfgImport
+// و#cfgImportFile و#cfgStatus) ومعها ما يربط تسمياتها وحقل الاسم وسطر «ملفّان لا يلتبسان»؛ ويفحصها _cfgtest
+var IDS_M8 = ["presetLabel", "presetHint", "presetSel", "presetDel", "presetSave", "presetNameRow", "presetName", "presetNameGo", "presetNameCancel",
+              "xferCfgNote", "cfgSection", "cfgHead", "cfgExport", "cfgImport", "cfgImportFile", "cfgNote", "cfgStatus"];
+// (م2-ب) ومعرّفات حدّ عرض القراءة الأربعة (DESIGN-SPEC §٤ «حدّ عرض القراءة»؛ يفحصها _readwidthtest)
+var IDS_M2B = ["readWidth", "readWidthHint", "readWidthSite", "readWidthVal"];
+// (م2-ج) ومعرّفات مفتاح اتجاه مربع الكتابة وعناوين المحادثات الأربعة (DESIGN-SPEC §٤؛ يفحصها _composertest)
+var IDS_M2C = ["composerRow", "composerLabel", "composerHint", "composerDir"];
+// (م4) «خط الواجهة» فوق قائمة الخطوط، وصفّ «خط القراءة» تحتها (DESIGN-SPEC §٤، و#readFont من أسماء م5 فيه)
+var IDS_M4 = ["uiFontHead", "readFontRow", "readFontLabel", "readFontHint", "readFont"];
+var IDS_H5L = ["rasfLine"];   // (هـ5-ل) سطر رصف في «حول» بعد سطر الرخصة (يفحص نصَّه وموضعه _optionstest)
+// (م10-أ) جملة وصول المطابقات (F-03) وجملة ملف الإعدادات في «الخصوصية»، وسطر Muse في «كيف أُنجز التعريب» (يفحص نصوصها ومواضعها _optionstest)
+var IDS_M10A = ["matchesLine", "cfgFileLine", "museLine"];
+var IDS_HD = ["duetLine"];   // (ح-د، القرار 262) سطر Claude Duet بعد سطر Muse (يفحص نصَّه وموضعه _optionstest)
+// (م10-أ، السؤال 104، القرار 203) العبارات الثلاث التي كانت تقول «أعلاه» عن قسمٍ في تبويبٍ آخر: بعد التبديل، وقبله
+var ABOVE3 = [["«المزامنة بين أجهزتك» الاختيارية في تبويب «المزامنة والنسخ»", "«المزامنة بين أجهزتك» الاختيارية أعلاه", 1, "sync"],
+              ["«إدارة قاموس التعريب» في تبويب «الترجمة»", "«إدارة قاموس التعريب» أعلاه", 2, "dictionary"]];
+var TABS = [["general", "عام"], ["reading", "الخط والقراءة"], ["direction", "الاتجاه"], ["dictionary", "الترجمة"],
+            ["sync", "المزامنة والنسخ"], ["about", "حول"]];
+var SEC_TAB = { run: "direction", keys: "general", theme: "general", sites: "general", read: "reading", font: "reading", preview: "reading", rtl: "direction", dict: "dictionary", blocks: "dictionary",
+                scan: "dictionary", sync: "sync", cfg: "sync", reset: "sync", about: "about" };
+var ABOUT_FP = "6136dee0", ABOUT_LEN = 10490;   // بصمة textContent لـ#aboutSection في options.html قبل م5-1
+function fnv(x) { var h = 0x811c9dc5; for (var i = 0; i < x.length; i++) { h ^= x.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
+function clearKeys() { try { localStorage.removeItem("cml_ui_tab"); localStorage.removeItem("cml_theme"); localStorage.removeItem("cml_ui_domain"); localStorage.removeItem("cml_ui_more"); } catch (e) {} }
+// (م5-2) بصمة كلمات البطاقات التي يطويها «المزيد» (مرتّبةً، بلا عنوان «المزيد» نفسه، وبطاقة القاموس بلا #reconBox الذي صار في رأسها) في options.html قبل م5-2
+// (م12) وبصمة dictSection بعد أن صارت «في تبويب «الفحص»» فيها «أسفل هذا التبويب» (M17b): تغيّرت هذه الكلمات الثلاث وحدها، والعدد 165 كما هو
+var WORDS_BEFORE = { sitesSection: "26/c9f6eb18", fontSection: "149/806d05f9", dictSection: "165/db25ef48", xferSection: "203/336a5b8f",
+                     blkSection: "55/ce0056b9", syncSection: "253/945adba2", resetSection: "137/3c3b16a7", reconBox: "58/872f8123" };
+var MORE = ["keys", "sites", "font", "dict", "xfer", "blocks", "sync", "reset"];
+// المواقع المشحونة كما يعدّها options.js (لا القادمة)، فلكلٍّ مفتاحه siteOn_<موقع>
+function ALL_SITES() { return (CMLConst.shipped ? CMLConst.shipped() : CMLConst.DOMAINS).map(function (d) { return d.id; }); }
+function words(root, id) {
+  var el = root.getElementById(id).cloneNode(true);
+  [].forEach.call(el.querySelectorAll("details.more > summary"), function (x) { x.remove(); });
+  if (id === "dictSection") { var rb = el.querySelector("#reconBox"); if (rb) rb.remove(); }
+  if (id === "xferSection") { var cn = el.querySelector("#xferCfgNote"); if (cn) cn.remove(); }   // (م8) سطر «ملفّان لا يلتبسان» جديدٌ من التصميم
+  if (id === "fontSection") ["#uiFontHead", "#readFontRow"].forEach(function (q) { var x = el.querySelector(q); if (x) x.remove(); });   // (م4) «خط الواجهة» و«خط القراءة» جديدان من التصميم
+  var w = el.textContent.split(/\s+/).filter(Boolean).sort(); return w.length + "/" + fnv(w.join(" "));
+}
+function sel(E) { return TABS.map(function (t) { return t[0]; }).filter(function (k) { return E.$("tab-" + k).getAttribute("aria-selected") === "true"; }).join(","); }
+function key(E, k) {
+  var a = E.w.document.activeElement;
+  a.dispatchEvent(new E.w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+  return sleep(60);
+}
+(async function () {
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    var THEME_JS = await fetch(EXT + "cml-theme.js").then(function (r) { return r.text(); });
+    var MANIFEST = await fetch(EXT + "manifest.json").then(function (r) { return r.json(); });
+    var D = new DOMParser().parseFromString(OPTS_HTML, "text/html");
+
+    // ══ ١) المعرّفات والأسماء ونصّ «حول» ══
+    var all = [].slice.call(D.querySelectorAll("[id]")).map(function (e) { return e.id; });
+    var miss = IDS_BEFORE.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length !== 1; });
+    check("★ المعرّفات الـ186 قبل م5-1 كلها في الصفحة، كلٌّ مرةً واحدة", "186/0/", IDS_BEFORE.length + "/" + miss.length + "/" + miss.join(","));
+    // (M17b) معرّفات التصميم 20 بعد حذف التبويب السابع ولوحته: 206؛ (م5-3) ومعرّفات «القراءة» الـ22: 228؛ (م6) والمعاينة الستة: 234؛ (م7) والاختصار الستة: 240؛
+    // (م8) ومعرّفات الإعدادات المسبقة ونسخ الإعدادات الـ17: 257؛ (م2-ب) ومعرّفات حدّ عرض القراءة الأربعة: 261؛ (م2-ج) ومعرّفات مفتاح مربع الكتابة الأربعة: 265؛
+    // (م4) ومعرّفات «خط الواجهة» و«خط القراءة» الخمسة: 270؛ (هـ5-ل) ومعرّف سطر رصف في «حول»: 271؛ (م10-أ) وثلاثتها: 274؛ (ح-د) ومعرّف سطر Claude Duet في «حول»: 275
+    var extra = all.filter(function (i) { return IDS_BEFORE.indexOf(i) < 0 && IDS_M53.indexOf(i) < 0 && IDS_M6.indexOf(i) < 0 && IDS_M7.indexOf(i) < 0 && IDS_M8.indexOf(i) < 0 && IDS_M2B.indexOf(i) < 0 && IDS_M2C.indexOf(i) < 0 && IDS_M4.indexOf(i) < 0 && IDS_H5L.indexOf(i) < 0 && IDS_M10A.indexOf(i) < 0 && IDS_HD.indexOf(i) < 0; });
+    check("★ وما زيد معرّفات التصميم وحدها (20)، بلا تكرار", "true/275/275/22/6/6/17/4/4/5/1/3/1",
+      (extra.slice().sort().join(",") === IDS_NEW.slice().sort().join(",")) + "/" + all.length + "/" + new Set(all).size + "/" +
+      IDS_M53.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" +
+      IDS_M6.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" +
+      IDS_M7.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" +
+      IDS_M8.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" +
+      IDS_M2B.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" +
+      IDS_M2C.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" +
+      IDS_M4.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" +
+      IDS_H5L.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" +
+      IDS_M10A.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" +
+      IDS_HD.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length);
+    var names = [].slice.call(D.querySelectorAll("[name]")).map(function (e) { return e.getAttribute("name"); }).join(",");
+    // (م6) وpreviewKind مرتين لزرّي المعاينة الحيّة «المحادثة» و«المقالة»
+    check("★ الأسماء: viewport وrtlEngine مرتين كما كانت، وuiTheme لأزرار المظهر الثلاثة", "previewKind,previewKind,rtlEngine,rtlEngine,uiTheme,uiTheme,uiTheme,viewport",
+      names.split(",").sort().join(","));
+    // (هـ5-ل) سطر رصف (يفحص نصَّه وموضعه _optionstest) يُنزع هو والبياض حوله، فيبقى «حول» كما قبل م5-1 بحروفه
+    var abEl = D.getElementById("aboutSection").cloneNode(true), rasf = abEl.querySelector("#rasfLine");
+    if (rasf) { [rasf.previousSibling, rasf.nextSibling].forEach(function (n) { if (n && n.nodeType === 3 && !/\S/.test(n.nodeValue)) n.remove(); }); rasf.remove(); }
+    // ★ (م10-أ) وما زادته م10-أ يُنزع كذلك: سطر Muse، وصفّ «ملف الإعدادات» (عنوانه ونصّه) كلٌّ بالبياض الذي بعده، وجملة F-03 بالمسافة التي قبلها؛
+    // ثم تُردّ العبارات الثلاث إلى «أعلاه» — فإن بقي النصّ على بصمته فلم يتغيّر في «حول» حرفٌ سوى ذلك (القرار 203: «ويبقى سائر النص حرفًا»)
+    var dropNext = function (el) { if (!el) return; var n = el.nextSibling; if (n && n.nodeType === 3 && !/\S/.test(n.nodeValue)) n.remove(); el.remove(); };
+    var cfgDd = abEl.querySelector("#cfgFileLine"), cfgDt = cfgDd && cfgDd.previousElementSibling;
+    dropNext(abEl.querySelector("#duetLine"));   // (ح-د) وسطر Claude Duet بعده
+    dropNext(abEl.querySelector("#museLine")); dropNext(cfgDt && cfgDt.tagName === "DT" ? cfgDt : null); dropNext(cfgDd);
+    var mLine = abEl.querySelector("#matchesLine");
+    if (mLine) { var mp = mLine.previousSibling; if (mp && mp.nodeType === 3) mp.nodeValue = mp.nodeValue.replace(/ $/, ""); mLine.remove(); }
+    var aboutT = abEl.textContent, above = [];
+    ABOVE3.forEach(function (a) { above.push(aboutT.split(a[0]).length - 1); aboutT = aboutT.split(a[0]).join(a[1]); });
+    // ★ (ت21-ب، القرار 209) وجملة «وتبقى بالإنجليزية…» صارت «أقسامٌ من سياسة الاستخدام…» بعد أن صار سائر السياسة عربيًّا: تُردّ إلى لفظها السابق للمقارنة وحدها
+    aboutT = aboutT.replace("أقسامٌ من سياسة الاستخدام في الوثائق القانونية", "سياسة الاستخدام في الوثائق القانونية");
+    check("★ نصّ «حول» بحروفه كما قبل م5-1 (الطول والبصمة)، بعد نزع ما زادته هـ5-ل وم10-أ وردّ العبارات الثلاث إلى «أعلاه»", ABOUT_LEN + "/" + ABOUT_FP + "/1,2",
+      aboutT.length + "/" + fnv(aboutT) + "/" + above.join(","));
+    // ★ (م10-أ، السؤال 104، القرار 203) العبارات الثلاث تسمّي تبويبًا قائمًا باسمه في شريط التبويبات، ولا «أعلاه» بعدها، ولا «أعلاه» في «حول» إلا
+    // عن شريط «الموقع» فوق التبويبات (احتياط «أين تعمل») وعن «أين تعمل» في التبويب نفسه («المواقع المدرجة أعلاه»)
+    var abT = D.getElementById("aboutSection").textContent, tabTxt = TABS.map(function (t) { return t[1]; });
+    check("★ (م10-أ) «حول»: عبارات «أعلاه» الثلاث تسمّي تبويبها («المزامنة والنسخ» مرةً و«الترجمة» مرتين)، والتبويبان في الشريط، و«أعلاه» الباقية مرتان عن شريط «الموقع» و«أين تعمل»",
+      "1,2/true/0,0/2/true/true",
+      ABOVE3.map(function (a) { return abT.split(a[0]).length - 1; }).join(",") + "/" +
+      ABOVE3.every(function (a) { return tabTxt.indexOf(TABS.filter(function (t) { return t[0] === a[3]; })[0][1]) >= 0 && a[0].indexOf("في تبويب «" + TABS.filter(function (t) { return t[0] === a[3]; })[0][1] + "»") >= 0; }) + "/" +
+      ABOVE3.map(function (a) { return abT.split(a[1]).length - 1; }).join(",") + "/" + (abT.split("أعلاه").length - 1) + "/" +
+      (abT.indexOf("قائمة «الموقع» أعلاه") >= 0) + "/" + (abT.indexOf("مقصورٌ على المواقع المدرجة أعلاه") >= 0));
+
+    // ══ ٢) التبويبات وأدوارها ومواضع الأقسام ══
+    var bar = D.querySelector('[role="tablist"]');
+    var tabEls = bar ? [].slice.call(bar.querySelectorAll('[role="tab"]')) : [];
+    check("★ ستة تبويباتٍ بأسمائها وترتيب التصميم", TABS.map(function (t) { return t[1]; }).join("|"),
+      tabEls.map(function (b) { return b.textContent.trim(); }).join("|"));
+    var roles = tabEls.map(function (b, i) {
+      var p = D.getElementById(b.getAttribute("aria-controls"));
+      return b.id === "tab-" + TABS[i][0] && p && p.getAttribute("role") === "tabpanel" && p.getAttribute("aria-labelledby") === b.id &&
+        p.getAttribute("data-tab") === TABS[i][0] && b.tagName === "BUTTON" && b.getAttribute("type") === "button";
+    });
+    check("★ لكل تبويبٍ لوحته (aria-controls وaria-labelledby)، وشريطها tablist باسمه", "true/أقسام الإعدادات",
+      roles.every(Boolean) + "/" + (bar && bar.getAttribute("aria-label")));
+    var secs = [].slice.call(D.querySelectorAll("[data-sec]")).map(function (s) {
+      var p = s.closest('[role="tabpanel"]'); return s.getAttribute("data-sec") + ":" + (p ? p.getAttribute("data-tab") : "-");
+    });
+    check("★ لكل data-sec تبويبه (DESIGN-SPEC §٢ البند ٤)", Object.keys(SEC_TAB).map(function (k) { return k + ":" + SEC_TAB[k]; }).sort().join(","), secs.slice().sort().join(","));
+    var outside = ["appName", "enabled", "masterState", "gateBar", "allOffBar", "ffPermBox", "welcomeBox", "domainBar"].map(function (i) {
+      return i + ":" + !D.getElementById(i).closest('[role="tabpanel"]');
+    }).join(",");
+    check("★ الرأس والمفتاح الرئيس ومنطقة التنبيهات وشريط «الموقع» خارج اللوحات، فتُرى من كل تبويب",
+      "appName:true,enabled:true,masterState:true,gateBar:true,allOffBar:true,ffPermBox:true,welcomeBox:true,domainBar:true", outside);
+    var hdr = D.querySelector("header");
+    check("★ المفتاح الرئيس في الرأس مع الاسم، وشريط «الموقع» قبل التبويبات", "true/true/true",
+      (!!hdr && hdr.contains(D.getElementById("enabled")) && hdr.contains(D.getElementById("appName"))) + "/" +
+      !!(D.getElementById("domainBar").compareDocumentPosition(bar) & 4) + "/" + (D.getElementById("enabled").getAttribute("role") === "switch"));
+    var rd = D.getElementById("rtlDocSection");
+    check("★ «فحص الاتجاه» آخر «الاتجاه» بعد قسم الاتجاه، وخارج #rtlFs", "direction/false/true",
+      rd.closest('[role="tabpanel"]').getAttribute("data-tab") + "/" + D.getElementById("rtlFs").contains(rd) + "/" +
+      (D.getElementById("panel-direction").lastElementChild === rd));
+    var place = { importAsk: "dictionary", scanActions: "dictionary", exportSrcBare: "dictionary", statsBox: "dictionary", blkSection: "dictionary",
+                  rtlEngineBox: "direction", rtlSitesTable: "direction", rtlLiveRebuild: "direction", resetSection: "sync", syncWipeBtn: "sync",
+                  rtl: "direction", chatrtl: "direction", sitesTable: "general", fontList: "reading", lexSources: "about", uiTheme: "general" };
+    check("★ مواضع عيّنةٍ من جدول المواضع (§٣-١)", Object.keys(place).map(function (k) { return k + ":" + place[k]; }).join(","),
+      Object.keys(place).map(function (k) { var p = D.getElementById(k).closest('[role="tabpanel"]'); return k + ":" + (p && p.getAttribute("data-tab")); }).join(","));
+
+    // ══ ٦-أ) سكربت السمة: ملفٌّ أولَ <head>، ولا سكربت داخل الصفحة، ولا يدخل سكربتات المواقع ══
+    var scripts = [].slice.call(D.querySelectorAll("script"));
+    var headFirst = D.head.querySelector("script, style, link[rel=stylesheet]");
+    var inCS = (MANIFEST.content_scripts || []).some(function (c) { return (c.js || []).indexOf("cml-theme.js") >= 0; });
+    check("★ cml-theme.js أولُ ما في <head> قبل ورقة الأنماط، ولا سكربت مكتوبٌ داخل الصفحة، ولا يُحقن في المواقع",
+      "cml-theme.js/0/false", (headFirst && headFirst.getAttribute("src")) + "/" + scripts.filter(function (s) { return !s.getAttribute("src"); }).length + "/" + inCS);
+    check("★ مفتاحه مفتاح التخزين نفسه (CMLConst.K.THEME)، ويكتب «فاتح» و«داكن» وحدهما", "true/true",
+      (THEME_JS.indexOf('"' + CMLConst.K.THEME + '"') >= 0) + "/" + /v === "light" \|\| v === "dark"/.test(THEME_JS));
+
+    // ══ ٢-ب) الصفحة الحيّة: المختار أولًا «عام»، وغير المختارة لا تُرى ولا تُركَّز ══
+    var E = await makeFrame("options.html", {});
+    var W = E.w, doc = W.document;
+    await until(function () { return E.$("enabled").checked; }, 4000);
+    check("★ أول فتحٍ بلا اختيارٍ محفوظ: «عام» مختارٌ ومركَّزه tabindex=0، والبقية -1", "general/0/-1,-1,-1,-1,-1",
+      sel(E) + "/" + E.$("tab-general").tabIndex + "/" + TABS.slice(1).map(function (t) { return E.$("tab-" + t[0]).tabIndex; }).join(","));
+    var hid = TABS.map(function (t) { var p = E.$("panel-" + t[0]); return p.hasAttribute("hidden") + ":" + W.getComputedStyle(p).visibility; }).join(",");
+    check("★ اللوحة المختارة ظاهرة، وغيرها hidden بلا ظهور (visibility)", "false:visible," + TABS.slice(1).map(function () { return "true:hidden"; }).join(","), hid);
+    E.$("startScan").focus();
+    check("★ عنصرٌ في لوحةٍ غير مختارة لا يُركَّز", "false", doc.activeElement === E.$("startScan"));
+    var pgR = E.$("panel-general").getBoundingClientRect();
+    var tallOk = doc.documentElement.scrollHeight <= Math.ceil(pgR.bottom + W.scrollY) + 80;
+
+    // ══ ٣) لوحة المفاتيح ══
+    E.$("tab-general").focus();
+    await key(E, "ArrowLeft");
+    var k1 = sel(E) + ":" + doc.activeElement.id;
+    await key(E, "ArrowRight");
+    var k2 = sel(E) + ":" + doc.activeElement.id;
+    await key(E, "ArrowRight");
+    var k3 = sel(E) + ":" + doc.activeElement.id;
+    await key(E, "Home");
+    var k4 = sel(E) + ":" + doc.activeElement.id;
+    await key(E, "End");
+    var k5 = sel(E) + ":" + doc.activeElement.id;
+    check("★ من اليمين: الأيسر للتالي، والأيمن للسابق ويدور من الأول إلى الآخر، وHome وEnd للطرفين، والتركيز معه",
+      "reading:tab-reading|general:tab-general|about:tab-about|general:tab-general|about:tab-about", [k1, k2, k3, k4, k5].join("|"));
+    E.$("tab-dictionary").click();
+    await sleep(60);
+    E.$("startScan").focus();
+    check("★ النقر يفتح تبويبه: «الترجمة» ظاهرٌ وزرّ «فحص الترجمة» يُركَّز، و«عام» مخفي", "dictionary/true/visible/hidden",
+      sel(E) + "/" + (doc.activeElement === E.$("startScan")) + "/" + W.getComputedStyle(E.$("panel-dictionary")).visibility + "/" + W.getComputedStyle(E.$("panel-general")).visibility);
+    var savedTab = null; try { savedTab = localStorage.getItem("cml_ui_tab"); } catch (e) {}
+    check("★ التبويب المختار محفوظٌ لكل مستخدم (cml_ui_tab)، لا في تخزين الإضافة", "dictionary/false",
+      savedTab + "/" + Object.keys(E.store).some(function (k) { return k.indexOf("tab") >= 0 && k.indexOf("cml_ui") === 0; }));
+
+    // ══ ٤) سطر الشريط في التبويبين العامّين، و«اختيار الخط»، وتسليم النافذة بقسم ══
+    var noteDict = E.$("domainNote").textContent;
+    E.$("tab-reading").click(); await sleep(60);
+    var noteRead = E.$("domainNote").textContent;
+    E.$("tab-about").click(); await sleep(60);
+    var noteAbout = E.$("domainNote").textContent;
+    check("★ شريط «الموقع»: «التبويبات…» في تبويبٍ يتبعه، و«هذا التبويب عامٌّ…» في «الخط والقراءة» و«حول»", "true/true/true/false",
+      (noteDict.indexOf("التبويبات للمواقع كلها") === 0) + "/" + (noteRead === "هذا التبويب عامٌّ للمواقع كلها، فلا يتبع اختيار الموقع.") + "/" +
+      (noteAbout === noteRead) + "/" + /الأقسام أدناه/.test(noteDict));
+    E.$("tab-sync").click(); await sleep(60);
+    E.$("welcomeFontBtn").click(); await sleep(80);
+    check("★ «اختيار الخط» في الترحيب يفتح «الخط والقراءة» ويركّز الخيار المختار", "reading/true",
+      sel(E) + "/" + !!(doc.activeElement && doc.activeElement.name === "font"));
+    E.$("tab-general").click(); await sleep(60);
+    W.dispatchEvent(new W.StorageEvent("storage", { key: "cml_ui_goto", newValue: JSON.stringify({ d: "docs", s: "scan", t: Date.now() }) }));
+    await sleep(150);
+    check("★ تسليم النافذة بقسمٍ (cml_ui_goto بـ s) يفتح تبويبه وينقل الموقع", "dictionary/docs", sel(E) + "/" + E.$("domainSel").value);
+
+    // ══ ٥) «فحص الاتجاه» خارج #rtlFs يتعطّل بسببه ══
+    await pick(E, "all");
+    await toggle(E, "rtl", false);
+    await until(function () { return E.$("rtlFs").disabled; }, 2000);
+    var off = E.$("rtlDocFs").disabled + "/" + visible(E.$("rtlDocWhy")) + "/" + (E.$("rtlDocWhy").textContent.indexOf("«عكس اتجاه الصفحة» متوقّف") === 0) + "/" + E.$("startRtlDoc").matches(":disabled");
+    await toggle(E, "rtl", true);
+    await until(function () { return !E.$("rtlFs").disabled; }, 2000);
+    var on = E.$("rtlDocFs").disabled + "/" + visible(E.$("rtlDocWhy"));
+    check("★ «عكس اتجاه الصفحة» متوقّف: «فحص الاتجاه» معطَّلٌ بحقله وسببُه مكتوب، ويعود بعودته", "true/true/true/true|false/false", off + "|" + on);
+
+    // ══ ٧) لا فيضان أفقي على 375 في أي تبويب ══
+    var frEl = document.querySelector("#frames iframe");
+    frEl.style.width = "375px"; await sleep(200);
+    var ovs = TABS.map(function (t) { E.$("tab-" + t[0]).click(); var de = doc.documentElement; return t[0] + ":" + (de.scrollWidth <= de.clientWidth + 1); });
+    // (مراجعة م5-1) والشريط يُمرَّر أفقيًّا وحده بلا فيضٍ عمودي: كان خطّ المختار يفيض عنه بكسلًا فيظهر فيه شريط تمريرٍ عمودي حيث لا تطفو الأشرطة
+    var tbEl = E.$("tabBar"), tbV = W.getComputedStyle(tbEl).overflowY + ":" + (tbEl.scrollHeight <= tbEl.clientHeight);
+    check("★ لا فيضان أفقي على 375 بكسل في أي تبويب، وشريط التبويبات يُمرَّر وحده", TABS.map(function (t) { return t[0] + ":true"; }).join(",") + "/auto/hidden:true",
+      ovs.join(",") + "/" + W.getComputedStyle(tbEl).overflowX + "/" + tbV);
+    frEl.style.width = ""; await sleep(120);
+    check("★ اللوحات غير المختارة لا تطيل الصفحة: طولها ينتهي بلوحة «عام» وحاشيتها", "true", tallOk);
+
+    // ══ ٦-ب) المظهر: الأزرار الثلاثة، والكتابة في التخزين ونسخته، وتغيّر التخزين ══
+    E.$("tab-general").click(); await sleep(60);
+    var radios = [].slice.call(doc.querySelectorAll('#uiTheme input[name="uiTheme"]'));
+    check("★ «مظهر الإعدادات» radiogroup بثلاثة أزرار: «النظام» مختارٌ افتراضًا ولا سمة على <html>", "radiogroup/النظام|فاتح|داكن/system/false",
+      E.$("uiTheme").getAttribute("role") + "/" + radios.map(function (r) { return r.parentNode.textContent.trim(); }).join("|") + "/" +
+      (radios.filter(function (r) { return r.checked; })[0] || {}).value + "/" + doc.documentElement.hasAttribute("data-theme"));
+    radios[2].click(); await sleep(80);
+    var cs = W.getComputedStyle(doc.documentElement);
+    var lsDark = null; try { lsDark = localStorage.getItem("cml_theme"); } catch (e) {}
+    check("★ «داكن»: cml_theme في التخزين ونسخته في localStorage، وdata-theme وألوان الداكن", "dark/dark/dark/#1f1e1d/dark",
+      E.store.cml_theme + "/" + lsDark + "/" + doc.documentElement.getAttribute("data-theme") + "/" + cs.getPropertyValue("--bg").trim() + "/" + cs.colorScheme);
+    radios[1].click(); await sleep(80);
+    check("★ «فاتح»: ألوان الفاتح ولو كان المتصفح داكنًا", "light/light/#faf9f7", E.store.cml_theme + "/" + doc.documentElement.getAttribute("data-theme") + "/" +
+      W.getComputedStyle(doc.documentElement).getPropertyValue("--bg").trim());
+    radios[0].click(); await sleep(80);
+    var lsSys = "x"; try { lsSys = localStorage.getItem("cml_theme"); } catch (e) {}
+    check("★ «النظام» لا يكتب شيئًا: لا مفتاح ولا نسخة ولا سمة", "false/null/false",
+      Object.prototype.hasOwnProperty.call(E.store, "cml_theme") + "/" + lsSys + "/" + doc.documentElement.hasAttribute("data-theme"));
+    await new Promise(function (r) { W.chrome.storage.local.set({ cml_theme: "dark" }, r); }); await sleep(80);
+    var fromOther = doc.documentElement.getAttribute("data-theme") + "/" + radios[2].checked;
+    await new Promise(function (r) { W.chrome.storage.local.remove("cml_theme", r); }); await sleep(80);
+    check("★ تتبع الصفحة تغيّر التخزين من غيرها (صفحةٌ أخرى، أو «إعادة ضبط كل شيء»)", "dark/true|false/true",
+      fromOther + "|" + doc.documentElement.hasAttribute("data-theme") + "/" + radios[0].checked);
+    await new Promise(function (r) { W.chrome.storage.local.set({ cml_theme: "purple" }, r); }); await sleep(80);
+    check("قيمةٌ فاسدة في التخزين تُقرأ «النظام»", "false/true", doc.documentElement.hasAttribute("data-theme") + "/" + radios[0].checked);
+    check("لا أخطاء جافاسكربت في الإطار الأول", 0, jsErrors);
+
+    // ══ ٤-ب و٦-ج) صفحةٌ جديدة: التبويب المحفوظ يعود، والسمة مكتوبةٌ قبل أن يوجد <body> ══
+    try { localStorage.setItem("cml_ui_tab", "sync"); localStorage.setItem("cml_theme", "dark"); } catch (e) {}
+    var ORIG = OPTS_HTML;
+    OPTS_HTML = ORIG.replace('<script src="cml-theme.js"><\/script>',
+      '<script src="cml-theme.js"><\/script><script>window.__probe = [document.documentElement.getAttribute("data-theme"), !!document.body, document.styleSheets.length];<\/script>');
+    var F = await makeFrame("options.html", { cml_theme: "dark" });
+    OPTS_HTML = ORIG;
+    check("★ السمة قبل الرسم: data-theme=dark مكتوبٌ قبل أن يوجد <body> وقبل ورقة الأنماط", "dark/false/0", (F.w.__probe || []).join("/"));
+    check("★ التبويب المحفوظ يعود في صفحةٍ جديدة", "sync/visible", sel(F) + "/" + F.w.getComputedStyle(F.$("panel-sync")).visibility);
+    try { localStorage.setItem("cml_ui_tab", "bogus"); localStorage.setItem("cml_theme", "bogus"); } catch (e) {}
+    var G = await makeFrame("options.html", {});
+    check("تبويبٌ محفوظٌ مجهول وسمةٌ فاسدة: «عام» و«النظام»", "general/false", sel(G) + "/" + G.w.document.documentElement.hasAttribute("data-theme"));
+    try { localStorage.setItem("cml_ui_tab", "checks"); } catch (e) {}
+    var G2 = await makeFrame("options.html", {});
+    check("★ (M17b) تبويبٌ محفوظٌ checks من التخطيط القديم يعيد الفتح على «عام» بلا خطأ", "general/visible/0",
+      sel(G2) + "/" + G2.w.getComputedStyle(G2.$("panel-general")).visibility + "/" + jsErrors);
+    // ★ (D66، من-2 في D65) وسمٌ قديم #checks يفتح «الترجمة» حيث «فحص الترجمة» اليوم: عند الفتح (initTabs) وعند تغيّر الوسم (hashchange).
+    // الإطار srcdoc بعنوان أساسٍ آخر، فقد يرفض history.replaceState؛ فالوسم يُكتب بـlocation.hash، ويمرّ بتبويبٍ ثالث قبل #checks ليقع hashchange حتمًا
+    clearKeys();
+    var ORIG3 = OPTS_HTML;
+    OPTS_HTML = ORIG3.replace('<script src="cml-theme.js"><\/script>',
+      '<script src="cml-theme.js"><\/script><script>try { location.hash = "checks"; } catch (e) {} window.__hash0 = location.hash;<\/script>');
+    var HK = await makeFrame("options.html", {});
+    OPTS_HTML = ORIG3;
+    var hk1 = (HK.w.__hash0 || "") + "/" + sel(HK);
+    HK.$("tab-sync").click(); await sleep(60);
+    var hk2 = sel(HK);
+    try { HK.w.location.hash = "reading"; } catch (e) {}
+    await until(function () { return sel(HK) === "reading"; }, 2000);
+    var hk3 = sel(HK);
+    try { HK.w.location.hash = "checks"; } catch (e) {}
+    await until(function () { return sel(HK) === "dictionary"; }, 2000);
+    check("★ (D66) وسمٌ قديم #checks يفتح «الترجمة» عند الفتح وعند تغيّر الوسم، و«فحص الترجمة» في لوحته",
+      "#checks/dictionary/sync/reading/dictionary/true",
+      hk1 + "/" + hk2 + "/" + hk3 + "/" + sel(HK) + "/" + (HK.$("scanSection").closest('[role="tabpanel"]') === HK.$("panel-dictionary")));
+
+    // ══ ٨) «المزيد» ══
+    var mores = [].slice.call(D.querySelectorAll("details.more[data-more]"));
+    check("★ (م5-2) «المزيد» في البطاقات التي يطويها التصميم، بترتيب الصفحة، وكلها مطويّةٌ افتراضًا", MORE.join(",") + "/0",
+      mores.map(function (d) { return d.getAttribute("data-more"); }).join(",") + "/" + mores.filter(function (d) { return d.hasAttribute("open"); }).length);
+    check("★ (م5-2) ولا يسقط من البطاقات المطويّة كلمة: كلماتها كما قبل المرحلة", Object.keys(WORDS_BEFORE).map(function (k) { return k + ":" + WORDS_BEFORE[k]; }).join(","),
+      Object.keys(WORDS_BEFORE).map(function (k) { return k + ":" + words(D, k); }).join(","));
+    check("★ (م5-2) والجملة الأولى ظاهرةٌ قبل كل «المزيد» في بطاقته (إلا شرح أزرار الاستيراد والتصدير، فكله خلفه في التصميم)، و#fontOrder و#fontSysNote خلفه في بطاقة الخط", "true/true",
+      mores.filter(function (d) { return d.getAttribute("data-more") !== "xfer"; }).every(function (d) { var c = d.closest(".card"); var p = c && c.querySelector(d.getAttribute("data-more") === "keys" ? ".row .hint" : "p.desc"); return !!p && !d.contains(p) && !!(p.compareDocumentPosition(d) & 4); }) + "/" +
+      (D.getElementById("fontOrder").closest("details.more") === D.querySelector('details.more[data-more="font"]') && !!D.getElementById("fontSysNote").closest("details.more")));
+    clearKeys();
+    var H = await makeFrame("options.html", { "cml_overrides.support": { ar: { "A guide for internal champions driving adoption": "دليل للمناصرين الداخليين الذين يقودون التبنّي" } } });
+    var HW = H.w, HD = HW.document;
+    await until(function () { return H.$("enabled").checked; }, 4000);
+    var dm = HD.querySelector('details.more[data-more="dict"]'), sm = dm.querySelector("summary");
+    H.$("tab-dictionary").click(); await sleep(60);
+    function shown(el) { return el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0; }   // المطويّ في <details> مرسومٌ بلا ظهور
+    var closedTxt = sm.innerText.trim() + "/" + shown(dm.querySelector("ul"));
+    sm.click(); await sleep(80);
+    var openTxt = sm.innerText.trim() + "/" + shown(dm.querySelector("ul"));
+    var lsMore = null; try { lsMore = localStorage.getItem("cml_ui_more"); } catch (e) {}
+    check("★ (م5-2) «المزيد» يفتح الشرح ويصير «أقلّ»، ويُحفظ ما فُتح لكل مستخدم (cml_ui_more) لا في تخزين الإضافة", "المزيد/false|أقلّ/true|[\"dict\"]/false",
+      closedTxt + "|" + openTxt + "|" + lsMore + "/" + Object.keys(H.store).some(function (k) { return k.indexOf("more") >= 0; }));
+    var sumCs = HW.getComputedStyle(sm);
+    check("(م5-2) سطر «المزيد» 12.5 عريضٌ بلون --accent، ويُبلَغ بلوحة المفاتيح", "12.5px/700/true/true",
+      sumCs.fontSize + "/" + sumCs.fontWeight + "/" + (sumCs.color === HW.getComputedStyle(H.$("tab-dictionary")).color || sumCs.color === HW.getComputedStyle(HD.querySelector('[aria-selected="true"]')).color) + "/" +
+      (function () { sm.focus(); return HD.activeElement === sm; })());
+
+    // ══ ١٢) علامة التبويب ما دام #reconBox ظاهرًا ══
+    await until(function () { return !H.$("reconBox").classList.contains("hidden"); }, 5000);
+    await until(function () { return H.$("tab-dictionary").hasAttribute("data-alert"); }, 2000);
+    var tb = H.$("tab-dictionary"), after = HW.getComputedStyle(tb, "::after");
+    check("★ (م5-2) #reconBox ظاهرٌ في رأس بطاقة القاموس، وعلى اسم «الترجمة» علامةٌ تُرى (نقطة) ويصفها قارئ الشاشة، واسمه كما هو",
+      "true/true/8px/true/الترجمة",
+      (H.$("dictSection").querySelector(".sechead").nextElementSibling === H.$("reconBox")) + "/" + tb.hasAttribute("data-alert") + "/" + after.width + "/" +
+      /تنبيه/.test(tb.getAttribute("aria-description") || "") + "/" + tb.textContent.trim());
+    check("(م5-2) والعلامة على تبويبها وحده", "dictionary", TABS.filter(function (t) { return H.$("tab-" + t[0]).hasAttribute("data-alert"); }).map(function (t) { return t[0]; }).join(","));
+    H.$("reconDismiss").click();
+    await until(function () { return H.$("reconBox").classList.contains("hidden"); }, 4000);
+    await sleep(100);
+    check("★ (م5-2) وتزول العلامة بزوال #reconBox", "false/null", tb.hasAttribute("data-alert") + "/" + tb.getAttribute("aria-description"));
+
+    // ══ ١١) مفاتيح المواقع ══
+    H.$("tab-general").click(); await sleep(60);
+    var sws = ALL_SITES().map(function (d) { return H.$("siteOn_" + d); });
+    function ariaOk() { return sws.every(function (i) { return i && i.getAttribute("role") === "switch" && i.getAttribute("aria-checked") === String(i.checked); }); }
+    var a0 = sws.length + "/" + ariaOk() + "/" + sws.every(function (i) { return i.checked; });
+    await toggle(H, "siteOn_support", false);
+    await sleep(150);
+    var a1 = H.$("siteOn_support").getAttribute("aria-checked") + "/" + ariaOk();
+    await toggle(H, "siteOn_support", true); await sleep(150);
+    var a2 = H.$("siteOn_support").getAttribute("aria-checked") + "/" + ariaOk();
+    await toggle(H, "enabled", false); await sleep(200);
+    var a3 = H.$("enabled").getAttribute("aria-checked") + "/" + ariaOk() + "/" + sws.every(function (i) { return i.getAttribute("aria-checked") === "false"; });
+    await toggle(H, "enabled", true); await sleep(200);
+    var a4 = ariaOk() + "/" + ["enabled", "rtl", "chatrtl"].map(function (i) { return H.$(i).getAttribute("role") + ":" + H.$(i).getAttribute("aria-checked"); }).join(",");
+    check("★ (م5-2) كل مفتاح موقعٍ siteOn_* بـ role=\"switch\"، وaria-checked يتبع حاله عند الضغط وعند الرسم (وإيقاف المفتاح الرئيس يطفئها كلها)",
+      ALL_SITES().length + "/true/true|false/true|true/true|false/true/true|true/switch:true,switch:true,switch:true", [a0, a1, a2, a3, a4].join("|"));
+
+    // ══ ٩) خطّ الصفحة ══
+    var bodyCs = HW.getComputedStyle(HD.body);
+    await HD.fonts.load("14px Cairo", "عربي");
+    var faces = []; HD.fonts.forEach(function (f) { if (f.family.replace(/"/g, "") === "Cairo") faces.push(f.status); });
+    var rules = [].concat.apply([], [].map.call(HD.styleSheets, function (ss) { try { return [].slice.call(ss.cssRules); } catch (e) { return []; } }))
+      .filter(function (r) { return r.type === 5; });   // CSSFontFaceRule
+    var srcs = rules.map(function (r) { return r.style.getPropertyValue("font-family").replace(/"/g, "") + "=" + r.style.getPropertyValue("src"); });
+    var cairoFile = (CMLConst.FONTS || []).filter(function (f) { return f.family === "Cairo"; })[0].file;
+    check("★ (م5-2) خطّ صفحتنا Cairo المضمَّن: وجهٌ واحد من ملفّ الحزمة (" + cairoFile + ")، محمَّل، ولا رابط خطوطٍ ولا عنوان شبكة", "1/true/loaded/0/0",
+      rules.length + "/" + (srcs.length === 1 && srcs[0].indexOf("Cairo=url(\"" + cairoFile + "\")") === 0) + "/" + faces.join(",") + "/" +
+      HD.querySelectorAll('link[rel="stylesheet"], link[rel="preconnect"], link[href*="fonts"]').length + "/" + (OPTS_HTML.match(/https?:\/\/[^"'\s)]*font/gi) || []).length);
+    check("★ (م5-2) والصفحة به: font-family يبدأ بـ Cairo وبعده خطّ 3.0.0 احتياطًا، وارتفاع السطر 1.6", "true/22.4px/true",
+      /^"?Cairo"?,\s*"Segoe UI",\s*Tahoma,\s*sans-serif$/.test(bodyCs.fontFamily) + "/" + bodyCs.lineHeight + "/" + HD.fonts.check("14px Cairo", "عربي"));
+    var siteSmp = H.$("font_site").closest("label").querySelector(".fontsample");
+    check("(م5-2) وعيّنة «خط الموقع كما هو» بخطّ 3.0.0 لا بخطّ الصفحة", "true", /^"?Segoe UI"?,\s*Tahoma,\s*sans-serif$/.test(HW.getComputedStyle(siteSmp).fontFamily));
+
+    // ══ ١٠) شريط «الموقع» المضغوط ══
+    var bar1 = H.$("domainBar").getBoundingClientRect(), sel1 = H.$("domainSel").getBoundingClientRect(), note1 = H.$("domainNote").getBoundingClientRect();
+    var wide = (sel1.width < bar1.width / 2) + "/" + (note1.top < sel1.bottom) + "/" + (note1.right <= sel1.left + 1);
+    var frH = document.querySelector("#frames iframe"); frH.style.width = "375px"; await sleep(200);
+    var sel2 = H.$("domainSel").getBoundingClientRect(), note2 = H.$("domainNote").getBoundingClientRect(), de2 = HD.documentElement;
+    var narrow = (note2.top >= sel2.bottom - 1) + "/" + (de2.scrollWidth <= de2.clientWidth + 1);
+    frH.style.width = ""; await sleep(120);
+    await pick(H, "docs");
+    check("★ (م5-2) شريط «الموقع» مضغوط: القائمة قصيرة والجملة بجانبها على 1000، وتحتها على 375 بلا فيضان، والاختيار يعمل كما كان",
+      "true/true/true|true/true|docs/docs", wide + "|" + narrow + "|" + H.$("domainSel").value + "/" + (localStorage.getItem("cml_ui_domain")));
+    var I = await makeFrame("options.html", {});
+    check("★ (م5-2) وما فُتح من «المزيد» يبقى مفتوحًا في صفحةٍ جديدة، وغيره مطويّ", "dict",
+      [].filter.call(I.w.document.querySelectorAll("details.more"), function (d) { return d.open; }).map(function (d) { return d.getAttribute("data-more"); }).join(","));
+    check("لا أخطاء جافاسكربت في الصفحة", 0, jsErrors);
+  } catch (e) {
+    check("استثناء في الاختبار", "", String(e && e.stack || e));
+  }
+  clearKeys();
+  document.title = "tabs " + pass + "/" + total;
+})();
+</script>

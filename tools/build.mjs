@@ -51,13 +51,13 @@ function shadowGuard(d, label) {
   // يُستثنى %T استثناءً عامًّا كـb وlit، ولا يُرفض قالبٌ متغيّراته كلُّها %T لأنه «عامّ» لهذا السبب وحده (حدُّه القاموس؛ القاعدة في
   // cml-shared makePattern) — وحكمُ عمومه ومحتوى المستخدم فيه للمراجع لا للبناء. والحكمُ نفسه لنمطٍ بشهرٍ أو يومٍ أو ص/م (%M/%W/%P): مُحلِّلات
   // المحرّك نفسها (cml-shared patternRes)، وتعابيرها في القواميس قوائمُ مغلقة من مفاتيح جداولها فلا يتغيّر بها عدٌّ قائم
-  const SH = globalThis.CMLShared, TRES = SH.toolRes(d.strings || {});
+  const SH = globalThis.CMLShared, TRES = SH.toolRes(d.strings || {}, d.patMaps, d.plurals); // ★ (ت20-11-ج، (ك)) ص/م القاموس كما يعرضها المحرّك
   // الأنماط ذات الالتقاط المحدود (b)، والمعلَّمة lit (عنوانٌ حرّ الطول كعنوان المحادثة لا يُحدّ التقاطه)، تُستثنى: تصادمها مع مفتاحٍ حرفي مقبولٌ بقصد — «Add a card» نصٌّ مستقل في الموقع
   // لا مثيلٌ لقالب «Add {name}»، والحرفيّ يسبق الأنماط فيبقى كلٌّ بترجمته (makePatternBounded، بوابة الشمول ١٤٤٨هـ)
   for (const p of d.patterns || []) {
     if (p.b || p.lit) continue;
     try {
-      const re = new RegExp(p.re), fill = /%[MWPT]\d/.test(p.ar);
+      const re = new RegExp(p.re), fill = /%[MWPTR]\d/.test(p.ar);
       res.push({ re, src: `pattern «${p.en}»`, hit: fill ? (k) => SH.patternApply(re, p.ar, k, TRES) !== null : null });
     } catch {}
   }
@@ -73,6 +73,22 @@ function shadowGuard(d, label) {
     console.error(`\n! ${label}: ${clashes.length} literal string(s) shadow a pattern/plural:`);
     console.error(clashes.slice(0, 20).join("\n"));
     console.error("  Remove them from the dictionary — the pattern is the general, consistent form.\n");
+    process.exit(1);
+  }
+}
+
+// ★ (ت20-11-ج) حارس الجدول tagged: يرفض المدخل المختلّ (مفتاحٌ فارغ أو غير مطبَّع، علاماتٌ تختلف عددًا أو ترتيبًا بين المفتاح والقيمة، رمزٌ مجهول أو
+// في القيمة وليس في المفتاح، مفتاحٌ بلا مقطعٍ ثابت)، وحرفٌ من النطاقين المحظورين في القيمة. وتقابلُ الجدول مع الحرفيّ والأنماط يسرده cross-check-patterns
+function taggedGuard(d, label) {
+  const SH = globalThis.CMLShared, FORBID = new RegExp("[" + String.fromCharCode(0x0590) + "-" + String.fromCharCode(0x05ff) + String.fromCharCode(0xfb1d) + "-" + String.fromCharCode(0xfb4f) + "]");
+  const bad = [];
+  for (const [k, v] of Object.entries(d.tagged || {})) {
+    const why = SH.taggedCheck(k, v) || (FORBID.test(v) ? "حرفٌ محظور في القيمة" : null);
+    if (why) bad.push(`   ${JSON.stringify(k).slice(0, 120)}  ← ${why}`);
+  }
+  if (bad.length) {
+    console.error(`\n! ${label}: ${bad.length} مدخلًا مختلًّا في الجدول tagged:`);
+    console.error(bad.slice(0, 20).join("\n"));
     process.exit(1);
   }
 }
@@ -195,6 +211,11 @@ for (const domain of C.DOMAINS) {
       patterns: d.patterns || [],
       counts,
     };
+    // ★ (ت20-11-ب) ص/م لقاموسٍ يكتبها (claude.ai، cml-shared periodGet)؛ وقاموسٌ بلا patMaps يُبنى كما كان بايتًا ببايت
+    if (d.patMaps) dicts[lang.code].patMaps = d.patMaps;
+    // ★ (ت20-11-ج) مدخل الرسالة الموسومة كاملة (الجدول tagged؛ الصيغة في cml-shared عند tagKeyOf): فهرسٌ بالبصمة في قاموس الموقع الذي يكتبه وحده
+    // (claude.ai اليوم)، وقاموسٌ بلا الجدول يُبنى كما كان بايتًا ببايت. والمدخل المختلّ يوقف البناء (taggedGuard)
+    if (d.tagged && Object.keys(d.tagged).length) { taggedGuard(d, `${lang.code}/${domain.id}`); dicts[lang.code].tagged = globalThis.CMLShared.taggedIndex(d.tagged); }
     dlangs.push({ code: lang.code, endonym: lang.endonym, englishName: lang.englishName, direction: dir });
     totals[domain.id] = (totals[domain.id] || 0) + Object.keys(d.strings || {}).length;
     console.log(`+ ${domain.id}/${lang.code} (${dir}): ${Object.keys(d.strings || {}).length} strings` +
@@ -293,6 +314,22 @@ for (const domain of C.DOMAINS) {
       keepBy.set(k, [...new Set((keepBy.get(k) || []).concat(fps0))].sort());
       if (!byPk.has(k)) byPk.set(k, []);
     }
+    // ★ (هـ4-ج، السؤال 134 والقرار 209، وبصمة T4 ذات القيمتين) قيمٌ بنطاق الصفحة (pageBlocks: {مفتاح الصفحة: {مفتاح: عربية}}، RULES §12):
+    // المفتاح بصمةٌ (قيمتها في قطعة هذه الصفحة وحدها بدل القيمة العامة) أو «بصمة#n/k» (الظهور n من k لها في متن الصفحة، يقرؤه المحرّك). والشرط:
+    // البصمة محصودةٌ في الصفحة، ولها في القطعة قيمةٌ عادية (عامةٌ أو بنطاق الصفحة) يرجع إليها المحرّك، والقالب سليم؛ وإلا توقّف البناء.
+    // وصفحةٌ لا قطعة لها (محجوبةٌ في الدمج) لا تُشحن قيمها، وتُعدّ
+    const pageVals = new Map(), hvBy = new Map();
+    let pvSkipped = 0;
+    for (const [pk0, fps0] of Object.entries(bd.harvested || bd.pages || {})) {
+      const k = SH.pageKey(domain.meta, pk0);
+      hvBy.set(k, new Set([...(hvBy.get(k) || []), ...(Array.isArray(fps0) ? fps0 : [])]));
+    }
+    for (const [pk0, m] of Object.entries(bd.pageBlocks || {})) {
+      const k = SH.pageKey(domain.meta, pk0);
+      if (!m || typeof m !== "object" || Array.isArray(m)) { console.error(`! ${path.basename(src)}: pageBlocks[${pk0}] ليس كائنًا`); process.exit(1); }
+      pageVals.set(k, Object.assign(pageVals.get(k) || {}, m));
+    }
+    const freshSet = new Set((Array.isArray(bd.freshPages) ? bd.freshPages : []).map((pk0) => SH.pageKey(domain.meta, pk0)));
     let trShards = 0;
     for (const [pk, fps] of byPk) {
       // ★ (ر13-ج، ٦ جمادى الأولى ١٤٤٨هـ) علامة الإبقاء في الصفحة تغلب ترجمة البصمة فيها (إبقاءٌ بنطاق الصفحة، keepOn في kept-as-is): لا تُشحن
@@ -305,16 +342,36 @@ for (const domain of C.DOMAINS) {
         if (!Object.prototype.hasOwnProperty.call(blocks, fp)) { console.error(`! ${path.basename(src)}: صفحة ${pk} تشير إلى بصمةٍ بلا قيمة ${fp}`); process.exit(1); }
         part[fp] = blocks[fp];
       }
+      const pv = pageVals.get(pk);
+      if (pv) {
+        const occ = [];
+        for (const [key, ar] of Object.entries(pv)) {
+          const m = /^([0-9a-f]{16})(?:#([1-9][0-9]?)\/([1-9][0-9]?))?$/.exec(key);
+          const why = !m ? "مفتاحٌ مختلّ" : m[2] && !(+m[3] >= 2 && +m[2] <= +m[3]) ? "موضعٌ خارج عدده" : !fps.includes(m[1]) && !(hvBy.get(pk) || new Set()).has(m[1]) ? "بصمةٌ غير محصودة في الصفحة" :
+            keepSet.has(m[1]) ? "بصمةٌ عليها علامة إبقاءٍ في الصفحة" : typeof ar !== "string" || [...ar].some((ch) => { const c = ch.codePointAt(0); return c >= 0x0590 && c <= 0x05FF; }) || !SH.parseTemplate(ar) ? "قالبٌ مختلّ" : "";
+          if (why) { console.error(`! ${path.basename(src)}: pageBlocks[${pk}] ${key}: ${why}`); process.exit(1); }
+          if (m[2]) occ.push([key, m[1]]); else part[key] = ar;
+        }
+        for (const [key, fp] of occ) {
+          if (!Object.prototype.hasOwnProperty.call(part, fp)) { console.error(`! ${path.basename(src)}: pageBlocks[${pk}] ${key}: مدخل موضعٍ بلا قيمةٍ عادية للبصمة`); process.exit(1); }
+          part[key] = pv[key];
+        }
+      }
       const partN = Object.keys(part).length;
       if (!partN && !keep.length) continue;
       if (partN) trShards++;
       const name = SH.shardOf(pk);
       if (shards.includes(name)) { console.error(`! تعارض قطعتين على اسمٍ واحد (${pk})`); process.exit(1); }
       shards.push(name);
-      const txt = JSON.stringify(keep.length ? { page: pk, blocks: part, keep } : { page: pk, blocks: part });
+      // ★ (هـ4-ج، علامة R6) وصفحةٌ في freshPages (ليست في دفعةٍ من البيان): {fresh: 1} في قطعتها، فسبب حجبها «none»؛ ولا مفتاح في غيرها
+      const sh0 = keep.length ? { page: pk, blocks: part, keep } : { page: pk, blocks: part };
+      if (freshSet.has(pk)) sh0.fresh = 1;
+      const txt = JSON.stringify(sh0);
       fs.writeFileSync(path.join(dir, name + ".json"), txt, "utf8");
       bodyFiles++; bodyBytes += Buffer.byteLength(txt);
     }
+    for (const pk of pageVals.keys()) if (!shards.includes(SH.shardOf(pk))) pvSkipped++;
+    if (pvSkipped) console.log(`  ${path.basename(src)}: قيمٌ بنطاق ${pvSkipped} صفحةً بلا قطعةٍ مشحونة لم تُشحن`);
     shards.sort();
     // ★ التغطية تُحسب وقت البناء وتُشحن في الفهرس (قرار المالك: لا جلب لخريطة الموقع من الإضافة):
     // pages = صفحاتٌ بمتونٍ معرَّبة، harvested = الصفحات المحصودة كلها، harvestedAt = تاريخ آخر حصاد

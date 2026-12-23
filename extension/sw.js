@@ -175,14 +175,15 @@ function buildLive(sheets, fp, pageHost, domainId, cb, islands) {
 function evictLive(keepKey, newBytes, cb) {
   var keys = CMLConst.DOMAINS.filter(function (d) { return d.meta && d.meta.live; })
     .map(function (d) { return CMLConst.key(CMLConst.K.RTL_LIVE, d.id); });
-  var FD = CMLConst.K.FONT_DATA;
-  chrome.storage.local.get(keys.concat(FD ? [FD] : []), function (r) {
+  // ★ (م4) ونسخة خط القراءة إن وُجدت تدخل المجموع كنسخة خط الواجهة
+  var FDS = [CMLConst.K.FONT_DATA, CMLConst.K.READ_FONT_DATA].filter(Boolean);
+  chrome.storage.local.get(keys.concat(FDS), function (r) {
     if (chrome.runtime.lastError || !r) { cb(); return; }
     var others = keys.filter(function (k) { return k !== keepKey && r[k] && r[k].css; })
       .map(function (k) { return { k: k, at: r[k].at || 0, bytes: r[k].bytes || utf8Len(r[k].css) }; })
       .sort(function (a, b) { return a.at - b.at; });
     var total = newBytes, drop = [];
-    if (FD && keepKey !== FD && r[FD] && typeof r[FD].b64 === "string") total += r[FD].b64.length;
+    FDS.forEach(function (FD) { if (keepKey !== FD && r[FD] && typeof r[FD].b64 === "string") total += r[FD].b64.length; });
     others.forEach(function (o) { total += o.bytes; });
     while (total > CMLConst.RTL_LIVE_BUDGET_BYTES && others.length) { var o = others.shift(); total -= o.bytes; drop.push(o.k); }
     if (!drop.length) { cb(); return; }
@@ -272,7 +273,9 @@ function bodiesShard(domId, lang, shard) {
     var set = Object.create(null);
     (x && Array.isArray(x.shards) ? x.shards : []).forEach(function (sh) { set[sh] = 1; });
     return set;
-  }, function () { delete bodiesIndex[ik]; return Object.create(null); }));
+  }, function (e) { delete bodiesIndex[ik]; throw e; }));
+  // ★ (هـ4-ج، F8 من R6) وقراءةٌ فاشلة (للفهرس أو للقطعة) خطأٌ يُردّ لا «لا قطعة»: كانت تصير null فيقول حارس المتن «none» (لم يُعرَّب)
+  // والصفحة معرَّبةٌ في الحزمة؛ فالوعد يُرفض بسببه، والمستمع يردّ {error} فيسجّل المحرّك السبب «err». وما ليس في الفهرس null كما كان
   return idx.then(function (set) {
     if (!set[shard]) return null;
     var ck = ik + "/" + shard;
@@ -282,12 +285,16 @@ function bodiesShard(domId, lang, shard) {
       var blocks = x && x.blocks && typeof x.blocks === "object" ? x.blocks : null;
       var keep = x && Array.isArray(x.keep) ? x.keep.filter(function (fp) { return typeof fp === "string" && /^[0-9a-f]{16}$/.test(fp); }) : [];
       var part = blocks || keep.length ? { blocks: blocks || {}, keep: keep } : null;
+      // ★ (هـ4-ج، علامة R6) صفحةٌ لم تُترجم لها دفعة وقطعتها كتلٌ مشتركة: سبب حجبها «none»
+      if (part && x.fresh === 1) part.fresh = 1;
       bodiesCache.set(ck, part);
       while (bodiesCache.size > BODIES_CACHE_MAX) bodiesCache.delete(bodiesCache.keys().next().value);
       return part;
-    }, function () { return null; });
+    });
   });
 }
+// نصّ الخطأ للمحرّك (والنافذة لا تعرضه): سببٌ تقني من قراءة ملفٍّ في الحزمة نفسها، لا نصّ موقعٍ ولا مستخدم
+function bodiesErr(e) { return String((e && e.message) || e || "read").slice(0, 200) || "read"; }
 // ═══ الخط العربي (2.0.0 — DESIGN-fonts §٤.٢): عامل الخدمة هو الكاتب الوحيد لـ cml_font_data ═══════════════
 // يقرأ ملف الخط المختار من حزمة الإضافة نفسها (لا شبكة ولا web_accessible_resources)، ويتحقق من ترويسته wOF2 ومن
 // طوله، ويكتب نسخة base64 {id, v: البصمة، b64} أو {id, v, err}؛ فيقرؤها المحرّك في قراءة get() الوحيدة عند
@@ -298,18 +305,24 @@ var FONT_FETCH_MS = 10000;
 function ensureFontCache(force) {
   var run = function () { return fontEnsureOnce(!!force); };
   fontChain = fontChain.then(run, run);
-  return fontChain;
+  // ★ (م4) ونسخة خط القراءة بعدها في السلسلة نفسها (لا يتداخل كاتبان)، ولا يغيّر هذا ما تعود به السلسلة لنسخة خط الواجهة
+  var ui = fontChain, runR = function () { return fontEnsureOnce(!!force, true); };
+  fontChain = fontChain.then(runR, runR);
+  return fontChain.then(function () { return ui; });
 }
-function fontEnsureOnce(force) {
-  var K = CMLConst.K;
+// ★ (م4، القرار 156 (1)) read: نسخة خط القراءة في cml_read_font_data، ولا تكون إلا حين يخالف خطَّ الواجهة بخطٍّ محزوم (C.readFontPlan)؛
+// فالافتراضي «كخط الواجهة» و«خط النظام» و«خط الموقع» وخطُّ قراءةٍ يساوي خط الواجهة: لا نسخة ثانية، وما بقي منها يُحذف
+function fontEnsureOnce(force, read) {
+  var K = CMLConst.K, DK = read ? K.READ_FONT_DATA : K.FONT_DATA;
   return new Promise(function (resolve) {
-    chrome.storage.local.get([K.FONT, K.FONT_DATA], function (r) {
+    chrome.storage.local.get(read ? [K.FONT, K.READ_FONT, DK] : [K.FONT, DK], function (r) {
       if (chrome.runtime.lastError || !r) { resolve("read-error"); return; }
       // الغياب وكل قيمةٍ مجهولة ← الافتراضي، و«خط الموقع» ← لا نسخة (C.fontResolve)
-      var want = CMLConst.fontResolve(r[K.FONT]), have = r[K.FONT_DATA];
+      var plan = read && typeof CMLConst.readFontPlan === "function" ? CMLConst.readFontPlan(r[K.FONT], r[K.READ_FONT]) : null;
+      var want = read ? (plan && plan.entry && !plan.entry.local ? plan.entry : null) : CMLConst.fontResolve(r[K.FONT]), have = r[DK];
       if (!want) {
         if (have === undefined) { resolve("none"); return; }
-        chrome.storage.local.remove(K.FONT_DATA, function () { void chrome.runtime.lastError; resolve("removed"); });
+        chrome.storage.local.remove(DK, function () { void chrome.runtime.lastError; resolve("removed"); });
         return;
       }
       var same = !!have && typeof have === "object" && have.id === want.id && have.v === want.sha;
@@ -337,8 +350,8 @@ function fontEnsureOnce(force) {
             if (fh && fh !== want.sha) throw new Error("بصمةٌ غير بصمة الفهرس");
             return { id: want.id, v: want.sha, b64: CMLShared.bufToB64(buf) };
           });
-        }).then(function (rec) { writeFontData(rec, resolve); },
-                function () { clearTimeout(timer); writeFontData({ id: want.id, v: want.sha, err: "file" }, resolve); });
+        }).then(function (rec) { writeFontData(rec, resolve, DK); },
+                function () { clearTimeout(timer); writeFontData({ id: want.id, v: want.sha, err: "file" }, resolve, DK); });
       });
     });
   });
@@ -354,14 +367,14 @@ function sha16(buf) {
   }, function () { return null; });
 }
 function b64Buf(b64) { try { return CMLShared.b64ToBuf(b64); } catch (e) { return null; } }
-function writeFontData(rec, done) {
-  var K = CMLConst.K;
+function writeFontData(rec, done, dk) {
+  var K = CMLConst.K, DK = dk || K.FONT_DATA;
   var put = function (obj, cb) {
-    var o = {}; o[K.FONT_DATA] = obj;
+    var o = {}; o[DK] = obj;
     chrome.storage.local.set(o, function () { var e = chrome.runtime.lastError; cb(e ? String(e.message || e) : null); });
   };
   // قبل الكتابة: الأوراق الحيّة الأقدم تُطرد حتى تسع الميزانيةُ النسخة (evictLive يحسبها في المجموع)
-  evictLive(K.FONT_DATA, rec.b64 ? rec.b64.length : 0, function () {
+  evictLive(DK, rec.b64 ? rec.b64.length : 0, function () {
     put(rec, function (err) {
       if (!err) { done("written"); return; }
       if (!rec.b64 || !/QUOTA/i.test(err)) { done("write-error"); return; }
@@ -479,9 +492,9 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     if (!breq) { sendResponse(null); return false; }
     bodiesInflight++;
     bodiesShard(breq.dom.id, breq.lang, CMLShared.shardOf(breq.page)).then(function (part) {
-      try { sendResponse(part ? { page: breq.page, blocks: part.blocks, keep: part.keep } : null); } catch (e) {}
+      try { sendResponse(part ? (part.fresh ? { page: breq.page, blocks: part.blocks, keep: part.keep, fresh: 1 } : { page: breq.page, blocks: part.blocks, keep: part.keep }) : null); } catch (e) {}
       bodiesSettled();
-    }, function () { try { sendResponse(null); } catch (e) {} bodiesSettled(); });
+    }, function (e) { try { sendResponse({ error: bodiesErr(e) }); } catch (e2) {} bodiesSettled(); });
     return true; // ردٌّ غير متزامن
   }
   if (msg && msg.type === "rtlcss") {
@@ -517,6 +530,45 @@ function migrateV2() {
   });
 }
 migrateV2();
+
+// ★ (4.0.0، م1) ترحيل مخطط الإعدادات (CMLConst.settingsMigrate، العقد في رأسها): قراءةٌ واحدة لمفاتيح المخطط عند كل إيقاظ،
+// ولا كتابة إلا لما يلزم — الإصدار مرّةً من 3.0.0، وحصر قيمةٍ خارجةٍ عن مداها، وحذف الفاسد. فإعادته لا تكتب شيئًا، ومن مات عامله
+// في منتصفه يُكمله الإيقاظ التالي. لا يمسّ إعدادات 3.0.0 ولا التصحيحات، ولا يكتب في المزامنة. done (للاختبار) يأخذ ما أجراه
+function migrateSettings(done) {
+  var C = CMLConst;
+  if (typeof C.settingsMigrate !== "function") { if (done) done(null); return; }
+  chrome.storage.local.get(C.SETTINGS_MIGRATE_KEYS, function (r) {
+    if (chrome.runtime.lastError || !r) { if (done) done(null); return; }
+    var m = C.settingsMigrate(r);
+    var fin = function () { if (done) done(m); };
+    // الحذف أولًا والإصدار آخرًا: إن مات العامل بينهما بقي الإصدار القديم فيُعاد الترحيل كلّه
+    var write = function () {
+      if (!Object.keys(m.set).length) { fin(); return; }
+      chrome.storage.local.set(m.set, function () { void chrome.runtime.lastError; fin(); });
+    };
+    if (m.remove.length) chrome.storage.local.remove(m.remove, function () { void chrome.runtime.lastError; write(); });
+    else write();
+  });
+}
+migrateSettings();
+
+// ★ (4.0.0، م7؛ القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٤؛ وجواب السؤال 105 (أ)) اختصار «تشغيل التعريب وإيقافه»: أمر المانيفست الوحيد
+// (CMLConst.CMD_TOGGLE، بلا suggested_key) يقلب المفتاح الرئيس كما يقلبه «تفعيل التعريب (المواقع كلها)» في النافذة (popup.js): المفتاح نفسه
+// K.ENABLED بقيمةٍ منطقية، وحاله المعروضة ‎!== false‎ (الغائب مفعّل)، فيُكتب نقيضها. وتعلم به التبويبات المفتوحة وصفحة الإعدادات والنافذة من
+// chrome.storage.onChanged كما تعلم من النافذة، بلا رسالةٍ ولا إذن، ولا يُقرأ من أي صفحةٍ شيء. done (للاختبار) يأخذ القيمة المكتوبة
+function toggleMaster(done) {
+  var k = CMLConst.K.ENABLED;
+  chrome.storage.local.get([k], function (r) {
+    if (chrome.runtime.lastError || !r) { if (done) done(null); return; }
+    var w = {}; w[k] = r[k] === false;
+    chrome.storage.local.set(w, function () { void chrome.runtime.lastError; if (done) done(w[k]); });
+  });
+}
+try {
+  if (chrome.commands && chrome.commands.onCommand) {
+    chrome.commands.onCommand.addListener(function (name) { if (name === CMLConst.CMD_TOGGLE) toggleMaster(); });
+  }
+} catch (e) {}
 
 // نسخة الخط عند التثبيت والتحديث (وإعادة تحميل النسخة غير المحزومة) وعند بدء المتصفح — والقشور بلا هذين الحدثين
 try { if (chrome.runtime.onInstalled) chrome.runtime.onInstalled.addListener(function () { ensureFontCache(); }); } catch (e) {}
@@ -713,7 +765,7 @@ chrome.storage.onChanged.addListener(function (changes, area) {
   if (changes[CMLConst.K.SCAN_CLAIM]) legacyClaim = changes[CMLConst.K.SCAN_CLAIM].newValue || null;
   if (area === "local") {
     // الخط: تغيّر الاختيار، أو حُذفت النسخة (إعادة الضبط) أو تغيّرت — والدور يقرأ الحاضر فيكتب ما يلزم أو لا شيء
-    if (changes[CMLConst.K.FONT] || changes[CMLConst.K.FONT_DATA]) ensureFontCache();
+    if (changes[CMLConst.K.FONT] || changes[CMLConst.K.FONT_DATA] || changes[CMLConst.K.READ_FONT] || changes[CMLConst.K.READ_FONT_DATA]) ensureFontCache();
     // العلم المخبوء يُحدَّث أولًا: لحظةُ الموافقة نفسها تمرّ من هنا قبل syncQueue
     if (changes[CMLConst.K.SYNC_ENABLED]) {
       syncEnabled = changes[CMLConst.K.SYNC_ENABLED].newValue === true;

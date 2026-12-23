@@ -1,5 +1,119 @@
 # سجلّ الإصدارات — Changelog
 
+## 4.0.0 — صفحة إعداداتٍ جديدة، وضوابط للقراءة، وإصلاح الاتجاه
+
+### ما الجديد لك
+- **صفحة إعداداتٍ جديدة في ستة تبويبات:** «عام»، و«الخط والقراءة»، و«الاتجاه»، و«الترجمة»، و«المزامنة والنسخ»، و«حول». وكل فحصٍ
+  بجانب ما يُصلَح به: «فحص الاتجاه» في تبويب «الاتجاه» مع مفاتيحه، و«فحص الترجمة» في تبويب «الترجمة» مع القاموس والتصحيحات.
+  ولصفحة الإعدادات وحدها مظهرٌ تختاره، النظام أو فاتح أو داكن، بألوان الإضافة، ولا يمسّ المواقع. وأُعيد ترتيب النافذة المنبثقة،
+  وفيها حجم الخط وارتفاع السطر.
+- **ضوابط للقراءة** في تبويب «الخط والقراءة»: حجم الخط (من 90٪ إلى 150٪)، وارتفاع السطر (حتى 150٪)، وتباعد الفقرات، والمحاذاة
+  بضبط الطرفين، وتباعد الكلمات، وحدّ عرض القراءة (من 560 إلى 1,000 بكسل). وتعمل في محادثات claude.ai وفي متون المقالات المعرَّبة
+  في المواقع الأخرى، أو في أحدهما وحده كما تختار. وهي تنسيقٌ وحده: لا تتطلّب أن تقرأ الإضافة نصّ محادثاتك أو تحفظه أو تغيّره.
+  والافتراضي فيها كلها «كما في الموقع»، فمن حدّث ولم يغيّر شيئًا رأى صفحاته كما كانت.
+- **الإعدادات المسبقة:** تحفظ ضبط القراءة باسمٍ تختاره، حتى عشرة، وتعود إليه بضغطة، على جهازك.
+- **خط القراءة مستقلٌّ عن خط الواجهة:** من الخطوط المضمَّنة نفسها (Cairo وNoto Naskh Arabic وMarkazi Text)، أو «خط النظام»، أو
+  «خط الموقع كما هو». يبلغ أجوبة Claude والعناوين المذيَّلة ومتون المقالات المعرَّبة، ولا يبلغ رسائلك ولا الواجهة. والافتراضي أنه
+  خط الواجهة نفسه. ولا خطَّ جديدًا في هذا الإصدار، ولا يُحمَّل خطٌّ من الشبكة.
+- **معاينة حيّة** في التبويب نفسه: تتغيّر مع كل ضابطٍ قبل أن تفتح الموقع، بمثالٍ للمحادثة ومثالٍ للمقالة.
+- **اتجاه مربع الكتابة وعناوين المحادثات** في claude.ai: كل سطرٍ باتجاه نصّه، تنسيقًا وحده؛ وهو متوقّفٌ ما لم تفعّله.
+- **اختصار لوحة المفاتيح «تشغيل التعريب وإيقافه»:** يفعل ما يفعله «تفعيل التعريب» في المواقع كلها، فتقارن الصفحة بأصلها بضغطة. ولا
+  تعيّن له الإضافة مفتاحًا من عندها لئلا يصطدم باختصارات المواقع أو النظام، فتعيّنه أنت بزرّ «تعيينه في المتصفح» في تبويب «عام».
+- **نسخ الإعدادات في ملف:** «حفظ الإعدادات في ملف» في تبويب «المزامنة والنسخ» يكتب على جهازك ملفًّا فيه خيارات الإضافة وحدها
+  (التشغيل والمواقع والاتجاه والخط والقراءة والإعدادات المسبقة والمظهر)، بلا تصحيحاتك ولا شيءٍ من محادثاتك أو بيانات حسابك؛ و«استعادة
+  الإعدادات من ملف…» تقرؤه من جهازك وتعرض عليك القيم التي ستتغيّر قبل أن تؤكّد. ولا يُرسَل الملف إلى أي جهة، ولا يدخل المزامنة.
+- **حين تُحدَّث الإضافة أو يُعاد تحميلها والتبويب مفتوح** تبقى الصفحة على حالها، وتكفّ النسخة القديمة فيه عن طلباتها بلا أخطاء،
+  حتى تحدّث التبويب.
+- **إصلاح الاتجاه الذي اشتكى منه مستخدمو 3.0.0:**
+  - **وثائق المطوّرين:** صار الموقع يلفّ صفحاته بغلافٍ يفرض الاتجاه من اليسار، فكانت تظهر من اليسار مع 3.0.0. فصارت الإضافة تقلب
+    هذا الغلاف، وثبت ذلك حيًّا بالإضافة الحقيقية.
+  - **claude.ai:** قواعد تنسيقٍ يكتبها الموقع داخل الصفحة نفسها لم تكن ورقة الاتجاه الحيّة تقرؤها في 3.0.0، فصارت تُعكس كغيرها.
+  - **النص المختلط:** صار ترتيب قراءة الفقرة في المحادثة يُحسم بقاعدةٍ أدقّ: النص الذي يبدأ بحرفٍ عربي يُقرأ من اليمين، وإلّا
+    عُدّت كلماته، والكلمة اللاتينية التي فيها حرفٌ كبير أو رقم اسمٌ لا يُعدّ، ولا تحكم الشيفرة المضمّنة ولا العناصر النائبة ولا
+    الوسوم ولا العناوين. والقائمة والاقتباس والجدول تأخذ جهتها من أول نصّها، فتقع النقاط والمحاذاة في جهة واحدة. والتواريخ
+    والأوقات في ترجماتنا تُقرأ كما كُتبت.
+  - **«فحص الاتجاه» في كل موقعٍ له ورقة اتجاه،** لا في claude.ai وحده؛ ويعدّ على حدةٍ قواعد أداة الرسائل Intercom المضمّنة في
+    مركزَي المساعدة والخصوصية والأكاديمية، لأنها من طرفٍ ثالث؛ وفيه زرّ «تنزيل النتيجة كاملة (JSON)»، ويسمّي الملف ما لم يُفحص.
+- **واجهة تطبيق Claude (claude.ai):** قابلنا قاموسها بكتالوج نصوص الموقع بتاريخ ١٣ رجب ١٤٤٨هـ، فدخلها ما أضافه الموقع إلى واجهته
+  بعد 3.0.0:
+  - قاموسها 61,299 نصًّا (كان 42,044 في 3.0.0)، و19,018 قاعدة للنصوص المتغيّرة (كانت 9,353)، و2,260 نصًّا بصيغ الجمع العربية
+    (كانت 1,256)، و1,184 رسالةً منسّقة بوسومها تُترجم كاملة (جديدة في هذا الإصدار)؛
+  - وتترجم الإضافة اليوم 51,088 نصًّا من 53,049 نصًّا بسيطًا في كتالوج الموقع، أي 96.30٪. وهو المقياس نفسه الذي أعطى 99.75٪ في
+    3.0.0، والفرق من الكتالوج لا من القاموس: كانت نصوصه البسيطة 37,498 يوم إعداد 3.0.0، فصارت 53,049.
+- **مركز المساعدة ومركز الخصوصية والوثائق القانونية:** تُرجم ما غيّرته المواقع في مقالاتها بعد إعداد 3.0.0، وما نشرته من مقالاتٍ
+  جديدة حتى حصادنا الأخير. فصار في الإضافة لمركز المساعدة 23,276 مقطعًا في 437 صفحةً (كان 18,277 في 377)، ولمركز الخصوصية 917
+  مقطعًا في 58 صفحةً، وللوثائق القانونية 541 مقطعًا في خمس وثائق؛ وسياسة الاستخدام عربيةٌ إلا 24 مقطعًا من 188
+  تبقى بالإنجليزية. ويظهر المتن العربي اليوم في 402 صفحةٍ من 437 (92.0٪) في مركز المساعدة،
+  و57 من 58 (98.3٪) في مركز الخصوصية، وفي الوثائق القانونية الخمس.
+- **توحيد المصطلحات:** مرّت متون المقالات المشحونة بمرورٍ يوحّد مصطلحاتها مع واجهة claude.ai، بمقترحاتٍ ثم مراجعةٍ مستقلة؛ ووُحّدت
+  واجهات المواقع الأخرى على أسماء الميزات في claude.ai، ونُزع منها المصطلح العربي المقرون بإنجليزيه كما نُزع من claude.ai في 3.0.0.
+  فصارت واجهة مركز المساعدة 1,200 نصّ، ووثائق المطوّرين 2,227، ووثائق Claude Code ‏1,019، والوثائق القانونية 77.
+- **واجهة الأكاديمية:** تُرجم ما أضافه الموقع إلى واجهته، فصارت 4,697 نصًّا؛ وتبقى بالإنجليزية متون الدروس،
+  ومعها 976 نصًّا من ملخصاتها وأهدافها ووصف صورها.
+- **وثائق Claude Code:** بعد تغييرٍ في الموقع كانت الإضافة تنتظر 20 ثانية فأكثر قبل تعريب صفحاته، وكذلك كانت في 3.0.0؛ فصارت
+  تعرّبها مع اكتمال تحميلها، فتظهر واجهتها العربية في ثانيةٍ إلى ثلاث غالبًا، وفي أطول الصفحات بعد 8 إلى 16 ثانية. وتبقى مقالاتها
+  بالإنجليزية في هذا الإصدار.
+
+### عند التحديث من 3.0.0
+- لا يطلب كروم موافقةً جديدة: المواقع التي تعمل فيها الإضافة هي مواقع 3.0.0 نفسها، والإذن الوحيد `storage`، والاختصار الجديد لا
+  يحتاج إذنًا.
+- تبقى إعداداتك وتصحيحاتك كما هي. والإعدادات الجديدة تبدأ على «كما في الموقع» وخط القراءة على خط الواجهة، فلا يتغيّر شيءٌ مما تراه
+  حتى تغيّره أنت. وإن صار في القاموس ترجمةٌ لنصٍّ صحّحته، عرضته لوحة «تصحيحاتك بعد تحديث الإضافة» في «إدارة قاموس التعريب» في
+  تبويب «الترجمة»، ولا تحذف شيئًا إلا بأمرك.
+
+### تحت الغطاء، باختصار
+- لإعدادات القراءة مخططٌ له رقم إصدار، يرحّله عامل الخدمة مرةً واحدة: يكتب رقم المخطط ويترك المفاتيح الجديدة غائبةً
+  فتأخذ افتراضيَّها، ولا يمسّ إعدادات 3.0.0 أبدًا. ويُتحقّق من كل قيمة قبل حفظها، وفي استيراد الملف قبل كتابته.
+- قراءة الإعدادات عند بدء الصفحة قراءةٌ واحدة، فتُرسم ضوابط القراءة وخطها مع الصفحة من أول لحظة.
+- الإذن الوحيد ما زال `storage`، والإضافة لا تتصل بخادمٍ لها ولا بخدمة خارجية، وكل طلبٍ منها إلى الشبكة يخرج بلا ملفات تعريف
+  الارتباط ولا يتبع تحويلًا.
+- السرعة: على صفحة الاختبار المبنية على مثال claude.ai، أولُ تعريبٍ للصفحة عند فتحها أسرع من 3.0.0 بـ26.6٪ في صفحةٍ من 2,000 كتلة
+  نصّ، وبـ4.5٪ في صفحةٍ من 6,000. أما تعريب التغييرات المتتابعة في الصفحات الطويلة جدًا فأبطأ قليلًا.
+
+### القيود المعروفة
+- لا تعرّب الملفات المرفقة والمنزَّلة، ولا الصفحات خارج المواقع المذكورة، ولا الصور والفيديو، ولا التعليمات البرمجية والأوامر، ولا
+  الخصائص والنماذج في مرجع الواجهة البرمجية.
+- نصّ المحادثات مع Claude مستثنًى من الترجمة أصلًا، ومعه محتوى المُخرَجات بعد فتحها، وأجوبة المساعد في وثائق Claude Code وفي
+  الأكاديمية. وضوابط القراءة وخطها تنسّق عرضه ولا تغيّر منه حرفًا.
+- **ما ينتقل إلى الإصدار التالي** (لأن 4.0.0 أُطلق مبكرًا لإصلاح الاتجاه): بقية الترجمة، وهذه أعدادها عند إعداد الحزمة:
+  - متون دروس الأكاديمية: 37,475 مقطعًا بلا ترجمة في 862 صفحة، و5 صفحات من 899 لم تُحصد؛
+  - 976 نصًّا في الأكاديمية: ملخصاتٌ وأهدافٌ ووصف صور؛
+  - متون وثائق المطوّرين: 1,737 مقطعًا بلا ترجمة في 137 صفحة من 773 محصودة، و480 صفحة من 1,355 لم تُحصد؛ ومعها إعادة ترجمة صفحات
+    الشرح التي نقّحها الموقع؛
+  - متون مرجع الواجهة البرمجية: غيّر الموقع العناوين القصيرة في رأس كل صفحةٍ منه، فلا يظهر اليوم إلا متن 99 صفحةً من 352 (وكانت 259
+    يوم إعداد 3.0.0)؛
+  - متون وثائق Claude Code: ‏34,720 مقطعًا في 209 صفحات، و37 صفحة من 237 لم تُحصد (فهرسها في الإضافة فارغ في هذا الإصدار كما كان في
+    3.0.0)؛
+  - 24 مقطعًا من 188 في سياسة الاستخدام؛
+  - أربع مقالاتٍ في مركز المساعدة نُشرت بعد حصادنا؛
+  - مقالات المساعدة والخصوصية التي عدّلتها الشركة بعد حصادنا، وتقديرها 256 مقالة مساعدة من 420؛
+  - وما تترجمه الشركة من claude.com.
+- بقيت في التخطيط خمسة عشر موضعًا صغيرًا معروفًا لا يمنع شيءٌ منها القراءة: اثنان في الوثائق القانونية (بنود سياسة الاستخدام
+  وعناوينها الباقية بالإنجليزية تقف من اليمين، وتُقرأ صحيحة)، وأربعة في وثائق المطوّرين تُقرأ كما هي، وتسعة في الأكاديمية تُصلح في
+  الإصدار التالي (عناصر في بطاقات الصفحة الأولى، وأيقونتان، وشريط تبويبات يُمرَّر).
+- ما أضافته المواقع أو غيّرته بعد إعداد هذا الإصدار يبقى بالإنجليزية حتى يصل تحديثٌ للإضافة. وفي مركزَي المساعدة والخصوصية ووثائق
+  المطوّرين تبقى المقالة المعدَّلة عربيةً ما دام نصف مقاطعها على الأقل مترجمًا، فيظهر ما غيّره الموقع بالإنجليزية بين العربية؛ فإن كان
+  أكثرها بلا ترجمة، أو لا ترجمة لها في هذا الإصدار، بقي متنها كلُّه بالإنجليزية والواجهة حوله عربية، وتقول قائمة الإضافة سبب ذلك. وفي
+  الوثائق القانونية يبقى المتن كلُّه بالإنجليزية إذا تغيّر أكثر من 5٪ من مقاطعه. ووثائق المطوّرين في الإضافة 21,397 مقطعًا في 624
+  صفحةً، ويظهر المتن العربي اليوم في 222 صفحةً من 624 (35.6٪)، منها 99 من 352 في مرجع الواجهة
+  البرمجية و123 من 272 من صفحات الشرح.
+- **المتصفحات**: كروم 120 فأحدث، وسائر متصفحات Chromium (إيدج، Brave، Opera). فايرفوكس غير مدعوم رسميًّا بعد.
+
+### شكر
+- **Muse** ‏(muse.ai، وكيلُ ذكاءٍ اصطناعي) أسهم في هذا الإصدار منفّذًا ومترجمًا: دمجُ أقسام صفحة الإعدادات في تبويباتها الستة من عمله،
+  ومعه ترجماتٌ لنصوصٍ من واجهة claude.ai ومقترحاتٌ لتوحيد المصطلحات في متون وثائق المطوّرين؛ وراجع Claude كلَّ ما قدّمه قبل دمجه.
+- **Claude Duet** (وكيلٌ يعمل بنموذج Claude ويشغّله صاحب المشروع) أسهم في هذا الإصدار مراجعًا ومترجمًا ومنفّذًا: راجع عمل Muse في
+  صفحة الإعدادات وهيّأ دمجه، وترجم نصوصًا من واجهة claude.ai ومقالاتٍ من مركزَي المساعدة والخصوصية، واقترح توحيد المصطلحات في متون
+  المركزين ووثائق المطوّرين؛ وفُحص كلُّ ما قدّمه قبل دمجه.
+- **رصف (Rasf):** قواعد ترتيب القراءة في النص المختلط، وجهةُ القائمة والاقتباس والجدول من أول نصّها، وقراءةُ التواريخ والأوقات كما
+  كُتبت داخل النص العربي، مقتبسةٌ من برنامج رصف لتحرير النصوص العربية، وهو مفتوح المصدر برخصة MIT، وحقوقه © 2026 للمساهمين في
+  Rasf: ‏https://github.com/qunaieer/rasf. وأُعيدت كتابتها بكود المشروع نفسه، ولا ملفّ من رصف في الإضافة (انظر `NOTICE`).
+
+### التثبيت
+من [متجر Chrome](https://chromewebstore.google.com/detail/ilebkilcahbijffokjmlakbocdjkojbe) (تحديث تلقائي)، أو يدويًّا: `chrome://extensions` ← وضع المطوّر ← تحميل غير محزومة ← المجلد `extension/`.
+
+---
+
 ## 3.0.0 — واجهة claude.ai بالعربية
 
 ### ما الجديد لك
@@ -107,6 +221,136 @@
 
 ### التثبيت
 من [متجر Chrome](https://chromewebstore.google.com/detail/ilebkilcahbijffokjmlakbocdjkojbe) (تحديث تلقائي)، أو يدويًّا: `chrome://extensions` ← وضع المطوّر ← تحميل غير محزومة ← المجلد `extension/`.
+
+---
+
+## 4.0.0 — A new settings page, reading controls and direction fixes
+
+### What's new for you
+- **A new settings page in six tabs:** «عام», «الخط والقراءة», «الاتجاه», «الترجمة», «المزامنة والنسخ» and «حول» (General, Font and
+  reading, Direction, Translation, Sync and backup, About). Each check sits next to what it fixes: the direction check in the
+  Direction tab with its switches, and the translation scan in the Translation tab with the dictionary and corrections. The settings
+  page alone has a theme you choose, system, light or dark, in the extension's own colours; it does not touch the sites. The popup
+  was rearranged and holds font size and line height.
+- **Reading controls** in the Font and reading tab: font size (90% to 150%), line height (up to 150%), paragraph spacing, justified
+  alignment, word spacing, and a reading width limit (560 to 1,000 pixels). They apply to claude.ai conversations and to the translated
+  article bodies on the other sites, or to one of the two, as you choose. They are formatting only: they do not require the extension to
+  read, store or change your conversation text. Every one of them defaults to "as on the site", so if you update and change nothing,
+  your pages look as they did.
+- **Presets:** save your reading settings under a name you choose, up to ten, and return to them in one click, on your device.
+- **A reading font separate from the interface font:** from the same bundled fonts (Cairo, Noto Naskh Arabic and Markazi Text), the
+  system font, or the site's own font. It reaches Claude's answers, the serif headings and the translated article bodies, not your
+  messages or the interface. By default it is the interface font. No new font comes in this release, and no font is loaded from the
+  network.
+- **A live preview** in the same tab changes with every control before you open the site, with a conversation sample and an article
+  sample.
+- **Composer and conversation-title direction** on claude.ai: each line in the direction of its own text, formatting only; off unless
+  you turn it on.
+- **A keyboard shortcut to turn translation on and off:** it does what the main translation switch does on all
+  sites, so you can compare a page with its original in one key press. The extension assigns it no key of its own, so that it does not
+  clash with the sites' or the system's shortcuts; you assign it with the «تعيينه في المتصفح» button in the General tab.
+- **Settings in a file:** «حفظ الإعدادات في ملف» in the Sync and backup tab writes a file on your device holding the extension's options
+  only (on/off, sites, direction, fonts, reading, presets and theme), with none of your corrections and nothing from your conversations or
+  account; «استعادة الإعدادات من ملف…» reads it from your device and shows you the values that will change before you confirm. The file
+  is sent nowhere and does not enter sync.
+- **When the extension is updated or reloaded while a tab is open,** the page stays as it is and the old copy in that tab stops its
+  requests without errors, until you reload the tab.
+- **The direction fixes 3.0.0 users asked for:**
+  - **Developer docs:** the site began wrapping its pages in an element that forces left to right, so they showed left to right with
+    3.0.0. The extension now flips that wrapper, and this was checked live with the real extension.
+  - **claude.ai:** style rules the site writes inside the page itself were not read by the live direction sheet in 3.0.0; they are now
+    mirrored like the rest.
+  - **Mixed text:** the reading order of a paragraph in a conversation is now decided by a finer rule: a text that starts with an Arabic
+    letter reads right to left; otherwise its words are counted, a Latin word with a capital letter or a digit being a name that is not
+    counted, and inline code, placeholders, tags and addresses do not decide. A list, a quote or a table takes one side from its first
+    text, so bullets and alignment fall on one side. Dates and times in our translations read as typed.
+  - **The direction check runs on every site that has a direction sheet,** not on claude.ai alone; it counts the rules of the embedded
+    Intercom messaging widget on the Help Center, the Privacy Center and the Academy separately, as third-party rules; and it has a
+    «تنزيل النتيجة كاملة (JSON)» button to download the full result, and the file names what was not checked.
+- **The Claude app (claude.ai) interface:** we matched its dictionary against the site's string catalogue of 22 December 2026, so what
+  the site added to its interface after 3.0.0 is in:
+  - its dictionary has 61,299 strings (3.0.0: 42,044), 19,018 rules for variable text (3.0.0: 9,353), 2,260 strings with Arabic plural
+    forms (3.0.0: 1,256), and 1,184 formatted messages translated whole with their tags (new in this release);
+  - the extension now translates 51,088 of the 53,049 simple strings in the site's catalogue, 96.30%. This is the same measure that gave
+    99.75% in 3.0.0; the difference comes from the catalogue, not the dictionary: it had 37,498 simple strings when 3.0.0 was prepared,
+    and has 53,049 now.
+- **Help Center, Privacy Center and legal documents:** what the sites changed in their articles after 3.0.0 was prepared is translated,
+  and so are the new articles they published up to our last harvest. The extension now holds 23,276 segments on 437 pages for the Help
+  Center (3.0.0: 18,277 on 377), 917 segments on 58 pages for the Privacy Center, and 541 segments in five legal documents: the Usage
+  Policy is now in Arabic except 24 of its 188 segments, which stay in English. Today the Arabic body shows on 402 of the 437 Help
+  Center pages (92.0%), 57 of the 58 Privacy Center pages (98.3%), and all five legal documents.
+- **One set of terms:** the shipped article bodies went through a pass that aligns their terms with the claude.ai interface, with
+  proposals and then an independent review; and the other sites' interfaces were aligned with the claude.ai feature names, with no
+  Arabic term paired with its English one, as claude.ai was in 3.0.0. The Help Center interface now has 1,200 strings, the developer
+  docs 2,227, the Claude Code docs 1,019 and the legal documents 77.
+- **The Academy interface:** what the site added to its interface is translated, so it now has 4,697 strings; the lesson
+  bodies stay in English, and so do 976 strings of summaries, learning goals and image descriptions.
+- **Claude Code docs:** after a change on the site, the extension waited 20 seconds or more before translating its pages, and so did
+  3.0.0; it now translates them as they finish loading, so their Arabic interface shows within one to three seconds on most pages, and
+  after 8 to 16 seconds on the longest. Their articles stay in English in this release.
+
+### When updating from 3.0.0
+- Chrome asks for no new approval: the extension runs on the same sites as 3.0.0, its only permission is `storage`, and the new
+  shortcut needs no permission.
+- Your settings and corrections stay as they are. The new settings start at "as on the site" and the reading font at the interface
+  font, so nothing you see changes until you change it. If the dictionary now has a translation for a string you corrected, the
+  «تصحيحاتك بعد تحديث الإضافة» panel in «إدارة قاموس التعريب», in the Translation tab, shows it, and deletes nothing unless you ask.
+
+### Under the hood, briefly
+- The reading settings have a versioned schema that the service worker migrates once: it writes the schema version, leaves the new keys
+  absent so they take their defaults, and never touches a 3.0.0 setting. Every value is validated before it is saved, and an imported file before it is written.
+- The settings are read once as the page starts, so the reading controls and font apply from the first moment.
+- The only permission is still `storage`; the extension contacts no server of its own and no external service, and every network
+  request it makes omits cookies and follows no redirect.
+- Speed: on the test page modelled on claude.ai, the first translation of a page when it opens is 26.6% faster than 3.0.0 on a page of
+  2,000 text blocks, and 4.5% faster on a page of 6,000. Translating successive changes on very long pages is slightly slower.
+
+### Known limitations
+- It does not translate attached or downloaded files, pages outside the sites above, images and video, code and commands, or the
+  properties and models in the API reference.
+- Conversation text with Claude is excluded from translation outright, as are the content of Artifacts once opened and the assistant's
+  answers in the Claude Code docs and the Academy. The reading controls and font format how it is shown and change none of it.
+- **What moves to the next release** (4.0.0 is released early for the direction fixes): the rest of the translation work, counted
+  when the package was built:
+  - the Academy lesson bodies: 37,475 untranslated segments on 862 pages, and 5 of 899 pages not harvested;
+  - 976 Academy strings: summaries, learning goals and image descriptions;
+  - the developer-docs bodies: 1,737 untranslated segments on 137 of 773 harvested pages, and 480 of 1,355 pages not harvested; with
+    them, a new translation of the explanation pages the site revised;
+  - the API reference bodies: the site changed the short labels at the head of each of its pages, so only 99 of the 352 pages show their
+    body today (259 when 3.0.0 was prepared);
+  - the Claude Code docs bodies: 34,720 segments on 209 pages, and 37 of 237 pages not harvested (their index in the extension is empty
+    in this release, as in 3.0.0);
+  - 24 of the 188 segments of the Usage Policy;
+  - four Help Center articles published after our harvest;
+  - the Help Center and Privacy Center articles the company edited after our harvest, estimated at 256 of 420 Help Center articles;
+  - and what the company translates on claude.com.
+- Fifteen small known layout points remain, none of which prevents reading: two in the legal documents (the Usage Policy items and
+  headings left in English sit on the right and read correctly), four in the developer docs that read as they are, and nine in the
+  Academy that will be fixed in the next release (elements in the first page's cards, two icons, and a scrolling tab bar).
+- Anything the sites added or changed after this release was prepared stays in English until the extension is updated. On the Help
+  Center, the Privacy Center and the developer docs, an edited article stays in Arabic as long as at least half of its segments are
+  translated, so what the site changed shows in English among the Arabic; if most of it is untranslated, or it has no translation in
+  this release, its whole body stays in English with the interface around it in Arabic, and the popup says why. In the legal documents
+  the whole body stays in English when more than 5% of its segments changed. The extension holds 21,397 developer-docs segments on 624
+  pages, and the Arabic body shows today on 222 of the 624 pages (35.6%): 99 of
+  the 352 API reference pages and 123 of the 272 explanation pages.
+- **Browsers**: Chrome 120 or later and other Chromium browsers (Edge, Brave, Opera). Firefox is not officially supported yet.
+
+### Thanks
+- **Muse** (muse.ai, an AI agent) contributed to this release as an implementer and translator: merging the settings sections into
+  the six tabs is its work, together with translations of claude.ai interface strings and term proposals for the developer-docs
+  bodies; Claude reviewed everything it provided before it was merged.
+- **Claude Duet** (an agent that runs on Claude, operated by the project's owner) contributed to this release as a reviewer, translator
+  and implementer: it reviewed Muse's work on the settings page and prepared it for merging, translated claude.ai interface strings and
+  help and privacy center articles, and proposed term alignment in the bodies of both centers and the developer docs; everything it
+  provided was checked before it was merged.
+- **Rasf:** the rules for the reading order of mixed text, the rule that a list, a quote or a table takes one side from its first text,
+  and the reading of dates and times as typed inside Arabic text, are adapted from Rasf, an open-source text editor for Arabic, released
+  under the MIT License, Copyright (c) 2026 Rasf contributors: https://github.com/qunaieer/rasf. They were rewritten in this project's
+  own code, and no Rasf file is in the extension (see `NOTICE`).
+
+### Install
+From the [Chrome Web Store](https://chromewebstore.google.com/detail/ilebkilcahbijffokjmlakbocdjkojbe) (automatic updates), or manually: `chrome://extensions` → Developer mode → Load unpacked → the `extension/` folder.
 
 ---
 

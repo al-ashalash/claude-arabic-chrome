@@ -33,10 +33,10 @@
   <div class="sidebar" id="pat">
     <div class="item" data-expect="مرحبًا يا أحمد">Hey there, أحمد</div>
     <div class="item" data-expect="صباح الخير يا سارة">Good morning, سارة</div>
-    <div class="item" data-expect="21 يوليو 2026، 2:23 مساءً">Jul 21, 2026, 2:23 PM</div>
+    <div class="item" data-expect="21 يوليو 2026، 2:23 م">Jul 21, 2026, 2:23 PM</div>
     <div class="item" data-expect="5 أغسطس 2026">Aug 5, 2026</div>
     <div class="item" data-expect="23 يوليو">Jul 23</div>
-    <div class="item" data-expect="قبل 3 أيام">3 days ago</div>
+    <div class="item" data-expect="منذ 3 أيام">3 days ago</div>
     <div class="item" data-expect="قبل ساعة">1 hour ago</div>
     <div class="item" data-expect="قبل 15 دقيقة">15 minutes ago</div>
     <div class="item" data-expect="استخدام مضاعف ×2 حتى 5 أغسطس">2× more usage until August 5</div>
@@ -55,26 +55,79 @@
     <div class="item" data-expect="Chrome (Windows)">Chrome (Windows)</div>
     <!-- ★ (ت6-ب، المراجعة، ٥ جمادى الأولى ١٤٤٨هـ — القرار 99) «Created {date}» مقصورٌ على التواريخ بأسماء الشهور فيُعرَّب الشهر،
          وما ليس تاريخًا يبقى بالإنجليزية كاملًا؛ و«{activeCount} running» العام محذوف: شقيقه الرقمي يُعرّب العدد، والنص الحرّ لا يُمسّ -->
-    <div class="item" data-expect="أُنشئ في 16 أكتوبر 2026">Created Oct 16, 2026</div>
-    <div class="item" data-expect="أُنشئ في 16 أكتوبر">Created Oct 16</div>
+    <div class="item" data-expect="تم الإنشاء 16 أكتوبر 2026">Created Oct 16, 2026</div>
+    <div class="item" data-expect="تم الإنشاء 16 أكتوبر">Created Oct 16</div>
     <div class="item" data-expect="Created folder X">Created folder X</div>
+    <!-- ★ (هـ2-ب، المراجعة المستقلة، ٢٥ جمادى الآخرة ١٤٤٨هـ) خانة الوقت %R بالمحرّك الحقيقي: «Created {time}» بالساعة و«Created {relativeTime}»
+         بالوقت النسبي الماضي (مفردًا ومثنى وجمعًا، وما بعد العشرة والمئة) وبالكلمة المغلقة، بالإطار الرسمي وآلة المحرّك القائمة (جدول ص/م ومداخل
+         الجمع والمفتاح الحرفي)؛ وما لا مدخل له (yesterday بالحرف الصغير، والمستقبل) يبقى إنجليزيًّا كلّه لا مكسورًا. العشرة الأولى تُخفق على الأساس، ومنها
+         الساعة بالمسافة الضيقة غير الفاصلة التي يكتبها Intl في كروم وبلا دقائق، وكانا يبقيان إنجليزيَّين في إيداع المنفّذ (تعبيره بالمسافة العادية وحدها) -->
+    <div class="item" data-expect="تم الإنشاء 3:45 م">Created 3:45 PM</div>
+    <div class="item" data-expect="تم الإنشاء 11:05 ص">Created 11:05 AM</div>
+    <div class="item" data-expect="تم الإنشاء 3:45 م">Created 3:45&#8239;PM</div>
+    <div class="item" data-expect="تم الإنشاء 9 ص">Created 9 AM</div>
+    <div class="item" data-expect="تم الإنشاء منذ يوم واحد">Created 1 day ago</div>
+    <div class="item" data-expect="تم الإنشاء منذ يومين">Created 2 days ago</div>
+    <div class="item" data-expect="تم الإنشاء قبل 3 ساعات">Created 3 hours ago</div>
+    <div class="item" data-expect="تم الإنشاء قبل 11 دقيقة">Created 11 minutes ago</div>
+    <div class="item" data-expect="تم الإنشاء قبل 100 أسبوع">Created 100 weeks ago</div>
+    <div class="item" data-expect="تم الإنشاء الآن">Created just now</div>
+    <!-- ★ (هـ5-أ، ٢٦ جمادى الآخرة ١٤٤٨هـ) صيغة أداة التنكير للوحدة الواحدة («a day ago» و«an hour ago» و«a month ago») هي «1 <وحدة> ago»، فتُعرَّب بمدخل الجمع
+         القائم عند 1 بالإطار الرسمي (كانت «قبل Created a day» مختلطةً بالنمط العامّ). والثلاث تُخفق على الأساس. ونصٌّ يشبه الشكل وليس منه لا يتغيّر -->
+    <div class="item" data-expect="تم الإنشاء منذ يوم واحد">Created a day ago</div>
+    <div class="item" data-expect="تم الإنشاء قبل ساعة">Created an hour ago</div>
+    <div class="item" data-expect="تم الإنشاء قبل شهر">Created a month ago</div>
+    <div class="item" data-expect="Created a day ago by Zq">Created a day ago by Zq</div>
+    <!-- (هـ2-ب3، ٢٥ جمادى الآخرة ١٤٤٨هـ) «yesterday» بلا مفتاح وله «Yesterday» (أمس): الكلمة المغلقة في %R تُطلب بالحرف الأول الكبير بعد مفتاحها، فتُعرَّب -->
+    <div class="item" data-expect="تم الإنشاء أمس">Created yesterday</div>
+    <div class="item" data-expect="Created in 2 days">Created in 2 days</div>
+    <!-- ★ (هـ2-ب2، ٢٥ جمادى الآخرة ١٤٤٨هـ) أشقاء القالب: «Last updated {time}» و«Updated {time}» (ومعه «Updated {relativeTime}» بالإطار نفسه)
+         و«Opened {relativeTime}» بنمط %R بالإطار الرسمي: الساعة بص/م القاموس (بالمسافة الضيقة غير الفاصلة وبلا دقائق) والوقت النسبي بمداخل الجمع
+         والكلمة المغلقة بمفتاحها. السبعة تُخفق على الأساس: كانت القيمة تُنسخ إنجليزيةً داخل العربية بالأنماط العامة -->
+    <div class="item" data-expect="آخر تحديث 3:45 م">Last updated 3:45 PM</div>
+    <div class="item" data-expect="آخر تحديث 3:45 م">Last updated 3:45&#8239;PM</div>
+    <div class="item" data-expect="آخر تحديث منذ 11 يومًا">Last updated 11 days ago</div>
+    <div class="item" data-expect="تم التحديث منذ يومين">Updated 2 days ago</div>
+    <div class="item" data-expect="تم التحديث 9 ص">Updated 9 AM</div>
+    <div class="item" data-expect="تم الفتح قبل ساعة">Opened 1 hour ago</div>
+    <div class="item" data-expect="تم الفتح الآن">Opened just now</div>
+    <!-- ★ (هـ2-ب3، ٢٥ جمادى الآخرة ١٤٤٨هـ) رسائل الوقت المختلطة: نمط %R بالإطار الرسمي قبل النمط العامّ لإطاره (gen-patterns «r»)، ونمط التاريخ بآلة %M
+         لـ«Last updated» و«Updated» (F2 من هـ2-ب2)، والكلمة المغلقة بالحرف الأول الكبير. الثمانية الأولى تُخفق على الأساس: كانت القيمة تُنسخ إنجليزيةً
+         داخل العربية؛ والأخيرتان شاهدان: قيمةٌ خارج الأشكال المغلقة تبلغ النمط العامّ كما كانت -->
+    <div class="item" data-expect="اليوم في 3:45 م">Today at 3:45&#8239;PM</div>
+    <div class="item" data-expect="يوميًا في 9 ص">Daily at 9 AM</div>
+    <div class="item" data-expect="تم الضغط منذ يومين">Compacted 2 days ago</div>
+    <div class="item" data-expect="يُعاد التعيين في 3:45 م">Resets 3:45 PM</div>
+    <div class="item" data-expect="آخر تحديث 5 ديسمبر 2026">Last updated Dec 5, 2026</div>
+    <div class="item" data-expect="تم التحديث 14 مارس">Updated Mar 14</div>
+    <div class="item" data-expect="آخر تحديث أمس">Last updated yesterday</div>
+    <div class="item" data-expect="تم التحديث أمس">Updated yesterday</div>
+    <div class="item" data-expect="تم الضغط Zq Sample">Compacted Zq Sample</div>
+    <div class="item" data-expect="آخر تحديث 3 days from now">Last updated 3 days from now</div>
     <!-- ★ (ت14-هـ4، ٢٦ جمادى الأولى ١٤٤٨هـ) متغيّرٌ يحمل تاريخًا واسمه غير «date»: الصفحة تكتب {created} و{expires} تاريخًا بأسماء الشهور
          (FormattedDate بـdateStyle medium في صفحات الإدارة)، و{day} في رسالة نفاد الرصيد شهرًا ويومًا ({month: short, day: numeric})؛ فلكلٍّ
          توأمٌ بشكل التاريخ قبل شقيقه العام، والوقت {time} يبقى كما تكتبه الصفحة (وقتٌ لا تاريخ). وكانت تخرج «أُنشئ في Mar 14, 2027 · …» -->
-    <div class="item" data-expect="أُنشئ في 14 مارس 2027 · تنتهي الصلاحية في 14 مارس 2028">Created Mar 14, 2027 · Expires Mar 14, 2028</div>
-    <div class="item" data-expect="أُنشئ في 14 مارس 2027 · لا تنتهي صلاحيته">Created Mar 14, 2027 · Doesn’t expire</div>
-    <div class="item" data-expect="يتوقف «Zeddicus» (تنتهي صلاحيته في 14 مارس 2028) عن العمل فورًا. وكل ما لا يزال يستخدمه سيتلقّى خطأً في المصادقة.">“Zeddicus” (expires Mar 14, 2028) stops working immediately. Anything still using it will get an authentication error.</div>
-    <div class="item" data-expect="نفد رصيد استخدام مؤسستك. تواصل مع فريق حسابك لإضافة مزيد من الاستخدام، أو انتظر حتى 14 مارس في 3:00 PM حين يُعاد ضبط استخدام خطتك.">Your org is out of usage credits. Contact your account team to add usage, or wait until Mar 14 at 3:00 PM when your plan usage resets.</div>
+    <div class="item" data-expect="تاريخ الإنشاء: 14 مارس 2027 · تاريخ انتهاء الصلاحية: 14 مارس 2028">Created Mar 14, 2027 · Expires Mar 14, 2028</div>
+    <!-- (ت20-6، ٢٢ جمادى الآخرة ١٤٤٨هـ، القرار 189) صار نص القالب «Created {created} · Doesn’t expire» عربيةَ الكتالوج الرسمي؛ والفحص باقٍ: التوأم بشكل التاريخ يعرّب الشهر -->
+    <div class="item" data-expect="تاريخ الإنشاء: 14 مارس 2027 · بلا تاريخ انتهاء">Created Mar 14, 2027 · Doesn’t expire</div>
+    <div class="item" data-expect="سيتوقف الرمز المميز «Zeddicus» (تنتهي صلاحيته في 14 مارس 2028) عن العمل فورًا. وسيتلقى أي شيء لا يزال يستخدمه خطأ في المصادقة.">“Zeddicus” (expires Mar 14, 2028) stops working immediately. Anything still using it will get an authentication error.</div>
+    <!-- (هـ2-ب3، ٢٥ جمادى الآخرة ١٤٤٨هـ) والوقت فيه صار يُعرَّب كذلك: نمطٌ بالتاريخ (%M) لـ{day} وبـ%R لـ{time} قبل توأم التاريخ (كان {time} يبقى كما تكتبه الصفحة) -->
+    <div class="item" data-expect="نفد رصيد الاستخدام لدى مؤسستك. تواصل مع فريق حسابك لإضافة المزيد من الاستخدام أو انتظر حتى 14 مارس الساعة 3:00 م حين يُعاد تعيين استخدام خطتك.">Your org is out of usage credits. Contact your account team to add usage, or wait until Mar 14 at 3:00 PM when your plan usage resets.</div>
     <!-- ★ (ت14-هـ4) صفّ الوصفة اليدوية v01#298: {files} أسماء الملفات التي لم تُضف (لا عدد)، فكان نمطه بالعدد لا يطابق أبدًا -->
-    <div class="item" data-expect="أُضيف 3 من أصل 5 إلى تطبيق الصور. لم يُضَف: IMG_0001.HEIC, IMG_0002.HEIC">3 of 5 added to Photos. Not added: IMG_0001.HEIC, IMG_0002.HEIC</div>
+    <div class="item" data-expect="تمت إضافة 3 من 5 إلى تطبيق الصور. لم تتم إضافة: IMG_0001.HEIC, IMG_0002.HEIC">3 of 5 added to Photos. Not added: IMG_0001.HEIC, IMG_0002.HEIC</div>
     <div class="item" data-expect="12 قيد التشغيل">12 running</div>
     <div class="item" data-expect="Trail running">Trail running</div>
     <!-- ★ (ت6-ج، المراجعة، ٥ جمادى الأولى ١٤٤٨هـ) «Out of free messages (again) until …»: اليوم والوقت يُعرَّبان بالصيغ الصارمة لا خامًا،
          والأخير بمسافةٍ ضيقة غير فاصلة قبل PM كما يكتبها Intl في كروم -->
-    <div class="item" data-expect="نفدت الرسائل المجانية حتى يوم الاثنين في 9:00 مساءً">Out of free messages until Monday at 9:00 PM</div>
-    <div class="item" data-expect="نفدت الرسائل المجانية حتى 9:00 مساءً">Out of free messages until 9:00 PM</div>
-    <div class="item" data-expect="نفدت الرسائل المجانية مرة أخرى حتى الغد في 9:00 صباحًا">Out of free messages again until tomorrow at 9:00 AM</div>
-    <div class="item" data-expect="نفدت الرسائل المجانية حتى يوم الاثنين في 9:00 مساءً">Out of free messages until Mon at 9:00&#8239;PM</div>
+    <div class="item" data-expect="نفدت الرسائل المجانية حتى يوم الاثنين في 9:00 م">Out of free messages until Monday at 9:00 PM</div>
+    <div class="item" data-expect="نفدت الرسائل المجانية حتى 9:00 م">Out of free messages until 9:00 PM</div>
+    <div class="item" data-expect="نفدت الرسائل المجانية مرة أخرى حتى الغد في 9:00 ص">Out of free messages again until tomorrow at 9:00 AM</div>
+    <div class="item" data-expect="نفدت الرسائل المجانية حتى يوم الاثنين في 9:00 م">Out of free messages until Mon at 9:00&#8239;PM</div>
+    <!-- ★ (ت20-11-ب، ٢٣ جمادى الآخرة ١٤٤٨هـ) ص/م لقاموس claude.ai وحده (patMaps.P في ar.json، cml-shared periodGet) كما يكتبها كتالوجه الرسمي
+         («8:00 PM» بالرسمي «8:00 م»)؛ والصفّ الذي يليه يحسبه النصّ قبل المحرّك: قاموسٌ بلا patMaps (كل موقعٍ آخر) يبقى على «مساءً»
+         و«صباحًا»، وقاموس claude.ai «م» و«ص»، ومفتاحٌ ليس في الجدول المغلق لا يُقبل ولو كتبه قاموس -->
+    <div class="item" data-expect="8:00 م">8:00 PM</div>
+    <div class="item" id="periodsRow" data-expect="مساءً صباحًا م ص - -">-</div>
     <!-- ★ (ت7، ٥ جمادى الأولى ١٤٤٨هـ — PLAN-3.0.0 أ4) «{spend} of {limit}» المضيَّق لا يلتقط إلا مقدارًا أو عددًا أو نسبةً أو وقتًا:
          المبلغ والمدى والوقت تُعرَّب كما كانت، وما التقاطه كلمةٌ فيها رقم (ربعٌ وسنةٌ مالية، واسمٌ بشرطة، وعددٌ ترتيبي) يبقى بالإنجليزية
          كاملًا، وكان يخرج مختلطًا («Q1 من FY24») -->
@@ -97,7 +150,8 @@
          أسرة العدّ (البند 6: «فشل 3» لا «3 فاشل»)، و«تعذّر» لا «فشل» (الملاحظة العابرة، §5) -->
     <div class="item" data-expect="جارٍ الفحص">Scan in progress</div>
     <div class="item" data-expect="فشل 3">3 failed</div>
-    <div class="item" data-expect="تعذّر رفع المهارة. يمكنك إعادة المحاولة.">Skill upload failed. You can try again.</div>
+    <!-- ★ (ت20-5، القراران 189 و190) نص المعرّف pZhkP74eg/ صار نص الكتالوج الرسمي («تعذر» لا «فشل» باقٍ فيه، وSkill بحروفه) -->
+    <div class="item" data-expect="تعذر رفع Skill. يمكنك المحاولة مرة أخرى.">Skill upload failed. You can try again.</div>
     <!-- ★ (ت7، البند 8) أمر الشرطة المائلة أو المسار بعد كلمةٍ عربية: علامة LRM ملاصقةٌ قبل الشرطة في البيانات، فيُرسم «/mcp» لا «mcp/»،
          في نصٍّ حرفي وفي نمطٍ التقاطه اسم مضيف. والمتوقَّع يحمل العلامة نفسها (&lrm;)، فترجمةٌ بلا علامةٍ تُخفق -->
     <div class="item" data-expect="اربط أداة عبر &lrm;/mcp">Connect a tool with /mcp</div>
@@ -106,7 +160,7 @@
          كلّه لا مختلطًا. الأنماط أنماطُ اختبارٍ تُلحق بنسخة الصفحة من القاموس (E2P أدناه)، والمفاتيح مفاتيح قاموس التطبيق الحقيقي -->
     <div class="item" data-expect="فتح الإعدادات">Zqt open Settings</div>
     <div class="item" data-expect="Zqt open Zeddicus">Zqt open Zeddicus</div>
-    <div class="item" data-expect="الأحدث ثم الإعدادات">Zqt Recents then Settings</div>
+    <div class="item" data-expect="الأخيرة ثم الإعدادات">Zqt Recents then Settings</div>
     <div class="item" data-expect="Zqt Recents then Zeddicus">Zqt Recents then Zeddicus</div>
     <div class="item" data-expect="الإعدادات من Ann في 5 أكتوبر">Zqt Settings by Ann on Oct 5</div>
     <div class="item" data-expect="Zqt Settings by Ann on Foo 5">Zqt Settings by Ann on Foo 5</div>
@@ -127,7 +181,7 @@
     <div class="item" data-expect="Zqt open Settings"><div contenteditable="true">Zqt open Settings</div></div>
     <div class="item" data-expect="Zqt open Settings"><span data-testid="chat-title-standin">Zqt open Settings</span></div>
     <!-- وتصحيح المستخدم يسبق القاموس داخل %T كما في البحث الحرفي (المرحلة الحيّة أدناه) -->
-    <div class="item" data-expect="فتح الأحدث" id="e2ov">Zqt open Recents</div>
+    <div class="item" data-expect="فتح الأخيرة" id="e2ov">Zqt open Recents</div>
     <!-- ★ (ر12، ج3) العدد ومعدوده في عقدتين يُقرنان في الأكاديمية وحدها (meta.countNoun، _countnountest): في التطبيق يبقى المعدود على حرفيّه -->
     <div class="item" data-expect="2 المحادثات"><span>2<!-- --> <!-- -->chats</span></div>
     <!-- ★ (ر29-م، ١٩ جمادى الأولى ١٤٤٨هـ) ثلاثة أنماطٍ في القاموس المشحون كان التقاطها الخام يترك لفظًا عاديًّا داخل العربية («اسأل legal»
@@ -140,7 +194,8 @@
     <div class="item" data-expect="اسأل Anthropic">Ask Anthropic</div>
     <div class="item" data-expect="Effective immediately">Effective immediately</div>
     <div class="item" data-expect="Effective date">Effective date</div>
-    <div class="item" data-expect="سارٍ اعتبارًا من 1 نوفمبر 2026">Effective November 1, 2026</div>
+    <!-- (ت20-11-ب، ٢٣ جمادى الآخرة ١٤٤٨هـ، القرار 189) صار «Effective {date}» عربيةَ الكتالوج الرسمي (5eCbZUiJVx) بوصفةٍ بتاريخٍ مكتوب؛ والفحص باقٍ: ما ليس تاريخًا يبقى إنجليزيًّا -->
+    <div class="item" data-expect="يسري اعتبارًا من 1 نوفمبر 2026">Effective November 1, 2026</div>
     <div class="item" data-expect="Claude’s confidence: medium">Claude’s confidence: medium</div>
     <div class="item" data-expect="Claude’s confidence: high">Claude’s confidence: high</div>
     <div class="item" data-expect="Claude’s email">Claude’s email</div>
@@ -204,6 +259,15 @@
       { en: "Zqt {page} by {name} on {month} {day}", re: "^Zqt (.+?) by (\\w+) on (\\w+) (\\d{1,2})$", ar: "%T1 من $2 في $4 %M3" },
     ];
     E2D.patterns = E2P.concat(E2D.patterns);
+    // ★ (ت20-11-ب) ص/م لكل قاموس: بلا patMaps (المواقع الأخرى) الجدول المشترك، وبـ patMaps قاموس claude.ai صيغتاه، ومفتاحٌ خارج الجدول مرفوض
+    (function () {
+      var none = function () { return null; };
+      var other = CMLShared.patternRes(none), app = CMLShared.patternRes(none, function () { return E2D.patMaps; });
+      var rogue = CMLShared.patternRes(none, { P: { XM: "س", PM: "" } });
+      var v = function (x) { return x === undefined ? "-" : x; };
+      var rogueOk = v(rogue.P("XM")) === "-" && rogue.P("PM") === other.P("PM") ? "-" : "خطأ";
+      document.getElementById("periodsRow").textContent = [other.P("PM"), other.P("AM"), app.P("PM"), app.P("AM"), v(app.P("XM")), rogueOk].join(" ");
+    })();
     // ★ (مراجعة ر12) لا سقف طولٍ على التقاط %T (RULES §1): مفتاحٌ حقيقيٌّ من 250–290 محرفًا عربيتُه بلا لاتيني (دون PATTERN_CAPTURE_MAX) يُعرَّب
     // كاملًا في القالب — سقفٌ يُدسّ في البحث عن الالتقاط يُبقيه إنجليزيًّا فيُخفق الصفّ؛ وبلا مفتاحٍ كهذا في القاموس يُخفق الصفّ نفسه
     var E2LONG = Object.keys(E2D.strings).filter(function (k) {
@@ -243,7 +307,7 @@
       // ===== (ر12) التكافؤ: حكمُ الأدوات (فهرس الأنماط وpatternApply وtoolRes في cml-shared — completeness وcross-check وharvest-live)
       // على أصل كل صفٍّ من صفوف %T هو حكمُ المحرّك: نمطٌ يعرّبه أو لا شيء، والناتج نفسه حيث لا رمز شهرٍ أو يومٍ أو مكان =====
       var E2T = E2D.patterns.map(function (p) { try { return { re: new RegExp(p.re), ar: p.ar, src: p.re, mwpc: /%[MWPC]\d/.test(p.ar) }; } catch (e) { return null; } }).filter(Boolean);
-      var E2I = CMLShared.patternIndex(E2T.map(function (p) { return p.src; })), E2R = CMLShared.toolRes(E2D.strings);
+      var E2I = CMLShared.patternIndex(E2T.map(function (p) { return p.src; })), E2R = CMLShared.toolRes(E2D.strings, E2D.patMaps);
       var ppass = 0, pfails = [];
       E2_ROWS.forEach(function (x) {
         var want = x.row.getAttribute('data-expect');
@@ -309,18 +373,18 @@
         var check = function (ok, msg) { if (ok) lpass++; else lfails.push(msg); };
         check(document.getElementById('recentsItem').textContent.trim() === 'سجلّي',
           'live correction: recentsItem = ' + document.getElementById('recentsItem').textContent.trim());
-        check(document.getElementById('count').textContent.trim() === '4 محادثات',
+        check(document.getElementById('count').textContent.trim() === '4 دردشات',
           'external update: count = ' + document.getElementById('count').textContent.trim());
         // ★ (ر12) وتصحيح المستخدم يسبق القاموس داخل %T (سلسلة البحث الحرفي نفسها)
         check(noBidi(document.getElementById('e2ov').textContent.trim()) === 'فتح سجلّي',
           'live correction inside %T: e2ov = ' + document.getElementById('e2ov').textContent.trim());
 
-        // إزالة التصحيح: يجب أن تعود العقدة لترجمة القاموس («الأحدث») فورًا
+        // إزالة التصحيح: يجب أن تعود العقدة لترجمة القاموس («الأخيرة») فورًا
         window.__applyOverrides({});
         setTimeout(function () {
-          check(document.getElementById('recentsItem').textContent.trim() === 'الأحدث',
+          check(document.getElementById('recentsItem').textContent.trim() === 'الأخيرة',
             'live revert: recentsItem = ' + document.getElementById('recentsItem').textContent.trim());
-          check(noBidi(document.getElementById('e2ov').textContent.trim()) === 'فتح الأحدث',
+          check(noBidi(document.getElementById('e2ov').textContent.trim()) === 'فتح الأخيرة',
             'live revert inside %T: e2ov = ' + document.getElementById('e2ov').textContent.trim());
 
           // ===== إيقاف الترجمة يجب أن يُرجع الإنجليزية بلا تحديث الصفحة =====
@@ -338,7 +402,7 @@
             setTimeout(function () {
               check(document.documentElement.getAttribute('dir') === 'rtl',
                 'reset broke RTL: dir=' + document.documentElement.getAttribute('dir'));
-              check(document.getElementById('recentsItem').textContent.trim() === 'الأحدث',
+              check(document.getElementById('recentsItem').textContent.trim() === 'الأخيرة',
                 'reset did not re-enable translation: ' + document.getElementById('recentsItem').textContent.trim());
 
               var lEl = document.createElement('div');

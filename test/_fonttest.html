@@ -272,9 +272,39 @@ function settled(env) { return until(function () { var s = stats(env); return s.
     check("★ ٢ FONT_MONO=false يُسقط دور الشيفرة كله", "2/false", stats(EM).faces + "/" + arFaces(EM.win).some(function (f) { return SH.normFamily(f.family) === "anthropic-mono"; }));
     EM.done();
 
+    // ══ (م4، القرار 156 (1)) خط القراءة بالأدوار في المحرّك الحقيقي ══
+    // الافتراضي (الإطار E أعلاه بلا cml_read_font): نسخةٌ واحدة، ولا نسخة قراءة
+    check("★ (م4) الافتراضي «كخط الواجهة»: المحرّك ينشئ نسخة خطٍّ واحدة بالأدوار الثلاثة، ولا نسخة قراءة (lastRead)", "null",
+      String(E.win.CMLFont.lastRead));
+    var ER = await frame({ headEarly: APP_CSS, body: APP_BODY, seed: { cml_font_data: FDATA.cairo, cml_read_font: "markazi-text", cml_read_font_data: FDATA["markazi-text"] } });
+    await settled(ER);
+    await until(function () { var R = ER.win.CMLFont.lastRead; return R && R.stats().pending === 0 && R.stats().faces > 0; }, 5000);
+    var RR = ER.win.CMLFont.lastRead;
+    var serifF = arFaces(ER.win).filter(function (f) { return SH.normFamily(f.family) === "anthropic-serif"; });
+    var dM = SH.fontFaceDesc(MARK, "read");
+    check("★ (م4) خط القراءة Markazi Text: الأولى بعائلتي الواجهة والشيفرة، والثانية بعائلة القراءة وحدها، ووجهها بمقاييس Markazi Text لا Cairo",
+      "anthropic-mono,anthropic-sans/anthropic-serif/true/" + dM.sizeAdjust,
+      famsOf(arFaces(ER.win).filter(function (f) { return serifF.indexOf(f) < 0; })) + "/" + famsOf(serifF.slice(0, 1)) + "/" + (RR.stats().families === 1) + "/" +
+      (serifF[0] && serifF[0].sizeAdjust));
+    set(ER, { cml_read_font: "site" });
+    await until(function () { return RR.stats().faces === 0; }, 3000);
+    await sleep(60);
+    check("★ (م4) خط القراءة «خط الموقع» حيًّا: لا وجه منّا لعائلة القراءة، والواجهة والشيفرة باقيتان، والسمة باقية", "0/anthropic-mono,anthropic-sans/true",
+      arFaces(ER.win).filter(function (f) { return SH.normFamily(f.family) === "anthropic-serif"; }).length + "/" +
+      famsOf(arFaces(ER.win).filter(function (f, i, a) { return a.findIndex(function (g) { return SH.normFamily(g.family) === SH.normFamily(f.family); }) === i; })) + "/" +
+      ER.win.document.documentElement.hasAttribute(C.FONT_ATTR));
+    // (القشرة لا تبثّ onChanged عند الحذف، فالقيمة «ui» نفسها، وهي ما يحسمه المخطط للغائب)
+    set(ER, { cml_read_font: "ui" });
+    await until(function () { return arFaces(ER.win).some(function (f) { return SH.normFamily(f.family) === "anthropic-serif"; }); }, 3000);
+    await settled(ER);
+    var serif2 = arFaces(ER.win).filter(function (f) { return SH.normFamily(f.family) === "anthropic-serif"; });
+    check("★ (م4) والعودة إلى «كخط الواجهة» حيًّا: النسخة الأولى تعود بعائلة القراءة بمقاييس خط الواجهة، ونسخة القراءة بلا وجه", "true/" + SH.fontFaceDesc(CAIRO, "read").sizeAdjust + "/0",
+      (serif2.length > 0) + "/" + (serif2[0] && serif2[0].sizeAdjust) + "/" + RR.stats().faces);
+    ER.done();
+
     // ══ وثائق Claude Code: وجهان في الإقلاع، والوجه المضغوط بقيم سياقه (S5d-B) ══
     var CODE_CSS = '<style>' + face('"Anthropic Sans"', LOCAL_SANS, 'font-weight:400') + face('"Anthropic Sans"', LOCAL_SANS, 'font-weight:600') +
-      face("Inter", LOCAL_SANS, 'font-weight:100 900') + face('"Anthropic Serif"', LOCAL_SERIF, 'font-weight:400') + face("paperMono", LOCAL_MONO, 'font-weight:100 800') + '</style>';
+      face("Inter", LOCAL_SANS, 'font-weight:100 900') + face('"Anthropic Serif"', LOCAL_SERIF, 'font-weight:400') + face('"Paper Mono"', LOCAL_MONO, 'font-weight:100 800') + '</style>';
     var EC = await frame({ domain: "code", meta: { routes: null, hydrate: "none" }, seed: { cml_font_data: FDATA.cairo }, headEarly: CODE_CSS, body: APP_BODY });
     await settled(EC);
     var comp = arFaces(EC.win).filter(function (f) { return SH.normFamily(f.family) === "cml-ar-compact"; });
@@ -567,7 +597,7 @@ function settled(env) { return until(function () { var s = stats(env); return s.
       TOPF.stats().id + "/" + TOP.sent.filter(function (t) { return t === "font-ensure"; }).length);
 
     // ══ ث٣ لا طلب شبكيًّا من الوحدة ولا من المحرّك في الأطر ══
-    check("ث٣ لا fetch في أيٍّ من الأطر (الخط من التخزين وحده)", "0", FETCHES);
+    check("★ ث٣ لا fetch في أيٍّ من الأطر (الخط من التخزين وحده)", "0", FETCHES);
     check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
   } catch (e) {
     check("استثناء في الاختبار", "", String(e && (e.stack || e.message) || e).slice(0, 500));

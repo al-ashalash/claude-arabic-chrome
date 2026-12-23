@@ -34,6 +34,12 @@ function check(name, expect, got) {
   tb.appendChild(tr);
 }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+// ★ (هـ5-ز) انتظار الشرط نفسه بسقفٍ محدود بدل مدّةٍ ثابتة: يستطلع كل 50 مللي ثانية حتى يصدق الشرط أو تمضي المهلة، ثم يحكم الفحص
+// بما يراه كما كان (المهلة لا تُنجح فحصًا، بل تُنهي الانتظار وحده)
+function until(cond, ms) {
+  var t0 = Date.now();
+  return new Promise(function (r) { (function poll() { var ok = false; try { ok = !!cond(); } catch (e) {} if (ok || Date.now() - t0 >= ms) r(ok); else setTimeout(poll, 50); })(); });
+}
 function frame(q) {
   return new Promise(function (res) {
     var f = document.createElement("iframe");
@@ -74,8 +80,17 @@ function bodiesAsked(w) { return (w.calls().types || {}).bodies || 0; }
   // سمةٌ تطرأ وحدها على صفٍّ مُعرَّب في اللوحة تجعله محتوى مستخدم: يُرجع ما كتبناه فيه (المراقب يرى سمات محدِّدات الصنف لا الوثائق وحدها)
   S.go("keys"); O.go("keys"); await wait(900);
   var ctlRow = S.document.getElementById("kctl").parentNode, beforeRow = S.text("kctl");
-  ctlRow.setAttribute("data-row-key", "k2"); await wait(500);
-  check("★ وسمةٌ تطرأ على صفٍّ مُعرَّب في اللوحة (‎data-row-key‎) تُرجعه إلى أصله: سمات محدِّدات الصنف في المراقب", "افتراضيٌّ في اللوحة/Default", beforeRow + "/" + S.text("kctl"));
+  // ★ (هـ5-ز) كان انتظارًا ثابتًا 500 مللي ثانية أخفق مرةً في التشغيل الكامل (reports/H5B2.md §٤ البند 3): ننتظر رجوع الصفّ نفسه بسقف 5 ثوانٍ.
+  // ★ (هـ5-ز، المراجعة المستقلة) والمحرّك في هذا الإطار يخمد وحده بعد نحو 2.5 ث من هذا التنقّل (lang=en وdata-cml غائبة)، فيقرأ الصفّ «Default»
+  // بلا السمة: فالاستطلاع يقف أيضًا متى خرج المحرّك عن «on|ar»، ويُحكم بحاله لحظةَ رجع الصفّ، فلا يُنجح الخمودُ فحصًا لم تفعله السمة
+  var ctlTx = "", ctlOn = "";
+  ctlRow.setAttribute("data-row-key", "k2");
+  await until(function () {
+    var H = S.document.documentElement;
+    ctlOn = H.getAttribute("data-cml") + "|" + H.getAttribute("lang"); ctlTx = S.text("kctl");
+    return ctlTx === "Default" || ctlOn !== "on|ar";
+  }, 5000);
+  check("★ وسمةٌ تطرأ على صفٍّ مُعرَّب في اللوحة (‎data-row-key‎) تُرجعه إلى أصله: سمات محدِّدات الصنف في المراقب", "افتراضيٌّ في اللوحة/Default/on|ar", beforeRow + "/" + ctlTx + "/" + ctlOn);
   ctlRow.removeAttribute("data-row-key"); await wait(500);
   S.go("api"); O.go("api"); await wait(1400);
   check("★ اللوحة ← مرجع الواجهة (‎/docs/en/api/messages‎): بقاموس الوثائق وبياناتها — التوقيع على أصله (STL_KEEP) والعنوان والرأس بترجمة الوثائق",

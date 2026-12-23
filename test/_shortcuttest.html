@@ -1,0 +1,256 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>shortcut test</title>
+<!--
+  اختصار لوحة المفاتيح «تشغيل التعريب وإيقافه» (4.0.0، م7؛ القرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §٤ والنموذج 01؛
+  وجواب السؤال 105 (أ): بلا مفتاحٍ مسبق). صفحة الإعدادات الحقيقية وعامل الخدمة الحقيقي (sw.js في الإطار نفسه) والنافذة الحقيقية بقشرة
+  _options-harness.js، ومعها إطار تبويبٍ مصنوع بالمحرّك الحقيقي وقاموس claude.ai على تخزين القشرة نفسه. والنص كلّه مثالٌ كتبناه نحن.
+   ١) البيان: أمرٌ واحد toggle-translation بوصف التصميم، بلا suggested_key ولا global، والإذن ["storage"] وحده بلا host_permissions،
+      والإصدار 4.0.0؛ واسم الأمر هو CMLConst.CMD_TOGGLE الذي يستمع له العامل.
+   ٢) الأمر يقلب المفتاح الرئيس كما يقلبه «تفعيل التعريب (المواقع كلها)» في النافذة: المفتاح نفسه بالقيمة نفسها، والبثّ نفسه (onChanged)،
+      ذهابًا وإيابًا ومن تثبيتٍ جديد بلا مفتاح؛ ويتبعه التبويب المفتوح وصفحة الإعدادات؛ وأمرٌ باسمٍ آخر لا يكتب شيئًا.
+   ٣) #keySection (data-sec keys) في «عام» أولَ العمود الأول قبل «مظهر الإعدادات»، بالتسمية وسطرها حرفًا، و#keyShow: «غير معيَّن» بلا مفتاح
+      أو بلا chrome.commands، والمفتاح المعيَّن في <kbd> بترتيبه من اليسار كما يسمّيه المتصفح (القرار 173)، ويُقرأ من جديد حين تعود الصفحة.
+   ٤) #keyChange «تعيينه في المتصفح» يفتح chrome://extensions/shortcuts بـ chrome.tabs.create وحده، ولا يكتب شيئًا.
+   ٥) المعرّفات: الجديدة مرةً واحدة، ولا معرّف مكرّر في الصفحة، والنافذة بمعرّفاتها الثلاثين كما كانت.
+  العقد: document.title = "shortcut N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe,#tabbox iframe{width:1000px;height:700px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار اختصار لوحة المفاتيح (م7)</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<div id="tabbox"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>var TEST_NAME = "shortcut";</script>
+<script src="_options-harness.js"></script>
+<script>
+var C = CMLConst;
+// نصوص التصميم (DESIGN-SPEC §٤، الصف «اختصار لوحة المفاتيح»، والنموذج 01) حرفًا، وبعد السطر نقطة الجملة كما في النموذج
+var HEAD = "اختصار لوحة المفاتيح", LABEL = "تشغيل التعريب وإيقافه", HINT = "لتقارن الصفحة بأصلها بضغطة", BTN = "تعيينه في المتصفح", NONE = "غير معيَّن";
+var IDS_M7 = ["keySection", "keyHead", "keyLabel", "keyHint", "keyShow", "keyChange"];
+// معرّفات النافذة بعد م5-4 (30، بترتيبها في popup.html عند v4.0.0 قبل م7): لا يُمسّ منها شيء
+var POPUP_IDS = ["enabled", "tabRow", "tabLabel", "siteSwitch", "siteOn", "tabNote", "gateNote", "fontNote", "rtl", "chatRow", "chatrtl",
+                 "readBox", "readHead", "readWhere", "popSizeVal", "popSize", "popLhVal", "popLh", "readWhy",
+                 "blkBox", "blkGet", "blkEdit", "blkSrc", "blkAr", "blkSave", "blkDel", "blkStatus", "optHint", "openOptions", "footHint"];
+var SEED = { cml_enabled: true, cml_rtl: true, cml_chatrtl: true, cml_schema: 1 };
+var HELLO_CHAT = { domain: "app", route: "full", enabled: true, font: { reach: "ok" }, bodies: null };
+function J(x) { return JSON.stringify(x); }
+function clearKeys() { try { ["cml_ui_tab", "cml_theme", "cml_ui_domain", "cml_ui_more", "cml_ui_goto"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+// قشرة chrome.commands: getAll بأمر البيان وبالمفتاح الذي يعطيه الاختبار، وonCommand يسجّل مستمع العامل ويطلقه الاختبار
+function cmdStub(shortcut) {
+  var S = { shortcut: shortcut, calls: 0, listeners: [] };
+  S.api = {
+    getAll: function (cb) { S.calls++; setTimeout(function () { cb([{ name: "toggle-translation", description: LABEL, shortcut: S.shortcut }]); }, 0); },
+    onCommand: { addListener: function (fn) { S.listeners.push(fn); } },
+  };
+  S.fire = function (name) { S.listeners.forEach(function (fn) { fn(name, { id: 4, url: "https://claude.ai/new" }); }); return sleep(120); };
+  return S;
+}
+function tabsStub(extra) {
+  var T = { created: [] };
+  T.api = Object.assign({ create: function (o, cb) { T.created.push(o); if (cb) setTimeout(function () { cb({ id: 77 }); }, 0); } }, extra || {});
+  return T;
+}
+// ما كُتب في local منذ حدٍّ في سجلّ القشرة، وما بُثّ على onChanged لمفتاح المفتاح الرئيس
+function writesSince(E, n) { return J(E.mock.localWrites.slice(n)); }
+function watch(E) {
+  var got = [];
+  E.mock.chrome.storage.onChanged.addListener(function (ch, area) { if (ch && ch.cml_enabled) got.push(area + ":" + J(ch.cml_enabled)); });
+  return got;
+}
+function kbds(E) { return [].map.call(E.$("keyShow").querySelectorAll("kbd"), function (k) { return k.textContent; }).join("|"); }
+function keyState(E) {
+  var k = E.$("keyShow");
+  return [k.getAttribute("data-key"), k.getAttribute("dir") || "-", k.getAttribute("data-cml-keys") || "-", E.w.getComputedStyle(k).direction, kbds(E), k.textContent].join("/");
+}
+// الترتيب المرئي: يسار كل <kbd> بترتيب الشجرة يزيد (المفتاح الأول أقصى اليسار)
+function leftToRight(E) {
+  var xs = [].map.call(E.$("keyShow").querySelectorAll("kbd"), function (k) { return k.getBoundingClientRect().left; });
+  return xs.length > 1 && xs.every(function (x, i) { return !i || x > xs[i - 1]; });
+}
+// إطار تبويبٍ مصنوع من claude.ai بالمحرّك الحقيقي وقاموسه، على تخزين القشرة نفسه (كما في _previewtest)
+function tabFrame(E) {
+  var box = document.getElementById("tabbox");
+  box.innerHTML = "";
+  window.__tabChrome = {
+    storage: E.mock.chrome.storage,
+    runtime: { id: "cmlshortcut", lastError: undefined, getURL: function (p) { return EXT + (p || ""); }, sendMessage: function () {},
+               onMessage: { addListener: function () {} }, onConnect: { addListener: function () {} } },
+  };
+  var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="' + EXT + '">' +
+    '<script>window.chrome = parent.__tabChrome;<\/script></head><body>' +
+    '<nav><button id="t1">Settings</button> <button id="t2">New chat</button></nav>' +
+    '<script src="cml-const.js"><\/script><script src="cml-shared.js"><\/script><script src="dictionary.js"><\/script><script src="engine.js"><\/script>' +
+    '</body></html>';
+  var ifr = document.createElement("iframe");
+  ifr.srcdoc = html;
+  box.appendChild(ifr);
+  return until(function () {
+    var w = ifr.contentWindow;
+    return w && w.document.readyState === "complete" && w.document.documentElement.getAttribute("data-cml") === "on";
+  }, 15000).then(function () { return sleep(250).then(function () { return ifr.contentWindow; }); });
+}
+function tabState(tw) {
+  var d = tw.document;
+  return String(d.documentElement.getAttribute("data-cml")) + "/" + d.getElementById("t1").textContent + "/" + d.getElementById("t2").textContent;
+}
+
+(async function () {
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    POPUP_HTML = await fetch(EXT + "popup.html").then(function (r) { return r.text(); });
+    var MF = await fetch(EXT + "manifest.json").then(function (r) { return r.json(); });
+    var D = new DOMParser().parseFromString(OPTS_HTML, "text/html");
+    var PD = new DOMParser().parseFromString(POPUP_HTML, "text/html");
+
+    // ══ ١) البيان ══
+    check("★ البيان: أمرٌ واحد toggle-translation بوصف التصميم «تشغيل التعريب وإيقافه»، بلا suggested_key ولا global",
+      J({ "toggle-translation": { description: LABEL } }) + "/false/false", J(MF.commands) + "/" +
+      ("suggested_key" in (MF.commands["toggle-translation"] || {})) + "/" + ("global" in (MF.commands["toggle-translation"] || {})));
+    check("★ البيان: الإذن [\"storage\"] وحده، بلا host_permissions ولا أذونٍ اختيارية، والإصدار 4.0.0",
+      '["storage"]/false/false/false/4.0.0', J(MF.permissions) + "/" + ("host_permissions" in MF) + "/" + ("optional_permissions" in MF) + "/" +
+      ("optional_host_permissions" in MF) + "/" + MF.version);
+    check("★ اسم الأمر هو CMLConst.CMD_TOGGLE الذي يستمع له العامل، وصفحة الاختصارات chrome://extensions/shortcuts",
+      "toggle-translation/toggle-translation/chrome://extensions/shortcuts", Object.keys(MF.commands).join(",") + "/" + C.CMD_TOGGLE + "/" + C.SHORTCUTS_URL);
+
+    // ══ ٢) الموضع والنصوص والمعرّفات (الصفحة كما تُشحن) ══
+    var sec = D.getElementById("keySection");
+    var panel = sec && sec.closest('[role="tabpanel"]');
+    var col = sec && sec.closest(".col");
+    var colSecs = col ? [].map.call(col.querySelectorAll("[data-sec]"), function (s) { return s.getAttribute("data-sec"); }).join(",") : "-";
+    check("★ «اختصار لوحة المفاتيح» في «عام» (data-sec keys) أولَ العمود الأول قبل «مظهر الإعدادات»",
+      "keys/general/keys,theme/" + HEAD + "/عام/true",
+      (sec && sec.getAttribute("data-sec")) + "/" + (panel && panel.getAttribute("data-tab")) + "/" + colSecs + "/" +
+      D.getElementById("keyHead").textContent + "/" + sec.querySelector(".sechead .scope").textContent + "/" + sec.querySelector(".sechead .scope").classList.contains("gen"));
+    check("★ التسمية وسطرها حرفًا كما في التصميم، والزرّ «تعيينه في المتصفح» زرٌّ لا يرسل نموذجًا، وتصفه التسمية",
+      LABEL + "/" + HINT + "./" + BTN + "/BUTTON/button/keyLabel",
+      D.getElementById("keyLabel").textContent + "/" + D.getElementById("keyHint").textContent + "/" + D.getElementById("keyChange").textContent + "/" +
+      D.getElementById("keyChange").tagName + "/" + D.getElementById("keyChange").getAttribute("type") + "/" + D.getElementById("keyChange").getAttribute("aria-describedby"));
+    check("★ «غير معيَّن» مرسومٌ في <kbd> قبل أي قراءة (الافتراضي، السؤال 105 (أ))", "none/1/" + NONE,
+      D.getElementById("keyShow").getAttribute("data-key") + "/" + D.getElementById("keyShow").querySelectorAll("kbd").length + "/" + D.getElementById("keyShow").textContent);
+    var fold = sec.querySelector('details.more[data-more="keys"]');
+    check("«المزيد» في البطاقة مطويٌّ افتراضًا، وفيه أنه يفعل ما يفعله المفتاح الرئيس ولا مفتاح من الإضافة",
+      "true/false/true/true", !!fold + "/" + (fold && fold.hasAttribute("open")) + "/" +
+      (fold && fold.textContent.indexOf("«تفعيل التعريب»") >= 0) + "/" + (fold && fold.textContent.indexOf("لا تعيّن الإضافة له مفتاحًا من عندها") >= 0));
+    var ids = [].map.call(D.querySelectorAll("[id]"), function (e) { return e.id; });
+    check("★ المعرّفات الجديدة الستة مرةً واحدة، ولا معرّف مكرّر في الصفحة", "6/" + ids.length,
+      IDS_M7.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length === 1; }).length + "/" + new Set(ids).size);
+    var pids = [].map.call(PD.querySelectorAll("[id]"), function (e) { return e.id; });
+    check("★ النافذة لم تُمسّ: معرّفاتها الثلاثون كلها مرةً واحدة وبترتيبها، ولا معرّف للاختصار فيها", "30/0/true/0",
+      POPUP_IDS.length + "/" + POPUP_IDS.filter(function (i) { return PD.querySelectorAll('[id="' + i + '"]').length !== 1; }).length + "/" +
+      (J(pids) === J(POPUP_IDS)) + "/" + pids.filter(function (i) { return /^key/.test(i); }).length);
+
+    // ══ ٣) الأمر يقلب المفتاح الرئيس كما تقلبه النافذة ══
+    // النافذة: «تفعيل التعريب (المواقع كلها)» مرتين، وما كتبته وما بُثّ
+    var P = await makeFrame("popup.html", SEED, { tabs: tabsStub({ query: function (q, cb) { setTimeout(function () { cb([{ id: 5, url: "https://claude.ai/new" }]); }, 0); },
+      sendMessage: function (id, msg, o, cb) { setTimeout(function () { cb(msg.type === "cml-hello" ? HELLO_CHAT : null); }, 0); } }).api });
+    await until(function () { return P.$("enabled").checked; }, 4000);
+    var pw = watch(P), pn = P.mock.localWrites.length;
+    P.$("enabled").click(); await sleep(120);
+    var popOff = writesSince(P, pn) + "|" + pw.join(","), pn2 = P.mock.localWrites.length;
+    P.$("enabled").click(); await sleep(120);
+    var popOn = writesSince(P, pn2) + "|" + pw.slice(1).join(",");
+    check("النافذة (المرجع): الإيقاف ثم التشغيل يكتبان cml_enabled منطقيًّا ويُبثّان", J([{ cml_enabled: false }]) + "|local:" + J({ newValue: false }) + "||" +
+      J([{ cml_enabled: true }]) + "|local:" + J({ newValue: true }), popOff + "||" + popOn);
+
+    // الأمر: العامل الحقيقي في إطار الصفحة، وتبويبٌ مصنوع على التخزين نفسه
+    var S = cmdStub(""), T = tabsStub();
+    var E = await makeFrame("options.html", SEED, { commands: S.api, tabs: T.api });
+    await until(function () { return E.$("enabled").checked && E.$("keyShow").getAttribute("data-key") === "none" && S.calls > 0; }, 4000);
+    check("★ العامل الحقيقي يستمع لـ chrome.commands.onCommand مرةً واحدة، ولا يكتب شيئًا عند الفتح للاختصار", "1/false",
+      S.listeners.length + "/" + E.mock.localWrites.some(function (w) { return "cml_enabled" in w; }));
+    var tw = await tabFrame(E);
+    var tabOn = tabState(tw);
+    var ew = watch(E), en = E.mock.localWrites.length;
+    await S.fire("toggle-translation");
+    var cmdOff = writesSince(E, en) + "|" + ew.join(",");
+    check("★ الأمر يكتب ما تكتبه النافذة عند الإيقاف: المفتاح نفسه بالقيمة نفسها، والبثّ نفسه", popOff, cmdOff);
+    await until(function () { return tw.document.documentElement.getAttribute("data-cml") !== "on"; }, 3000);
+    await sleep(150);
+    var tabOff = tabState(tw);
+    check("★ التبويب المفتوح يتبعه بلا إعادة تحميل (المحرّك الحقيقي من onChanged)، ومفتاح الصفحة الرئيس كذلك", "on/الإعدادات/دردشة جديدة|" + "false",
+      tabOn + "|" + E.$("enabled").checked);
+    check("والتبويب بعد الإيقاف: لا تعريب فيه، ونصّه الإنجليزي كما كتبه الموقع", "true/Settings/New chat",
+      (tabOff.split("/")[0] !== "on") + "/" + tabOff.split("/").slice(1).join("/"));
+    var en2 = E.mock.localWrites.length, ewn = ew.length;
+    await S.fire("toggle-translation");
+    check("★ والأمر ثانيةً يكتب ما تكتبه النافذة عند التشغيل", popOn, writesSince(E, en2) + "|" + ew.slice(ewn).join(","));
+    await until(function () { return tw.document.documentElement.getAttribute("data-cml") === "on"; }, 3000);
+    await sleep(150);
+    check("★ ويعود التبويب معرَّبًا، ومفتاح الصفحة الرئيس مفعّلًا", "on/الإعدادات/دردشة جديدة|true", tabState(tw) + "|" + E.$("enabled").checked);
+    var en3 = E.mock.localWrites.length;
+    await S.fire("_execute_action"); await S.fire("other-command");
+    check("★ أمرٌ باسمٍ آخر لا يكتب شيئًا", "[]", writesSince(E, en3));
+    check("★ الاختصار لم يفتح تبويبًا ولم يرسل رسالة", "0", String(T.created.length));
+
+    // تثبيتٌ جديد بلا cml_enabled (الغائب مفعّل كما تعرضه النافذة): الأمر يوقف
+    var S2 = cmdStub("");
+    var E2 = await makeFrame("options.html", { cml_rtl: true, cml_chatrtl: true, cml_schema: 1 }, { commands: S2.api });
+    await until(function () { return E2.$("enabled").checked && S2.listeners.length; }, 4000);
+    var e2n = E2.mock.localWrites.length;
+    await S2.fire("toggle-translation");
+    check("★ بلا cml_enabled مخزَّن (تثبيتٌ جديد) الأمر يوقف كما يوقف إلغاء علامة النافذة", J([{ cml_enabled: false }]) + "/false",
+      writesSince(E2, e2n) + "/" + E2.$("enabled").checked);
+
+    // ══ ٤) #keyShow ══
+    var S3 = cmdStub("Ctrl+Shift+K");
+    var E3 = await makeFrame("options.html", SEED, { commands: S3.api, tabs: tabsStub().api });
+    await until(function () { return E3.$("keyShow").getAttribute("data-key") === "set"; }, 4000);
+    check("★ المفتاح المعيَّن في <kbd> لكل مفتاح بترتيب المتصفح، والحاوية من اليسار معزولةً كما يعلّم المحرّك المفاتيح (القرار 173)",
+      "set/ltr/row/ltr/Ctrl|Shift|K/Ctrl+Shift+K", keyState(E3));
+    check("★ ويُرى من اليسار: Ctrl أقصى اليسار ثم Shift ثم K، والسطر وتسميته من اليمين", "true/rtl/rtl",
+      leftToRight(E3) + "/" + E3.w.getComputedStyle(E3.$("keyLabel")).direction + "/" + E3.w.getComputedStyle(E3.$("keySection")).direction);
+    S3.shortcut = "Alt+Shift+T";
+    var c0 = S3.calls;
+    E3.w.dispatchEvent(new E3.w.Event("focus"));
+    await until(function () { return kbds(E3) === "Alt|Shift|T"; }, 3000);
+    check("★ يُقرأ من جديد حين تعود الصفحة إلى الواجهة (focus)، فيظهر ما عُيّن في صفحة الاختصارات", "true/Alt|Shift|T", (S3.calls > c0) + "/" + kbds(E3));
+    S3.shortcut = "";
+    E3.w.document.dispatchEvent(new E3.w.Event("visibilitychange"));
+    await until(function () { return E3.$("keyShow").getAttribute("data-key") === "none"; }, 3000);
+    check("★ وأُزيل المفتاح في المتصفح: يعود «غير معيَّن» بلا اتجاهٍ من اليسار (visibilitychange)", "none/-/-/rtl/" + NONE + "/" + NONE, keyState(E3));
+    S3.shortcut = "⇧⌘K";
+    E3.w.dispatchEvent(new E3.w.Event("focus"));
+    await until(function () { return E3.$("keyShow").getAttribute("data-key") === "set"; }, 3000);
+    check("واسم ماك «⇧⌘K» يبقى كما يكتبه المتصفح في <kbd> واحد، من اليسار", "set/ltr/row/ltr/⇧⌘K/⇧⌘K", keyState(E3));
+    var E4 = await makeFrame("options.html", SEED, {});
+    await sleep(150);
+    check("★ بلا chrome.commands (متصفحٌ لا يعرفها): «غير معيَّن» بلا خطأ", "none/-/-/rtl/" + NONE + "/" + NONE + "/0", keyState(E4) + "/" + jsErrors);
+
+    // ══ ٥) #keyChange ══
+    var T5 = tabsStub(), S5 = cmdStub("");
+    var E5 = await makeFrame("options.html", SEED, { commands: S5.api, tabs: T5.api });
+    await sleep(150);
+    var n5 = E5.mock.localWrites.length;
+    E5.$("keyChange").focus(); E5.$("keyChange").click(); await sleep(120);
+    check("★ «تعيينه في المتصفح» يفتح صفحة اختصارات الإضافات بـ chrome.tabs.create وحده، ولا يكتب شيئًا", J([{ url: "chrome://extensions/shortcuts" }]) + "/[]",
+      J(T5.created) + "/" + writesSince(E5, n5));
+    // فايرفوكس وحده فيه chrome.commands.openShortcutSettings، ولا تفتح فيه tabs.create صفحات about:
+    var opened = 0, S6 = cmdStub(""), T6 = tabsStub();
+    S6.api.openShortcutSettings = function () { opened++; return Promise.resolve(); };
+    var E6 = await makeFrame("options.html", SEED, { commands: S6.api, tabs: T6.api });
+    await sleep(150);
+    E6.$("keyChange").click(); await sleep(120);
+    check("وفي متصفحٍ فيه commands.openShortcutSettings (فايرفوكس) يُفتح بها لا بـ tabs.create", "1/0", opened + "/" + T6.created.length);
+
+    // ══ ٦) لا فيضان أفقي على 375 بكسل في «عام» ══
+    var fr = document.querySelector("#frames iframe"); fr.style.width = "375px"; await sleep(200);
+    var de = E6.w.document.documentElement, ks = E6.$("keySection");
+    check("★ على 375 بكسل: لا فيضان أفقي في «عام»، والبطاقة في عرضها", "true/true",
+      (de.scrollWidth <= de.clientWidth + 1) + "/" + (ks.scrollWidth <= ks.clientWidth + 1));
+    fr.style.width = "";
+    check("لا أخطاء جافاسكربت في الصفحة", 0, jsErrors);
+  } catch (e) {
+    check("استثناء في الاختبار", "", String(e && e.stack || e));
+  }
+  clearKeys();
+  document.title = "shortcut " + pass + "/" + total;
+})();
+</script>

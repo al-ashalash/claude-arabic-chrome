@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+  // أصل الملفات قبل نقل العنوان إلى مسار الوثيقة: الروابط النسبية أدناه تُحسم به لا بالمسار الجديد
+  document.write('<base href="' + location.href.replace(/[?#].*$/, "").replace(/[^\/]*$/, "") + '">');
+</script>
+<title>readbodyfont frame</title>
+<!--
+  إطار سيناريو لـ_readbodyfonttest.html (4.0.0، م3-ب) — ليس صفحة اختبارٍ بنفسه. الصفحة الأم تجهّز قشرة chrome وتخزينها وجدول النطاق الحقيقي
+  وبنية متنٍ مصنوعة (‎__rbsetup‎ بحسب ‎?n=‎)، وأوجه «الموقع» المقلَّدة وورقة read.css كما يحقنها المانيفست؛ ثم الوحدات الحقيقية بترتيب المانيفست في
+  <head> كأنها عند document_start. والنص مثالٌ كتبناه نحن، لا من صفحات المواقع.
+-->
+<script>var CFG = parent.__rbsetup(window);</script>
+<script>document.write(CFG.head || "");</script>
+<script src="../extension/cml-const.js"></script>
+<script>CFG.afterConst(window);</script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/cml-rtl.js"></script>
+<script src="../extension/cml-font.js"></script>
+<script src="../extension/engine.js"></script>
+</head>
+<body>
+<script>document.write(CFG.body || "");</script>
+</body>
+</html>

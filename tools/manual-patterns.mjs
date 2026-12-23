@@ -10,6 +10,9 @@
 //
 // الرموز في التعبير: ‎{اسم:num}‎ عدد (بفاصلة الآلاف أو بدونها)، و‎{اسم:date}‎ تاريخٌ إنجليزي (‎$<اليوم> %M<الشهر>$<السنة>‎ في العربية)، و‎{اسم:token}‎
 // رمزٌ بلا بياض، و‎{اسم:word}‎ قيمةٌ حتى أربعة رموز (pattern-shapes.mjs)؛ وما سواها ثابتٌ مهروب. ولا التقاطٌ حرٌّ أبدًا.
+// ★ (هـ4-و، ٢٦ جمادى الآخرة ١٤٤٨هـ) ونوعان مغلقان تُعرَّب قيمتهما ولا تُنسخ: ‎{اسم:time}‎ وقتٌ بأشكال ‎%R‎ المغلقة (TIME_SHAPE: الساعة، و«N <وحدة> ago»،
+// والكلمات المغلقة) ويُكتب ‎%R<n>‎ في العربية، و‎{اسم:wday}‎ اسم يومٍ من الجدول المغلق (WDAY_SHAPE) ويُكتب ‎%W<n>‎ — كأزواج ‎"r"‎ و‎"w"‎ في gen-patterns.
+// وما لا يعرفه الجدول يُفشل النمط فيُجرَّب التالي. ونمطٌ فيه أحدهما يوضع قبل القائمة ذات الطول الحرفي نفسه (كأنماط ‎"r"‎): هو أضيق من العامّ لإطاره.
 // الحرّاس عند التطبيق (كلٌّ يرفض المدخل ويسمّي السبب، ولا يُكتب منه شيء):
 //   النهائي موجود ونصّه الإنجليزي هو en؛ كل متغيّرٍ في العربية له رمزٌ في التعبير، وكل رمزٍ اسمُه متغيّرٌ في en؛ لا ‎$n‎ ولا ‎%M…‎ خامٌ في العربية؛
 //   التعبير مرسًى (^…$)، ومجموعاته ≤ 9، ولا التقاط إلا بالرموز، وثابتُه حروفٌ مهروبة هي نصُّ القالب نفسه (مراجعة ت14-هـ0ب)، وفي ثابته كلمةٌ من حرفين؛ ورمزان لا يفصلهما إلا بياض لا يكونان word كليهما
@@ -52,14 +55,14 @@ const DOMAIN = domainArg(process.argv);
 const AR = dictFile(DOMAIN);
 const dict = JSON.parse(fs.readFileSync(AR, "utf8"));
 const S = dict.strings || {};
-const RES = SH.toolRes(S);
+const RES = SH.toolRes(S, dict.patMaps, dict.plurals); // ★ (ت20-11-ج، (ك)) ص/م القاموس كما يعرضها المحرّك
 const keys = Object.keys(S);
 const corpusFile = opt("corpus");
 const corpus = corpusFile ? JSON.parse(fs.readFileSync(corpusFile, "utf8")) : null;
 const existing = new Map((dict.patterns || []).map((p) => [p.re, p]));
 const recipe = JSON.parse(fs.readFileSync(recipeFile, "utf8"));
 const VAR = /\{([A-Za-z_$][\w$]*)\}/g;
-const TOKEN = /\{([A-Za-z_$][\w$]*):(num|date|token|word)\}/g;
+const TOKEN = /\{([A-Za-z_$][\w$]*):(num|date|token|word|time|wday)\}/g;
 const unNl = (s) => s.replace(/\\n/g, "\n");
 
 // التعبير بالرموز ← تعبيرٌ بمجموعاتٍ مرقّمة، ولكل متغيّرٍ رقمُ مجموعته الأولى ونوعه
@@ -123,7 +126,7 @@ export function build(r) {
   if (nz.why) return { why: nz.why };
   en = nz.en; ar = nz.ar.trim();
   if (!ar || ar === en) return { why: "final-keeps-english" };
-  if (/\$\d/.test(ar) || /%[MWPCT]\d/.test(ar)) return { why: "template-symbol" };
+  if (/\$\d/.test(ar) || /%[MWPCTR]\d/.test(ar)) return { why: "template-symbol" };
   const rx = r.nl ? unNl(r.regex) : r.regex;
   if (!/^\^/.test(rx) || !/\$$/.test(rx)) return { why: "not-anchored" };
   if (freeCaptures(rx)) return { why: "free-capture" };
@@ -141,6 +144,8 @@ export function build(r) {
   const arOut = ar.replace(VAR, (w, name) => {
     const gr = ex.groups.find((x) => x.name === name);
     if (!gr) { bad = "ar-name-without-token " + name; return w; }
+    if (gr.kind === "time") return "%R" + gr.first; // (هـ4-و) قيمة الوقت بآلة المحرّك لا خامًا
+    if (gr.kind === "wday") return "%W" + gr.first; // (هـ4-و) اسم اليوم بالجدول المغلق
     return gr.kind === "date" ? "$" + (gr.first + 1) + " %M" + gr.first + "$" + (gr.first + 2) : "$" + gr.first;
   });
   if (bad) return { why: bad };
@@ -158,11 +163,11 @@ export function build(r) {
     const hit = corpus.find((t) => typeof t === "string" && !own.has(t) && re.test(t));
     if (hit) return { why: "matches-other-text", detail: hit.slice(0, 40) };
   }
-  return { pat: { en, re: ex.re, ar: arOut } };
+  return { pat: { en, re: ex.re, ar: arOut }, front: ex.groups.some((x) => x.kind === "time" || x.kind === "wday") };
 }
 
 const rows = [];
-const add = [];
+const add = [], front = [];
 let ok = 0, dup = 0, refused = 0, replacedN = 0;
 for (const r of recipe) {
   const b = build(r);
@@ -176,11 +181,12 @@ for (const r of recipe) {
     continue;
   }
   existing.set(b.pat.re, b.pat);
-  add.push(b.pat); ok++;
+  (b.front ? front : add).push(b.pat); ok++;
   rows.push({ "ar-from": r["ar-from"], status: "added" });
 }
-if (!CHECK && (add.length || replacedN)) {
-  dict.patterns = SH.sortBySpecificity((dict.patterns || []).concat(add));
+if (!CHECK && (add.length || front.length || replacedN)) {
+  // (هـ4-و) ذوات ‎%R‎ و‎%W‎ قبل القائمة (الفرز مستقرّ: تسبق كلَّ نمطٍ بطولها الحرفي، وتبقى رتبة ما سواها كما كانت)، والبقية بعدها كما كانت
+  dict.patterns = SH.sortBySpecificity(front.concat(dict.patterns || [], add));
   fs.writeFileSync(AR, JSON.stringify(dict, null, 2) + "\n", "utf8");
 }
 const rep = opt("report");

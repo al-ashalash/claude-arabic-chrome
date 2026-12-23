@@ -47,9 +47,11 @@
     drift: "تغيّر متن هذه الصفحة في الموقع بعد ترجمتها، فيبقى إنجليزيًّا كلُّه حتى تُحدَّث ترجمته.",
     none: "لم يُعرَّب متن هذه الصفحة في هذا الإصدار، فيبقى إنجليزيًّا كلُّه.",
     // ★ (ر29-د) "nosel": لم يطابق محدِّد المتن شيئًا في صفحة متن (تغيّرت بنية الموقع)، فخمدت الإضافة في الصفحة كلها
-    nosel: "تغيّرت بنية هذه الصفحة في الموقع فلم تجد الإضافة متنها، فتُركت كما هي حتى تُحدَّث الإضافة."
+    nosel: "تغيّرت بنية هذه الصفحة في الموقع فلم تجد الإضافة متنها، فتُركت كما هي حتى تُحدَّث الإضافة.",
+    // ★ (هـ4-ج، F8 من R6) "err": تعذّرت قراءة قطعة الصفحة أو فهرسها من ملفات الإضافة نفسها (كانت تُقرأ «none» فتقول «لم يُعرَّب»)
+    err: "تعذّرت قراءة ترجمة متن هذه الصفحة من ملفات الإضافة، فيبقى إنجليزيًّا كلُّه. أعد تحميل الصفحة."
   };
-  function heldNote(why) { return why === "none" ? HELD_NOTE.none : why === "nosel" ? HELD_NOTE.nosel : HELD_NOTE.drift; }
+  function heldNote(why) { return why === "none" ? HELD_NOTE.none : why === "nosel" ? HELD_NOTE.nosel : why === "err" ? HELD_NOTE.err : HELD_NOTE.drift; }
   // ★ (ر7-ب، ٣٠ ربيع الآخر ١٤٤٨هـ — الفحص الحيّ ر7، L7) سطرا حال المحرّك في التبويب — حجبُ المتن (tabNoteLive) والخط — من جوابه لحظةَ فتح
   // النافذة: كانا يبقيان بعد إطفاء «هذا التبويب» حتى تُفتح النافذة من جديد، والمحرّك قد خمد في الموقع فلا حجب ولا خط. فيسقطان ما دام الموقع
   // مطفأً (من النافذة نفسها أو من الإعدادات بالتحديث الحيّ) ويعودان بإعادة تشغيله، فالصفحة هي هي. وسطرا الخمول (مسارٌ خارج النطاق، ولغة الموقع)
@@ -63,6 +65,7 @@
     if (note) { note.textContent = tn; note.classList.toggle("hidden", !!g || !tn); }
     if (fn) { fn.textContent = fnt; fn.classList.toggle("hidden", !!g || !fnt); }
     if (foot) foot.classList.toggle("hidden", !!g || !!tn || !!fnt);
+    readRender();
   }
   function renderGate() {
     enabled.checked = RUN.master;
@@ -172,6 +175,86 @@
       // تصحيح الفقرات: في صفحات المتون وحدها (مسارٌ كامل في نطاقٍ ذي متون)
       $("blkBox").classList.toggle("hidden", !(hello && hello.bodies && hello.route === "full"));
       blkTab = tab;
+      readKind = readKindOf(d, hello, rcSoon);
+      readRender();
+    });
+  }
+
+  // ═══ القراءة (4.0.0، م5-4؛ القرار 176: تصميم م0 المعتمد، DESIGN-SPEC §٥؛ السؤال 107 (أ): قيمٌ واحدة) ═══════════════════════════════
+  // ضابطان فقط: حجم الخط وارتفاع السطر، بمفتاحي صفحة الإعدادات نفسيهما وقاعدتها نفسها (cml-pageui.js: المخطط وحده والحصر، والافتراضي
+  // يحذف ولا يكتب، ولا كتابة عند الفتح، وما كتبته النافذة ولم يُردّ لا يرسمه المستمع). فما تغيّر هنا تغيّر في الصفحة والعكس، ويبلغ المحادثة
+  // المفتوحة حيًّا من مستمع التخزين في المحرّك (م1 وم2). وتقرأ النافذة «تعمل في» ولا تكتبها: مكانها الصفحة.
+  // تنسيقٌ وحده: لا يقرأ هذا نصّ المحادثة ولا يحفظه ولا يغيّره؛ ونوع الصفحة من جواب التبويب (cml-hello) وجدول القدرات وحدهما.
+  var RU = window.CMLPageUI && window.CMLPageUI.read;
+  var RB = RU ? RU.store() : null, POP = { size: "popSize", lh: "popLh" };
+  var READ_KEYS = [CMLConst.K.READ_SCOPE, CMLConst.K.READ_SIZE, CMLConst.K.READ_LH];
+  var READ_WHERE = { chat: "في المحادثة", art: "في متن المقالة" };
+  var READ_OFF = "التعريب متوقّف في هذا الموقع، فلا أثر لضوابط القراءة فيه.";
+  var READ_SCOPED = { chat: "متوقّفة في المحادثة من الإعدادات", art: "متوقّفة في المقالات من الإعدادات" };
+  // سقف كروم للنافذة (DESIGN-SPEC §٥ البند ١): إن زادت حالةٌ عليه طُوي قسم القراءة إلى سطره الأول وسببه (البند ٧)
+  var POP_MAX = 600;
+  var readKind = null;
+  // نوع الصفحة: محادثةٌ في موقعٍ له محادثات (مصفوفة القدرات، claude.ai)، أو مقالةٌ في مسارٍ كامل من موقعٍ ذي متون (شرط صندوق الفقرة نفسه).
+  // ولا قسم في موقعٍ قادم ولا في صفحةٍ ليست من مواقع الإضافة ولا في تبويبٍ لا يجيب، ولا حيث الإضافة خاملةٌ لسببٍ غير مفتاحها (مسارٌ خارج
+  // النطاق، أو واجهة الموقع بلغةٍ أخرى، أو صفحة تحقّق، أو بنيةٌ تغيّرت): لسطر التبويب سببه، ولا أثر للضوابط هناك
+  function readKindOf(d, hello, rcSoon) {
+    if (!d || !hello || rcSoon || hello.upcoming || hello.route !== "full" || hello.siteLang || hello.bot) return null;
+    var gd = hello.bodies && hello.bodies.guard;
+    if (gd && gd.why === "nosel") return null;
+    var caps = CMLConst.caps ? CMLConst.caps(d.id) : null;
+    if (caps && caps.chat.on) return "chat";
+    if (hello.bodies) return "art";
+    return null;
+  }
+  function readRender() {
+    var box = $("readBox");
+    if (!box || !RB) return;
+    box.classList.toggle("hidden", !readKind);
+    if (!readKind) return;
+    $("readWhere").textContent = READ_WHERE[readKind];
+    var sc = RB.v.scope, off = !tabOn();
+    var why = off ? READ_OFF : (sc === "chat" || sc === "art") && sc !== readKind ? READ_SCOPED[readKind] : "";
+    // (مراجعة م5-4) والموقع موقوف فالقسم كله معطَّل كما رُسم (gen.py: ‎.rh.dis‎ في النموذج 11): رأسه بشفافية 0.5 كمنزلقيه، وسببه تحته بلونه.
+    // أما «تعمل في» فتعطّل المنزلقين وحدهما (DESIGN-SPEC §٥ البند ٦)
+    box.querySelector(".rh").classList.toggle("dis", off);
+    Object.keys(POP).forEach(function (id) {
+      var el = $(POP[id]);
+      RU.renderRange(el, RU.def(id), RB.v[id], $(POP[id] + "Val"), null);
+      el.disabled = !!why;
+      el.closest(".psl").classList.toggle("dis", !!why);
+    });
+    var w = $("readWhy");
+    w.textContent = why;
+    w.classList.toggle("hidden", !why);
+    // الطيّ: صندوق الفقرة مفتوح، أو زادت النافذة على سقفها بالقسم مبسوطًا
+    var blk = $("blkBox"), fold = !!(blk && blk.open && !blk.classList.contains("hidden"));
+    box.classList.toggle("fold", fold);
+    // ★ (م4، القرار 203 — السؤال 128) ومعه يُطوى سطر الإعدادات إلى رابطها (#optHint وحده يُخفى، والرابط باقٍ)، كطيّ «القراءة» إلى سطرها الأول
+    var opt = document.querySelector(".optrow");
+    if (opt) opt.classList.toggle("fold", fold);
+    if (!fold && document.documentElement.getBoundingClientRect().height > POP_MAX) box.classList.add("fold");
+  }
+  function readInit() {
+    if (!RB || !$("readBox")) return;
+    Object.keys(POP).forEach(function (id) {
+      var el = $(POP[id]);
+      RU.setupRange(el, RU.def(id), null);
+      el.addEventListener("input", function () { RU.write(RB, id, Number(el.value)); readRender(); });
+    });
+    var blk = $("blkBox");
+    if (blk) blk.addEventListener("toggle", readRender);
+    RU.follow(RB, READ_KEYS, readRender);
+    // القياس بخطّ النافذة نفسه: رسمٌ قبل تحميل Cairo يقيس بخطٍّ احتياطيٍّ أعرض، فيُعاد الحكم بالسقف بعد تحميله
+    try { document.fonts.load("14px Cairo").then(readRender, function () {}); } catch (e) {}
+  }
+
+  // ═══ السمة (القرار 155): cml-theme.js رسمها قبل أول رسمٍ من نسختها في localStorage؛ وهنا تُقرأ من التخزين وتُتبَع. والنافذة لا تكتبها ═══
+  function themeInit() {
+    var T = window.CMLPageUI && window.CMLPageUI.theme, K = CMLConst.K.THEME;
+    if (!T) return;
+    chrome.storage.local.get(K, function (r) { void chrome.runtime.lastError; T(r && r[K]); });
+    chrome.storage.onChanged.addListener(function (ch, area) {
+      if (area === "local" && ch && Object.prototype.hasOwnProperty.call(ch, K)) T(ch[K].newValue);
     });
   }
 
@@ -289,8 +372,12 @@
     var why = CMLShared.checkBlock(blkCur.src, v);
     if (why) { blkMsg("لم يُحفظ: " + why + (why.indexOf("كما في الأصل") >= 0 ? "." : " — انسخ الرموز كما في الأصل وبترتيبها.")); return; }
     if (v === blkCur.ar) { blkMsg("لم يتغيّر شيء."); return; }
-    if (v.length > (CMLConst.BLOCK_VAL_MAX || 8000)) { blkMsg("أطول من الحدّ — لا يُحفظ."); return; }
-    blkEdit([{ op: "set", k: blkCur.fp, v: v }], "حُفظ تصحيح الفقرة ✓");
+    // ★ (هـ5-ز، كتصحيح الواجهة في ر29-ي) لا حدَّ طولٍ لتصحيح الفقرة: كان ما فوق BLOCK_VAL_MAX (8000) يُرفض فتبقى الفقرة بغير تصحيح القارئ؛
+    // وهو اليوم حدُّ المزامنة وحدها، فالأطول يُحفظ على هذا الجهاز ويُقال ذلك بعد الحفظ
+    var blkSyncMax = CMLConst.BLOCK_VAL_MAX || 8000;
+    blkEdit([{ op: "set", k: blkCur.fp, v: v }], v.length > blkSyncMax
+      ? "حُفظ تصحيح الفقرة ✓ — على هذا الجهاز وحده: أطول من حدّ المزامنة (" + blkSyncMax + " حرف)"
+      : "حُفظ تصحيح الفقرة ✓");
   });
   $("blkDel").addEventListener("click", function () {
     if (!blkCur) return;
@@ -315,6 +402,8 @@
     else window.open(chrome.runtime.getURL("options.html"));
   });
 
+  themeInit();
+  readInit();
   load();
   renderTab();
 })();

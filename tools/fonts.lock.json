@@ -3347,7 +3347,24 @@
       }
     }
   ],
-  "langArDecisions": [],
+  "langArDecisions": [
+    {
+      "file": "sitecss-academy/styles-l3r5hn47.css",
+      "selector": ".cds-inline-code[data-link-continues~=before]:not(:lang(ae),:lang(ar),:lang(arc),:lang(bcc),:lang(bqi),:lang(ckb),:lang(dv),:lang(fa),:lang(glk),:lang(he),:lang(ku),:lang(mzn),:lang(nqo),:lang(pnb),:lang(ps),:lang(sd),:lang(ug),:lang(ur),:lang(yi)):read-only:not(pre code,:is(:lang(ae),:lang(ar),:lang(arc),:lang(bcc),:lang(bqi),:lang(ckb),:lang(dv),:lang(fa),:lang(glk),:lang(he),:lang(ku),:lang(mzn),:lang(nqo),:lang(pnb),:lang(ps),:lang(sd),:lang(ug),:lang(ur),:lang(yi))>[data-link-continues=before],[class~=inline-flex],[class~=inline-block],[class~=flex],[class~=block],[class~=truncate]):before",
+      "reason": "قرار المالك 208 (2)، ٢٦ جمادى الآخرة ١٤٤٨هـ (هـ5-د2): القاعدة لا ترسم حرفًا عربيًّا. محدِّدها ينفي :lang(ar) ولغاتٍ أخرى ذات اتجاهٍ من اليمين إلى اليسار (:not(:lang(...)))، فلا تنطبق على عنصرٍ عربي أصلًا؛ وما ترسمه عنصرٌ زائف (::before أو ::after) محتواه مسافةٌ لا تنكسر (U+00A0) أو فاصلٌ صفري العرض (U+200C) ثم مسافةٌ لا تنكسر، بخطّ الشيفرة (var(--cds-font-mono-ui, monospace))، لا حرف عربي فيه. وعلى صفحات الأكاديمية العشر في بيان اللقطة بعرضَي 1366 و390 مع الإضافة الحقيقية: 0 عنصرًا يطابقها و0 عنصرًا .cds-inline-code. فلا تغيّر خطّ العربية ولا مقاييسه، ولا رقمًا مقيسًا في القفل. وأُعيد توقيعه بلا إعادة قياس في هـ5-س (القرار 208 (2)): لقطة academy المجدَّدة تحمل القاعدة نفسها بمحدِّدها وكتلة إعلاناتها حرفًا بحرف، وتغيّر اسم ملفها وحده (styles-htvc9ljo.css ← styles-l3r5hn47.css)، ولم يتغيّر في القفل رقمٌ مقيس؛ والمراجع المستقل يتحقّق من ذلك.",
+      "decision": "208 (2)",
+      "date": "٢٦ جمادى الآخرة ١٤٤٨هـ",
+      "stage": "هـ5-د2"
+    },
+    {
+      "file": "sitecss-academy/styles-l3r5hn47.css",
+      "selector": ".cds-inline-code[data-link-continues~=after]:not(:lang(ae),:lang(ar),:lang(arc),:lang(bcc),:lang(bqi),:lang(ckb),:lang(dv),:lang(fa),:lang(glk),:lang(he),:lang(ku),:lang(mzn),:lang(nqo),:lang(pnb),:lang(ps),:lang(sd),:lang(ug),:lang(ur),:lang(yi)):read-only:not(pre code,:is(:lang(ae),:lang(ar),:lang(arc),:lang(bcc),:lang(bqi),:lang(ckb),:lang(dv),:lang(fa),:lang(glk),:lang(he),:lang(ku),:lang(mzn),:lang(nqo),:lang(pnb),:lang(ps),:lang(sd),:lang(ug),:lang(ur),:lang(yi))>[data-link-continues=after],[class~=inline-flex],[class~=inline-block],[class~=flex],[class~=block],[class~=truncate]):after",
+      "reason": "قرار المالك 208 (2)، ٢٦ جمادى الآخرة ١٤٤٨هـ (هـ5-د2): القاعدة لا ترسم حرفًا عربيًّا. محدِّدها ينفي :lang(ar) ولغاتٍ أخرى ذات اتجاهٍ من اليمين إلى اليسار (:not(:lang(...)))، فلا تنطبق على عنصرٍ عربي أصلًا؛ وما ترسمه عنصرٌ زائف (::before أو ::after) محتواه مسافةٌ لا تنكسر (U+00A0) أو فاصلٌ صفري العرض (U+200C) ثم مسافةٌ لا تنكسر، بخطّ الشيفرة (var(--cds-font-mono-ui, monospace))، لا حرف عربي فيه. وعلى صفحات الأكاديمية العشر في بيان اللقطة بعرضَي 1366 و390 مع الإضافة الحقيقية: 0 عنصرًا يطابقها و0 عنصرًا .cds-inline-code. فلا تغيّر خطّ العربية ولا مقاييسه، ولا رقمًا مقيسًا في القفل. وأُعيد توقيعه بلا إعادة قياس في هـ5-س (القرار 208 (2)): لقطة academy المجدَّدة تحمل القاعدة نفسها بمحدِّدها وكتلة إعلاناتها حرفًا بحرف، وتغيّر اسم ملفها وحده (styles-htvc9ljo.css ← styles-l3r5hn47.css)، ولم يتغيّر في القفل رقمٌ مقيس؛ والمراجع المستقل يتحقّق من ذلك.",
+      "decision": "208 (2)",
+      "date": "٢٦ جمادى الآخرة ١٤٤٨هـ",
+      "stage": "هـ5-د2"
+    }
+  ],
   "reference": {
     "B": {
       "ui": {
@@ -3447,7 +3464,7 @@
     },
     "clampFix": {
       "attr": "data-cml-font",
-      "sig": "4fc13afebd563d3fb8dfbbb9033316fa2b4f9ac8b30d0a8a1434f0c9777d8800",
+      "sig": "d108133b4f42d84225901880365fe4e09d7f38c2a5351367592d51e761e00f87",
       "files": {
         "app-point.css": {
           "selectors": [
@@ -3560,12 +3577,6 @@
             "#home-header",
             "#table-of-contents",
             ".build-with",
-            ".c15t-ui-button-Lo5cc",
-            ".c15t-ui-placeholder-eDKsb",
-            ".c15t-ui-root-SIREQ",
-            ".c15t-ui-root-hE9Kz",
-            ".c15t-ui-text-Q2Rdp",
-            ".c15t-ui-widget-tTKyY",
             ".digest-feature-title:is(#content-container .digest-feature-title)",
             ".digest-wins-title:is(#content-container .digest-wins-title)",
             ".dropdown-item",
@@ -3574,9 +3585,7 @@
             ".font-headingsFamily",
             ".font-mono",
             ".font-sans",
-            ".inter_1d81deff-module__CYM0aG__className",
             ".mint-twoslash-popover-pre",
-            ".papermono_89c757f2-module__6aS5zq__className",
             ".pl",
             ".pl-hint-chip",
             ".pl-prompt-box",
@@ -3586,6 +3595,8 @@
             ".ssc-root",
             ".twoslash-popup-docs-tag-name:is(.mint-twoslash-popover .twoslash-popup-docs-tag-name)",
             ":where(h1 small,h2 small,h3 small,h4 small):not(:where([class~=not-prose],[class~=not-prose] *)):is(.prose :where(h1 small,h2 small,h3 small,h4 small):not(:where([class~=not-prose],[class~=not-prose] *)))",
+            "[data-layout-item=toc-item-link]:is(:where([data-layout-item=toc-content][data-look=mono]) [data-layout-item=toc-item]>[data-layout-item=toc-item-link])",
+            "[data-layout-item=toc-title]:is(:where([data-layout-item=toc-content][data-look=mono]) [data-layout-item=toc-title])",
             "code",
             "h1",
             "h1:is(#content-container h1)",

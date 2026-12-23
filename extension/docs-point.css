@@ -29,7 +29,7 @@ html[data-cml="on"][data-cml-route="shell"] .stldocs-root {
    الشاشة بعرضها الأدنى: يُبقيها الموقع (ورقته 2chq5ziq19up1.css) مرسومةً ‎position:absolute‎ مقصوصةً كلّها ‎clip-path:inset(100%)‎ فلا تُرى ولا
    تمرّر، وتُفتح في مجراها داخل الشاشة — صنف فحص الاتجاه 7d57ba911b95 على 390 (المحرّك الحيّ يقلب قواعدها كلّها، والشجرة LTR بقصد) */
 @media (max-width: 47.99rem) {
-  html[data-cml="on"][dir="rtl"] .stldocs-root :is([class^="pr-"], [class*=" pr-"]) [class*="stldocs-expander-margin-shift"] {
+  html[data-cml="on"][data-cml-flip] .stldocs-root :is([class^="pr-"], [class*=" pr-"]) [class*="stldocs-expander-margin-shift"] {
     margin-inline-start: 0 !important;
     margin-left: 0 !important;
   }
@@ -37,9 +37,10 @@ html[data-cml="on"][data-cml-route="shell"] .stldocs-root {
 /* السهم الأيقوني بين بنود مسار التنقّل يُقلب ليشير إلى ما قبله (المسار يجري من اليمين، وأوّلُه «API reference» على أصله)؛ وفي
    عنوان المورد الفرعي (h4: «المورد الأب › المورد») يُقلب متى صار العنوان RTL بترجمته: dir="rtl" يكتبه المحرّك، أو dir="auto"
    حُسم RTL بأول حرفٍ عربي («تجريبي Plugins») — و:dir() داخل :is() المتسامحة فلا تُسقط القاعدة في متصفحٍ لا يعرفها.
-   القلب على الأيقونة وحدها (عنصرٌ مرنٌ في حاويته) */
-html[data-cml="on"][dir="rtl"] .stldocs-root nav ol > li > [data-cds="Icon"],
-html[data-cml="on"] .stldocs-root h4:is([dir="rtl"], [dir="auto"]:dir(rtl)) [data-cds="Icon"] {
+   القلب على الأيقونة وحدها (عنصرٌ مرنٌ في حاويته).
+   ★ (هـ5-د2، ٢٦ جمادى الآخرة ١٤٤٨هـ، R29N §٤) وشرط عنوان h4 معلَّقٌ على سمة القلب كذلك: لا يعمل في صفحةٍ جعلها الموقع من اليمين بنفسه */
+html[data-cml="on"][data-cml-flip] .stldocs-root nav ol > li > [data-cds="Icon"],
+html[data-cml="on"][data-cml-flip] .stldocs-root h4:is([dir="rtl"], [dir="auto"]:dir(rtl)) [data-cds="Icon"] {
   transform: scaleX(-1);
 }
 /* الشيفرة داخل الوصف المعرَّب تبقى LTR معزولةً ولو كان المحرّك المبسّط (v1، بلا rtl-docs.css): «user_ids[]» لا يُرسم «[]user_ids» */
@@ -55,7 +56,7 @@ html[data-cml="on"] .stldocs-root .stldocs-content code {
    أسماء النماذج والأسعار) — فما كان محتواه لاتينيًّا أو شيفرةً يبقى على محاذاته. ولا يُمسّ غير left (center على حاله)، ولا ما خارج النثر.
    والإعلان المهمّ في cml-point يغلب النمط السطري العادي */
 @layer cml-point {
-  html[data-cml="on"][dir="rtl"] .prose :is(td, th):is([style*="text-align:left"], [style*="text-align: left"]) {
+  html[data-cml="on"][data-cml-flip] .prose :is(td, th):is([style*="text-align:left"], [style*="text-align: left"]) {
     text-align: start !important;
   }
 }
@@ -65,7 +66,7 @@ html[data-cml="on"] .stldocs-root .stldocs-content code {
    (RLI…PDI)؛ فالعيب في تركيب الشارة، وتعود منعكسةً كما كانت قبل أن يضيف الموقع السمة (لم يكن الصنف في خط الأساس): الشعار في
    بدايتها يمينًا والاسم يساره. والقاعدة على الغلاف الذي
    أولُ أبنائه الشعار في الرأس والتذييل وحدهما (:has في قاعدةٍ وحدها). والسمة نفسها لا تُمسّ، فبلا الإضافة أو بإطفاء القلب تبقى الشارة كأصلها */
-html[data-cml="on"][dir="rtl"] :is(header, footer) [dir="ltr"]:has(> svg[data-cds="Spark"]:first-child) {
+html[data-cml="on"][data-cml-flip] :is(header, footer) [dir="ltr"]:has(> svg[data-cds="Spark"]:first-child) {
   direction: rtl;
 }
 
@@ -82,6 +83,32 @@ html[data-cml="on"]:not(#cml0#cml1#cml2#cml3) .stldocs-root .stldocs-property .p
   margin-inline: revert-layer;
   border-inline-width: revert-layer;
 }
+
+/* ★ (مراجعة هـ7، ١٣ رجب ١٤٤٨هـ — القرار 269، صنف فحص الاتجاه 01a33eea6939) كتلة الشيفرة بلا رأسٍ داخل خطوةٍ أو بند: زرُّ النسخ فيها مطلقُ الموضع فوق
+   الشيفرة، فكان ينتقل يسارًا مع اتجاه الخطوة فيغطّي أول السطر الأول (5 من 6 كتلٍ في صفحة أداة bash). الشيفرة من اليسار أبدًا، والموقع
+   يحجز لزرّها هامشًا يمينًا، فهو جزيرةٌ من اليسار: موضعُه وهامشُه كالأصل بقيم الموقع نفسها (وعلى الزرّ لا على الكتلة: لا ‎:has()‎ في استثناءات الورقة
+   المولّدة، RULES، هـ6-ب) */
+html[data-cml="on"] .docs-prose .refkit-code-card > .docs-code-copy {
+  direction: ltr;
+  --cml-island: ltr;
+}
+/* ★ (هـ9، ١٤ رجب ١٤٤٨هـ، صنف فحص الاتجاه 58dbd73783b1) لافتة بطاقات النماذج (‎.docs-fan‎) في «نظرة عامة على النماذج»: الموقع نفسه يعلنها
+   ‎dir="ltr"‎، وبطاقاتها موزَّعةٌ من نصفها بـ‎translate: -50%‎، فكان قلبُ الإزاحة وحده يدفعها كلَّها يمينًا بعرض بطاقة: على 390 تخرج اثنتان من
+   أربعٍ من الصورة. فهي جزيرةٌ من اليسار كما أعلنها الموقع */
+html[data-cml="on"] .docs-fan {
+  direction: ltr;
+  --cml-island: ltr;
+}
+/* ★ (مراجعة هـ7) والسطر الصغير تحت القيمة في صندوقَي التوفّر ومعالجة البيانات (dd > small) يكتبه الموقع إنجليزيًّا تحت قيمةٍ معرَّبة: يُقرأ بترتيب
+   نصّه ونقطتُه في آخره، ويبقى في مكانه يمينًا */
+html[data-cml="on"][data-cml-flip] .docs-prose dd:dir(rtl) > small {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+
+/* ★ (مراجعة هـ7، صنف فحص الاتجاه 5df0579c0e7d) شارةُ الطريقة في بطاقات نقاط النهاية (صفحات المرجع الجامعة) مطلقةُ الموضع عند أول البطاقة، واتجاهها
+   هي يُفسِّر موضعَها المنطقي: كانت من اليسار فبقيت يسارًا فوق مسار الطلب والمسافةُ المحجوزة لها يمينًا. فيها أيقونةٌ وحدها، فاتجاهها اتجاه البطاقة */
+html[data-cml="on"][data-cml-flip] .refkit-method-list .refkit-route > .cds-badge { direction: rtl !important; }
 
 /* ★ العلاج النقطي للقصّ مع الخط العربي المضاف (DESIGN-fonts §٤.٦؛ قرار المالك — الخيار ٢، ١٩ ربيع الآخر ١٤٤٨هـ).
    الخطوط العربية المحزومة أعمقُ ذيولًا تحت خط الأساس (ي ن ر و ع ج) من Segoe UI، ووثائق المنصة يقطع السطر الواحد بـ

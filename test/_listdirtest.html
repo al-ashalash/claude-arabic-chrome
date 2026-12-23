@@ -1,0 +1,297 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>listdir test</title>
+<!--
+  ★ (هـ5-م، ٣ رجب ١٤٤٨هـ — إصلاح ب من دراسة رصف، project/study/RASF.md §٧.١ و§١٢) جهة القائمة والاقتباس والجدول في أجوبة Claude.
+  القسم الأول (#frame، خارج ‎.prose‎ فلا يمسّه المحرّك): الإطار الذي قيست به الطريقتان في كروم، ويبقى صفحةَ اختبارٍ دائمة:
+   (m1) ‎unicode-bidi: plaintext‎ مع محاذاةٍ صريحة لجهة الكتلة؛ (m2) سمة dir الكتلة على البند، وترتيبه بطريقةٍ أخرى (dir على فقرته إن كانت).
+   ويُقاس لكلٍّ: موضع ‎::marker‎ من صندوق البند (بالنقر على حافتيه: العلامة جزءٌ من البند في اختبار الإصابة)، وجهة خطّ الاقتباس، والمحاذاة،
+   والحشو المنطقي للأحفاد (قائمةٌ متداخلة)، وترتيب القراءة (الموضع المرئي لأول قويٍّ وآخر قويٍّ في نص البند).
+  القسم الثاني (‎.prose‎): ما يكتبه المحرّك بإصلاح ب. نصوصٌ مؤلَّفة كلها، لا نصّ موقعٍ ولا محادثة.
+  العقد: document.title = "listdir N/N".
+-->
+<style>body{font-family:system-ui,"Noto Sans Arabic",sans-serif;font-size:16px;padding:16px;max-width:820px;margin:auto}
+#tbl{border-collapse:collapse;width:100%;margin-top:12px}
+#tbl td,#tbl th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frame,.prose{width:460px;border:1px dashed #aaa;margin:8px 0}
+#frame ul,#frame ol,.prose ul,.prose ol{padding-inline-start:32px;margin:4px 0;list-style-position:outside}
+#frame ul,.prose ul{list-style-type:disc}
+#frame blockquote,.prose blockquote{border-inline-start:4px solid #888;padding-inline-start:12px;margin:6px 0;display:flex;flex-direction:column}
+#frame p,.prose p{margin:2px 0}
+#frame table,.prose table{border-collapse:collapse;width:100%}
+#frame th,#frame td,.prose th,.prose td{border:1px solid #bbb;padding:2px 6px;text-align:start}
+#frame .gap,.prose .gap{margin-inline-start:24px}
+pre#log{white-space:pre-wrap;direction:ltr;text-align:left;font-size:12px;background:#f6f6f6;padding:6px}
+/* طرق الإطار: يكتبها الإطار نفسه على عناصره، لا المحرّك */
+#frame [data-m="pt-r"]{unicode-bidi:plaintext;text-align:right}
+#frame [data-m="pt-l"]{unicode-bidi:plaintext;text-align:left}
+#frame [data-m="al-r"]{text-align:right}
+#frame [data-m="al-l"]{text-align:left}
+#frame [data-g="lrm"]::before{content:"\200E"}
+#frame [data-g="rlm"]::before{content:"\200F"}
+</style>
+<body>
+<div id="frame"></div>
+<!-- ★ القسم الثاني: جوابٌ مؤلَّف يحكمه المحرّك (بعض جمله من جمل هـ5-ل المؤلَّفة). قبل إصلاح ب كان كل بندٍ وفقرةٍ وخليةٍ يُحكم وحده -->
+<div class="prose" id="pA">
+<p>هذه قائمةٌ عربية فيها بندٌ إنجليزي:</p>
+<ul id="L1"><li>البند الأول من القائمة العربية</li><li id="L1e">Hello friends, please read this note before you start</li><li>البند الثالث عربيٌّ كذلك</li></ul>
+<ul id="L2"><li>The first item is in English</li><li id="L2a">مرحبا بكم في القائمة الإنجليزية مع Claude</li><li id="L2n">Claude Code يعمل في الطرفية مباشرة.</li></ul>
+<ul id="L3"><li>بندٌ عربيٌّ أول</li><li id="L3e">English item that holds a nested list<ul id="L3s"><li>بندٌ متداخلٌ عربي</li><li id="L3se">Another nested English item here</li></ul></li><li>بندٌ عربيٌّ بعده</li></ul>
+<ul id="L4"><li id="L4a"><p>البند الأول فيه فقرةٌ عربية</p></li><li id="L4e"><p id="L4p">An English paragraph inside a list item</p></li></ul>
+<ol id="L5"><li>الخطوة الأولى: افتح الإعدادات</li><li id="L5e">Install the package with npm</li></ol>
+<table id="T1"><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td id="T1a">قيمةٌ عربية في الخلية الأولى من API</td><td>نصٌّ عربيٌّ آخر في الخلية الثانية</td></tr><tr><td>عمودٌ عربي</td><td>وصفٌ عربيٌّ طويل في هذا الصف أيضًا</td></tr></tbody></table>
+<table id="T2"><thead><tr><th>الاسم</th><th>القيمة</th></tr></thead><tbody><tr><td id="T2e">An English cell inside an Arabic table</td><td>عربي</td></tr><tr><td id="T2c" style="text-align:center">centered English cell</td><td>عربي</td></tr></tbody></table>
+<blockquote id="Q1"><p>اقتباسٌ عربيٌّ أوله هذا السطر</p><p id="Q1e">An English paragraph quoted inside an Arabic quote</p></blockquote>
+<!-- ★ (مراجعة هـ5-م) نصٌّ لا يحكم ترتيبَه شيء: شيفرةٌ سطرية وحدها أو عنوانٌ وحده في بندٍ أو خليةٍ أو فقرة اقتباس -->
+<ul id="L6"><li>بندٌ عربيٌّ أول</li><li id="L6c"><code>npm install</code></li><li id="L6u">https://example.com/docs</li></ul>
+<table id="T3"><thead><tr><th>الأمر</th><th>الوصف</th></tr></thead><tbody><tr><td id="T3c"><code>npm test</code></td><td>يشغّل الاختبارات</td></tr></tbody></table>
+<ul id="L8"><li id="L8u">https://example.com</li><li id="L8a">بندٌ عربيٌّ بعد العنوان</li></ul>
+<blockquote id="Q3"><p>اقتباسٌ عربيٌّ أوله هذا السطر</p><p id="Q3c"><code>git push</code></p></blockquote>
+<blockquote id="Q2"><p>Quoted English first paragraph</p><p id="Q2a">ثم فقرةٌ عربيةٌ طويلة في الاقتباس نفسه بعد الفقرة الإنجليزية عن Claude</p></blockquote>
+</div>
+<pre id="log"></pre>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<link rel="stylesheet" href="../extension/base.css">
+<script src="../extension/cml-const.js"></script>
+<script src="../extension/cml-shared.js"></script>
+<script src="../extension/dictionary.js"></script>
+<script src="_chrome-mock.js"></script>
+<script>
+var jsErrors = 0; window.onerror = function () { jsErrors++; };
+var MOCK = makeChromeMock({ session: false });
+Object.assign(MOCK.localStore, { cml_enabled: true, cml_chatrtl: true, cml_rtl: true });
+window.chrome = MOCK.chrome;
+</script>
+<script src="../extension/engine.js"></script>
+<script>
+var tb = document.querySelector("#tbl tbody"), pass = 0, total = 0, LOG = [];
+function check(name, expect, got) {
+  total++; var ok = String(expect) === String(got); if (ok) pass++;
+  var tr = document.createElement("tr");
+  [name, expect, got].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+  var s = document.createElement("td"); s.className = ok ? "ok" : "bad"; s.textContent = ok ? "✓" : "✗"; tr.appendChild(s);
+  tb.appendChild(tr);
+}
+function log(s) { LOG.push(s); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function $(id) { return document.getElementById(id); }
+function h(html) { var t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
+
+// ---------- المقاييس ----------
+// أول سطرٍ في العنصر: مستطيلُ أول عقدة نصٍّ ذات محتوى فيه (لا في قائمةٍ متداخلة)
+function firstTextNode(el) {
+  var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: function (t) {
+    for (var p = t.parentNode; p && p !== el; p = p.parentNode) if (/^(UL|OL)$/.test(p.nodeName)) return NodeFilter.FILTER_REJECT;
+    return /\S/.test(t.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP; } });
+  return tw.nextNode();
+}
+function lineY(el) { var t = firstTextNode(el), r = document.createRange(); r.selectNodeContents(t); var rc = r.getClientRects()[0]; return rc.top + rc.height / 2; }
+// موضع علامة البند: صندوق ‎::marker‎ من المشغّل (serveMarkers في run-tests-cdp.mjs، DOM.getBoxModel): يمين صندوق البند أو يساره.
+// وبلا المشغّل (الصفحة تُفتح يدويًّا) لا ردّ، فتُقرأ «?»
+var MK_ID = 0; window.__cmlMKn = {}; window.__cmlMKq = []; var MK_WAIT = {};
+window.__cmlMKdone = function (id, boxes) { if (MK_WAIT[id]) MK_WAIT[id](boxes); };
+function markerBoxes(lis) {
+  var id = ++MK_ID; window.__cmlMKn[id] = lis;
+  return new Promise(function (res) { MK_WAIT[id] = res; window.__cmlMKq.push({ id: id, n: lis.length }); setTimeout(function () { res(lis.map(function () { return "?"; })); }, 4000); });
+}
+function markerSide(li, box) {
+  if (box === "?") return "?";
+  if (!box) return "-";
+  var b = li.getBoundingClientRect(), sx = window.scrollX, mid = (box[0] + box[1]) / 2 - sx;
+  return mid > b.right - 1 ? "R" : mid < b.left + 1 ? "L" : "in";
+}
+// المحاذاة: أين يقع أول سطرٍ (اتحاد مستطيلات محتوى العنصر على أول سطر، بلا قائمةٍ متداخلة) من صندوق محتواه
+function firstLine(el) {
+  var r = document.createRange(), rects = [];
+  var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: function (t) {
+    for (var p = t.parentNode; p && p !== el; p = p.parentNode) if (/^(UL|OL)$/.test(p.nodeName) || (p.classList && p.classList.contains("gap"))) return NodeFilter.FILTER_REJECT;
+    return /\S/.test(t.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP; } }), t;
+  while ((t = tw.nextNode())) { r.selectNodeContents(t); Array.prototype.push.apply(rects, Array.prototype.slice.call(r.getClientRects())); }
+  var top = Math.min.apply(null, rects.map(function (q) { return q.top; }));
+  var line = rects.filter(function (q) { return q.width > 0 && Math.abs(q.top - top) < 4; });
+  return { left: Math.min.apply(null, line.map(function (q) { return q.left; })), right: Math.max.apply(null, line.map(function (q) { return q.right; })) };
+}
+function alignOf(el) {
+  var rc = firstLine(el), b = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  var left = b.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), right = b.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+  var dl = Math.round(rc.left - left), dr = Math.round(right - rc.right);
+  return dl <= 2 && dr > 2 ? "L" : dr <= 2 && dl > 2 ? "R" : dl <= 2 && dr <= 2 ? "full" : "mid(" + dl + "," + dr + ")";
+}
+// ترتيب القراءة: الموضع المرئي لأول كلمةٍ ذات حرفٍ قوي وآخر كلمةٍ في أول عقدة نص
+function orderOf(el) {
+  var t = firstTextNode(el), s = t.nodeValue, re = /[A-Za-z؀-ۿ]+/g, m, first = null, last = null;
+  while ((m = re.exec(s))) { if (!first) first = [m.index, m[0].length]; last = [m.index, m[0].length]; }
+  function cx(a) { var r = document.createRange(); r.setStart(t, a[0]); r.setEnd(t, a[0] + a[1]); var q = r.getClientRects()[0]; return q.left + q.width / 2; }
+  return cx(first) < cx(last) ? "ltr" : "rtl";
+}
+// الحشو المنطقي لقائمةٍ متداخلة: في أي جهةٍ وقع padding-inline-start
+function padSide(ul) { var cs = getComputedStyle(ul); return parseFloat(cs.paddingRight) > 0 ? "R" : parseFloat(cs.paddingLeft) > 0 ? "L" : "-"; }
+// هامش ‎.gap‎ المنطقي: في أي جهةٍ وقع margin-inline-start
+function gapSide(el) { var cs = getComputedStyle(el); return parseFloat(cs.marginRight) > 0 ? "R" : parseFloat(cs.marginLeft) > 0 ? "L" : "-"; }
+// خطّ الاقتباس
+function barSide(bq) { var cs = getComputedStyle(bq); return parseFloat(cs.borderRightWidth) > 0 ? "R" : parseFloat(cs.borderLeftWidth) > 0 ? "L" : "-"; }
+
+// ---------- الإطار: الطريقتان ----------
+// set(el, {dir, m, g}): يكتب الإطارُ الطريقةَ على عنصره (سمة dir وdata-m للـCSS أعلاه وdata-g للعلامة المولَّدة)
+function set(el, o) {
+  if (!o) return;
+  if ("dir" in o) { if (o.dir === null) el.removeAttribute("dir"); else el.setAttribute("dir", o.dir); }
+  if (o.m) el.setAttribute("data-m", o.m);
+  if (o.g) el.setAttribute("data-g", o.g);
+}
+var EN = "Hello friends, please read this note مرحبا";        // أوله لاتيني وآخره عربي: ترتيبه يُرى من موضع الكلمتين
+var AR = "مرحبا بكم في القائمة العربية Hello";                 // أوله عربي وآخره لاتيني
+var NAME_AR = "Claude Code يعمل في الطرفية مباشرة";             // حكم قاعدة رصف rtl، وأول قويٍّ فيه لاتيني
+// قائمةٌ جهتها side، بندُها الثاني نصّه text، ويُطبَّق على البند opt وعلى فقرته (إن كانت) popt
+function frameList(side, text, opt, wrapP, popt, nested) {
+  var ul = document.createElement(nested === "ol" ? "ol" : "ul");
+  ul.setAttribute("dir", side);
+  var li1 = document.createElement("li"); li1.textContent = side === "rtl" ? "البند الأول من القائمة" : "The first item of the list";
+  var li2 = document.createElement("li");
+  if (wrapP) { var p = document.createElement("p"); p.textContent = text; li2.appendChild(p); set(p, popt); }
+  else li2.textContent = text;
+  if (nested === "nest") {
+    var sub = document.createElement("ul"); var s1 = document.createElement("li"); s1.textContent = side === "rtl" ? "بندٌ متداخل" : "A nested item";
+    sub.appendChild(s1); li2.appendChild(sub);
+  }
+  var gap = document.createElement("span"); gap.className = "gap"; gap.textContent = "x"; li2.appendChild(gap);
+  set(li2, opt); ul.appendChild(li1); ul.appendChild(li2);
+  $("frame").appendChild(ul);
+  return { ul: ul, li: li2, p: wrapP ? li2.firstChild : null, sub: nested === "nest" ? li2.querySelector("ul") : null, gap: gap };
+}
+var FR = {};
+async function measureFrame() {
+  var M = {
+    // بندٌ إنجليزي في قائمةٍ عربية (جهة الكتلة rtl)
+    "en-in-ar base(dir=ltr)": frameList("rtl", EN, { dir: "ltr" }, false, null, "nest"),
+    "en-in-ar m1(dir=ltr+pt)": frameList("rtl", EN, { dir: "ltr", m: "pt-r" }, false, null, "nest"),
+    "en-in-ar m1(inherit+pt)": frameList("rtl", EN, { m: "pt-r" }, false, null, "nest"),
+    "en-in-ar m2(dir=rtl)": frameList("rtl", EN, { dir: "rtl" }, false, null, "nest"),
+    "en-in-ar m2(dir=rtl+pt)": frameList("rtl", EN, { dir: "rtl", m: "pt-r" }, false, null, "nest"),
+    // بندٌ عربي في قائمةٍ إنجليزية (جهة الكتلة ltr)
+    "ar-in-en base(dir=rtl)": frameList("ltr", AR, { dir: "rtl" }, false, null, "nest"),
+    "ar-in-en m1(inherit+pt)": frameList("ltr", AR, { m: "pt-l" }, false, null, "nest"),
+    "ar-in-en m2(dir=ltr+pt)": frameList("ltr", AR, { dir: "ltr", m: "pt-l" }, false, null, "nest"),
+    // قائمةٌ مرقّمة
+    "ol en-in-ar base": frameList("rtl", EN, { dir: "ltr" }, false, null, "ol"),
+    "ol en-in-ar m2(dir=rtl+pt)": frameList("rtl", EN, { dir: "rtl", m: "pt-r" }, false, null, "ol"),
+    // li > p
+    "li>p en-in-ar base": frameList("rtl", EN, { dir: "ltr" }, true, { dir: "ltr" }),
+    "li>p en-in-ar m1(pt on li and p)": frameList("rtl", EN, { m: "pt-r" }, true, { m: "pt-r" }),
+    "li>p en-in-ar m2(li rtl, p ltr+align)": frameList("rtl", EN, { dir: "rtl" }, true, { dir: "ltr", m: "al-r" }),
+    // اسمٌ لاتيني أول جملةٍ عربية في قائمةٍ إنجليزية: حكم القاعدة rtl وأول قويٍّ لاتيني
+    "name-ar-in-en m2(dir=ltr+pt)": frameList("ltr", NAME_AR, { dir: "ltr", m: "pt-l" }),
+    "name-ar-in-en m2(dir=ltr+pt+rlm)": frameList("ltr", NAME_AR, { dir: "ltr", m: "pt-l", g: "rlm" }),
+    "name-ar-in-en base(dir=rtl)": frameList("ltr", NAME_AR, { dir: "rtl" })
+  };
+  // الضابط: العلامة مخفيةً لا يُصاب البند خارج صندوقه
+  var ctl = frameList("rtl", EN, { dir: "ltr" }); ctl.ul.style.listStyle = "none";
+  var out = {}, keys = Object.keys(M), boxes = await markerBoxes(keys.map(function (k) { return M[k].li; }).concat([ctl.li]));
+  keys.forEach(function (k, i) {
+    var x = M[k], el = x.li;
+    var r = { marker: markerSide(el, boxes[i]), align: alignOf(x.p || el), order: orderOf(x.p || el), dirCS: getComputedStyle(el).direction,
+      gap: gapSide(x.gap), pad: x.sub ? padSide(x.sub) : "" };
+    out[k] = r;
+    log(k + " :: marker " + r.marker + " | align " + r.align + " | order " + r.order + " | direction " + r.dirCS + " | gap " + r.gap + (r.pad ? " | nestedPad " + r.pad : ""));
+  });
+  out.ctl = markerSide(ctl.li, boxes[keys.length]);
+  log("control (list-style none) :: marker " + out.ctl);
+  // الاقتباس: فقرةٌ إنجليزية في اقتباسٍ عربي
+  function frameQuote(bqDir, popt) {
+    var bq = document.createElement("blockquote"); bq.setAttribute("dir", bqDir);
+    var p1 = document.createElement("p"); p1.textContent = "اقتباسٌ عربي أوله هذا السطر"; var p2 = document.createElement("p"); p2.textContent = EN;
+    set(p2, popt); bq.appendChild(p1); bq.appendChild(p2); $("frame").appendChild(bq); return { bq: bq, p: p2 };
+  }
+  var Q = { "quote base(p ltr)": frameQuote("rtl", { dir: "ltr" }), "quote m1(p pt)": frameQuote("rtl", { m: "pt-r" }), "quote m2(p ltr+align)": frameQuote("rtl", { dir: "ltr", m: "al-r" }) };
+  Object.keys(Q).forEach(function (k) {
+    var x = Q[k], r = { bar: barSide(x.bq), align: alignOf(x.p), order: orderOf(x.p) };
+    out[k] = r; log(k + " :: bar " + r.bar + " | align " + r.align + " | order " + r.order);
+  });
+  // الجدول: رأسٌ إنجليزي في جوابٍ عربي (الجدول rtl بأول نصّه؟ لا: أول نصّه إنجليزي فجهته ltr) وخليةٌ عربية فيه؛ والعكس
+  function frameTable(tDir, head, cell, copt) {
+    var t = document.createElement("table"); t.setAttribute("dir", tDir);
+    t.innerHTML = "<thead><tr><th></th><th></th></tr></thead><tbody><tr><td></td><td></td></tr></tbody>";
+    var th = t.querySelectorAll("th"), td = t.querySelectorAll("td");
+    th[0].textContent = head[0]; th[1].textContent = head[1]; td[0].textContent = cell; td[1].textContent = "x";
+    set(td[0], copt); $("frame").appendChild(t);
+    return { t: t, td: td[0], th: th[0] };
+  }
+  var T = {
+    "table en-head: ar cell base(dir=rtl)": frameTable("ltr", ["Name", "Value"], AR, { dir: "rtl" }),
+    "table en-head: ar cell m1(pt)": frameTable("ltr", ["Name", "Value"], AR, { m: "pt-l" }),
+    "table en-head: ar cell m2(rtl+align)": frameTable("ltr", ["Name", "Value"], AR, { dir: "rtl", m: "al-l" }),
+    "table ar-head: en cell base(dir=ltr)": frameTable("rtl", ["الاسم", "القيمة"], EN, { dir: "ltr" }),
+    "table ar-head: en cell m1(pt)": frameTable("rtl", ["الاسم", "القيمة"], EN, { m: "pt-r" }),
+    "table ar-head: en cell m2(ltr+align)": frameTable("rtl", ["الاسم", "القيمة"], EN, { dir: "ltr", m: "al-r" })
+  };
+  Object.keys(T).forEach(function (k) {
+    var x = T[k], r = { col0: x.th.getBoundingClientRect().left < x.t.querySelectorAll("th")[1].getBoundingClientRect().left ? "L" : "R",
+      align: alignOf(x.td), order: orderOf(x.td), pad: (function () { var cs = getComputedStyle(x.td); return cs.paddingLeft + "," + cs.paddingRight; })() };
+    out[k] = r; log(k + " :: firstColumn " + r.col0 + " | align " + r.align + " | order " + r.order);
+  });
+  return out;
+}
+
+(async function () {
+  await wait(500);
+  FR = await measureFrame();
+  // ---------- الإطار: الأرقام التي اختير بها الطريق (كروم 159) ----------
+  var F = function (k, f) { return FR[k][f]; };
+  check("★ (هـ5-م) الإطار: علامة البند تتبع خاصية direction لا plaintext — dir البند الخاص (ltr) مع plaintext: العلامة يسارًا في قائمةٍ عربية؛ وبجهة القائمة مع plaintext: يمينًا والترتيب ltr والمحاذاة يمينًا",
+    "L|R|R|ltr|R", F("en-in-ar m1(dir=ltr+pt)", "marker") + "|" + F("en-in-ar m2(dir=rtl+pt)", "marker") + "|" + F("en-in-ar m2(dir=rtl+pt)", "align") + "|" + F("en-in-ar m2(dir=rtl+pt)", "order") + "|" + F("en-in-ar m2(dir=rtl+pt)", "pad"));
+  check("★ (هـ5-م) الإطار: dir الكتلة وحده يُضيع ترتيب البند (rtl)، وplaintext وحده يحكم بأول قويٍّ فيُخطئ «Claude Code يعمل…» (ltr)، وعلامةٌ مولَّدة في ‎::before‎ تصلحه (rtl) والعلامة يسارًا",
+    "rtl|ltr|rtl|L", F("en-in-ar m2(dir=rtl)", "order") + "|" + F("name-ar-in-en m2(dir=ltr+pt)", "order") + "|" + F("name-ar-in-en m2(dir=ltr+pt+rlm)", "order") + "|" + F("name-ar-in-en m2(dir=ltr+pt+rlm)", "marker"));
+  check("الإطار: الهامش المنطقي لعنصرٍ سطري داخل بندٍ plaintext يتبع direction (جهة القائمة) لا ترتيب النص؛ وli > p بالطريقة (m2): العلامة يمينًا والمحاذاة يمينًا والترتيب ltr",
+    "R|R|R|ltr", F("en-in-ar m2(dir=rtl+pt)", "gap") + "|" + F("li>p en-in-ar m2(li rtl, p ltr+align)", "marker") + "|" + F("li>p en-in-ar m2(li rtl, p ltr+align)", "align") + "|" + F("li>p en-in-ar m2(li rtl, p ltr+align)", "order"));
+  check("الإطار: الاقتباس (خطّه يمينًا) والجدول (عموده الأول في جهته) بالطريقة (m2): المحاذاة جهة الكتلة والترتيب من النص",
+    "R|R|ltr|L|L|rtl", F("quote m2(p ltr+align)", "bar") + "|" + F("quote m2(p ltr+align)", "align") + "|" + F("quote m2(p ltr+align)", "order") + "|" + F("table en-head: ar cell m2(rtl+align)", "col0") + "|" + F("table en-head: ar cell m2(rtl+align)", "align") + "|" + F("table en-head: ar cell m2(rtl+align)", "order"));
+  check("الإطار: الضابط — قائمةٌ بلا علامة لا صندوق لعلامتها", "-", FR.ctl);
+  // ---------- المحرّك: إصلاح ب على الجواب المؤلَّف ----------
+  var ids = ["L1e", "L2a", "L2n", "L3e", "L3se", "L4e", "L5e"], bx = await markerBoxes(ids.map($)), MK = {};
+  ids.forEach(function (id, i) { MK[id] = markerSide($(id), bx[i]); });
+  check("★ (هـ5-م) قائمةٌ عربية فيها بندٌ إنجليزي: نقطته يمين كإخوته، ومحاذاته يمين، ويُقرأ من اليسار", "R|R|ltr", MK.L1e + "|" + alignOf($("L1e")) + "|" + orderOf($("L1e")));
+  check("★ (هـ5-م) قائمةٌ إنجليزية فيها بندٌ عربي: نقطته يسار كإخوته، ومحاذاته يسار، ويُقرأ من اليمين", "L|L|rtl", MK.L2a + "|" + alignOf($("L2a")) + "|" + orderOf($("L2a")));
+  check("★ (هـ5-م) وبندٌ عربي أوله اسمٌ لاتيني في قائمةٍ إنجليزية: نقطته يسار، ويُقرأ من اليمين بقاعدة رصف (العلامة المولَّدة)", "L|rtl", MK.L2n + "|" + orderOf($("L2n")));
+  check("★ (هـ5-م) قائمةٌ متداخلة: البند الإنجليزي ذو القائمة المتداخلة نقطته يمين، والمتداخلة العربية جهتها من أول نصّها (حشوها يمين) وبندها الإنجليزي نقطته يمين",
+    "R|ltr|R|R", MK.L3e + "|" + orderOf($("L3e")) + "|" + padSide($("L3s")) + "|" + MK.L3se);
+  check("★ (هـ5-م) بندٌ نصّه في فقرة (li > p) في قائمةٍ عربية: نقطته يمين، وفقرته محاذاتها يمين وتُقرأ من اليسار", "R|R|ltr", MK.L4e + "|" + alignOf($("L4p")) + "|" + orderOf($("L4p")));
+  check("★ (هـ5-م) قائمةٌ مرقّمة عربية فيها بندٌ إنجليزي: رقمه يمين", "R|R", MK.L5e + "|" + alignOf($("L5e")));
+  function col0(t) { var th = t.rows[0].cells; return th[0].getBoundingClientRect().left < th[1].getBoundingClientRect().left ? "L" : "R"; }
+  check("★ (هـ5-م) جدولٌ رأسه إنجليزي وأكثر خلاياه عربية: جهته من أول نصّه (عموده الأول يسار)، والخلية العربية محاذاتها يسار وتُقرأ من اليمين", "L|L|rtl", col0($("T1")) + "|" + alignOf($("T1a")) + "|" + orderOf($("T1a")));
+  check("★ (هـ5-م) جدولٌ رأسه عربي فيه خليةٌ إنجليزية: عموده الأول يمين، والخلية محاذاتها يمين وتُقرأ من اليسار؛ ومحاذاة العمود الصريحة (وسط) تبقى", "R|R|ltr|center",
+    col0($("T2")) + "|" + alignOf($("T2e")) + "|" + orderOf($("T2e")) + "|" + getComputedStyle($("T2c")).textAlign);
+  check("★ (هـ5-م) اقتباسٌ عربي فيه فقرةٌ إنجليزية: خطّه يمين، والفقرة محاذاتها يمين وتُقرأ من اليسار", "R|R|ltr", barSide($("Q1")) + "|" + alignOf($("Q1e")) + "|" + orderOf($("Q1e")));
+  check("★ (هـ5-م) اقتباسٌ أوله فقرةٌ إنجليزية ثم عربية طويلة: جهته من أول نصّه (خطّه يسار)، والفقرة العربية محاذاتها يسار وتُقرأ من اليمين", "L|L|rtl", barSide($("Q2")) + "|" + alignOf($("Q2a")) + "|" + orderOf($("Q2a")));
+  var bx6 = await markerBoxes([$("L6c"), $("L6u")]);
+  check("★ (مراجعة هـ5-م) نصٌّ لا يحكم ترتيبَه شيء يأخذ جهة كتلته: بندٌ شيفرته وحدها وبندٌ عنوانه وحده في قائمةٍ عربية نقطتاهما يمين ومحاذاتهما يمين، وخليةٌ شيفرتها وحدها في جدولٍ عربي وفقرةٌ شيفرتها وحدها في اقتباسٍ عربي محاذاتهما يمين",
+    "R|R|R|R|R|R", markerSide($("L6c"), bx6[0]) + "|" + alignOf($("L6c")) + "|" + markerSide($("L6u"), bx6[1]) + "|" + alignOf($("L6u")) + "|" + alignOf($("T3c")) + "|" + alignOf($("Q3c")));
+  var bx7 = await markerBoxes([$("L4a"), $("L8u"), $("L8a")]);
+  check("★ (مراجعة هـ5-م) قائمةٌ عربية بفقرات (li > p): نقطة البند العربي يمين كإخوته؛ وقائمةٌ أول بنودها عنوانٌ وحده جهتها من البند العربي بعده، فنقطتا البندين يمين",
+    "R|R|R", markerSide($("L4a"), bx7[0]) + "|" + markerSide($("L8u"), bx7[1]) + "|" + markerSide($("L8a"), bx7[2]));
+  var TXT0 = "Hello friends, please read this note before you start";
+  check("★ (هـ5-م) لا يُكتب في نص الجواب شيء: نصّ البند كما هو، والعلامة المولَّدة لا تدخل التحديد ولا النسخ", "1|1",
+    ($("L1e").textContent === TXT0 ? 1 : 0) + "|" + (function () { var sel = getSelection(), r = document.createRange(); r.selectNodeContents($("L1e")); sel.removeAllRanges(); sel.addRange(r); var t = sel.toString(); sel.removeAllRanges(); return t === TXT0 ? 1 : 0; })());
+  // ★ (مراجعة هـ5-م) ومع «ضبط الطرفين» في إعدادات القراءة: البند المختلط وفقرته مضبوطان كسائر الجواب، وآخر سطرٍ فيهما في جهة الكتلة
+  MOCK.localStore.cml_read_align = "justify"; MOCK.fireChanged({ cml_read_align: { newValue: "justify" } }, "local");
+  await wait(300);
+  function tal(el) { var cs = getComputedStyle(el); return cs.textAlign + "/" + cs.textAlignLast; }
+  check("★ (مراجعة هـ5-م) ومع «ضبط الطرفين» في إعدادات القراءة: البند الإنجليزي في القائمة العربية وفقرة الاقتباس الإنجليزية مضبوطان وآخر سطرهما يمين، والبند العربي في القائمة الإنجليزية آخر سطره يسار، والفقرة العادية مضبوطة كما كانت",
+    "align|justify/right|justify/right|justify/left|justify/auto",
+    ((document.documentElement.getAttribute("data-cml-read") || "").indexOf("align") >= 0 ? "align" : "-") + "|" + tal($("L1e")) + "|" + tal($("Q1e")) + "|" + tal($("L2a")) + "|" + tal($("Q1").firstElementChild));
+  MOCK.localStore.cml_read_align = "site"; MOCK.fireChanged({ cml_read_align: { newValue: "site" } }, "local");
+  await wait(300);
+  MOCK.localStore.cml_chatrtl = false; MOCK.fireChanged({ cml_chatrtl: { newValue: false } }, "local");
+  await wait(300);
+  check("★ (هـ5-م) وبإطفاء «اتجاه المحادثة» لا يبقى dir ولا سمةٌ من سمات إصلاح ب على الجواب", "0|0|0",
+    document.querySelectorAll("#pA [dir]").length + "|" + document.querySelectorAll("#pA [data-cml-ord]").length + "|" + document.querySelectorAll("#pA [data-cml-al]").length);
+  $("log").textContent = LOG.join("\n");
+  $("frame").style.display = "none";   // نص الإطار لا يُطبع في ‎--dump‎ (الطباعة تقصّ أوّله)
+  check("لا أخطاء JS غير ملتقطة", "0", jsErrors);
+  document.title = "listdir " + pass + "/" + total;
+})();
+</script>
+</body>
+</html>

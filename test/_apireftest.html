@@ -306,7 +306,7 @@ var H = document.documentElement;
   // الموقع — كان يُلغى فيها أيضًا فتنزاح الشجرة 24px يمينًا (صنف فحص الاتجاه 7d57ba911b95). والحشوة المقلوبة مكتوبةٌ كما يكتبها القلب (منطقية)
   var fr = document.createElement("iframe");
   fr.style.cssText = "width:390px;height:320px;border:0";
-  fr.srcdoc = '<!doctype html><html data-cml="on" dir="rtl"><head><link rel="stylesheet" href="' +
+  fr.srcdoc = '<!doctype html><html data-cml="on" data-cml-flip dir="rtl"><head><link rel="stylesheet" href="' +
     new URL("../extension/docs-point.css", document.baseURI).href + '"><style>:root{--stldocs-expander-margin-shift:24px}body{margin:0}' +
     '.p-8{padding:32px}.pr-2{padding-inline-end:8px}.-mx-\\(--stldocs-expander-margin-shift\\){margin-inline:calc(var(--stldocs-expander-margin-shift) * -1)}' +
     '.-ml-\\(--stldocs-expander-margin-shift\\){margin-left:calc(var(--stldocs-expander-margin-shift) * -1)}</style></head><body><div class="stldocs-root">' +
@@ -329,7 +329,7 @@ var H = document.documentElement;
   };
   var fl = document.createElement("iframe");
   fl.style.cssText = "width:600px;height:240px;border:0";
-  fl.srcdoc = '<!doctype html><html data-cml="on" dir="rtl"><head><link rel="stylesheet" href="' +
+  fl.srcdoc = '<!doctype html><html data-cml="on" data-cml-flip dir="rtl"><head><link rel="stylesheet" href="' +
     new URL("../extension/docs-point.css", document.baseURI).href + '"><style>body{margin:0}.flex{display:flex;align-items:flex-start}' +
     '.inline-flex{display:inline-flex}</style></head><body><header><a href="#">' + LOCK("lkH") + "</a></header><main>" + LOCK("lkM") +
     "<footer>" + LOCK("lkF") + "</footer></main></body></html>";
@@ -350,6 +350,7 @@ var H = document.documentElement;
   if (ld) {
     ld.documentElement.setAttribute("data-cml", "on");
     ld.documentElement.removeAttribute("dir");
+    ld.documentElement.removeAttribute("data-cml-flip");   // (هـ3) المحرّك يرفع سمة القلب مع dir
     lockRtlOff.push(lk("lkH"));
     ld.documentElement.setAttribute("dir", "ltr");
     lockRtlOff.push(lk("lkF"));

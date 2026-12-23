@@ -34,6 +34,8 @@ td,th{border:1px solid #ccc;padding:6px 8px;font-size:14px;text-align:right}
       <tr><td>console-sidebar-expanded</td><td>Preferences</td></tr><tr><td>user-sidebar-visible-on-load</td><td>Preferences</td></tr></tbody></table></div>
     <div class="intercom-interblocks-table" id="blkBom"><table><tbody><tr><th id="thBom1">Plan</th><th id="thBom2">Seats</th></tr>
       <tr><td id="tdBom">Monthly</td><td>Annual</td></tr></tbody></table></div>
+    <div id="colBox" style="width:420px;padding:0 12px;border:1px solid #ccc"><h1 dir="auto" class="DocsCollection_title__Zq" id="colLat" style="font-size:24px">Claude</h1>
+      <h1 dir="auto" class="DocsCollection_title__Zq" id="colAr" style="font-size:24px">Contact Support</h1></div>
     <div class="DocsArticleBody_body__T"><div class="intercom-interblocks-table" id="wrapM" style="overflow-x:auto;width:300px">
       <table id="tblM" style="margin:0 -20px;width:100%"><tbody><tr><td>Purpose</td><td>Security</td></tr></tbody></table></div></div>
   </article></div>
@@ -106,6 +108,11 @@ function wrap() { return document.querySelector("#__next > div[dir]"); }
   check("★ (ر5-ج) جدولٌ معرَّب الرؤوس لاتينيُّ أغلب النص: غلافه RTL وعموده الأول يمين الثاني، والخلية اللاتينية LTR", "rtl/true/ltr",
         getComputedStyle($("blkCk")).direction + "/" + ($("thCk1").getBoundingClientRect().left > $("thCk2").getBoundingClientRect().left) + "/" +
         getComputedStyle($("blkCk").querySelector("td")).direction);
+  // ★ (هـ5-م، ٣ رجب ١٤٤٨هـ — إصلاح ب في الخلايا) الخلية اللاتينية في الجدول المعرَّب تبقى LTR بترتيبها ومحاذاتها جهة جدولها (يمين)؛ والجدول الإنجليزي
+  // كلّه على حاله: لا سمة محاذاةٍ على خلاياه
+  check("★ (هـ5-م) خليةٌ لاتينية في جدولٍ معرَّب: LTR ومحاذاتها يمين جهةَ جدولها؛ والخلية الإنجليزية بجوار «API الرسائل» كذلك؛ وخلايا الجدول الإنجليزي كلّه بلا محاذاةٍ منّا",
+        "ltr/right/ltr/right/0", getComputedStyle($("blkCk").querySelector("td")).direction + "/" + getComputedStyle($("blkCk").querySelector("td")).textAlign + "/" +
+        getComputedStyle($("tdEn")).direction + "/" + getComputedStyle($("tdEn")).textAlign + "/" + $("blkBom").querySelectorAll("[data-cml-al]").length);
   // ★ (ر5-ج، المراجعة المستقلة E8) جدولٌ إنجليزي كلّه في نصّه محرف U+FEFF (من مدى أشكال العرض العربية وليس حرفًا): يبقى على اتجاهه هو
   // (dir=auto بأول حرفٍ قويّ فيه ⇒ LTR، وعموده الأول يسار الثاني) — كان المدى كلّه يُعدّ تعريبًا فيأخذ الجدول اتجاه الصفحة
   check("★ (ر5-ج) جدولٌ إنجليزي كلّه فيه U+FEFF شارد: يبقى LTR وعموده الأول يسار الثاني", "ltr/true/true",
@@ -114,6 +121,13 @@ function wrap() { return document.querySelector("#__next > div[dir]"); }
   // ★ (ر5-ج) قالب المقالات (DocsArticleBody_body): الجدول يبدأ عند حافّة غلافه الذي يمرّر — الهامش السالب (نسخة الورقة المولَّدة) يُلغى
   check("★ (ر5-ج) جدولٌ في غلافٍ يمرّر داخل متن المقالة: يبدأ عند حافّته اليمنى (لا هامش سالب يخرجه عنها)", "0/0",
         Math.round($("wrapM").getBoundingClientRect().right - $("tblM").getBoundingClientRect().right) + "/" + parseFloat(getComputedStyle($("tblM")).marginRight));
+  // ★ (هـ3، ٢٥ جمادى الآخرة ١٤٤٨هـ، R27 F2) عنوان صفحة المجموعة بـdir="auto" من الموقع: اللاتيني كله («Claude»، لا يُترجم) يُحاذى يمين صندوقه
+  // كالعربي، ونصّه LTR كما هو؛ والعربي RTL في موضعه (فراغ يمينه صفر)
+  (function () {
+    var edge = function (id) { var r = document.createRange(); r.selectNodeContents($(id)); var t = r.getBoundingClientRect(), b = $(id).getBoundingClientRect(); return Math.round(b.right - t.right) + ":" + Math.round(t.left - b.left > 0 ? 1 : 0); };
+    check("★ (هـ3، R27 F2) عنوان مجموعةٍ لاتينيٌّ كله بـdir=\"auto\" يمين صندوقه (فراغ يمينه 0) ونصّه LTR، والعربي بجواره يمينه كذلك RTL", "0:1/ltr/0:1/rtl/Claude",
+          edge("colLat") + "/" + getComputedStyle($("colLat")).direction + "/" + edge("colAr") + "/" + getComputedStyle($("colAr")).direction + "/" + $("colLat").textContent);
+  })();
   // ★ (ج-١) العزل بـRLI يرتّب «API» يمين «الرسائل» — بـFSI كانت يسارها لأنها أول حرفٍ قويّ
   (function () {
     var tn = $("thApi").firstChild, tx = tn && tn.nodeValue || "", ia = tx.indexOf("API"), ib = tx.indexOf("الرسائل");

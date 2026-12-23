@@ -4,7 +4,8 @@
 // credentials:"omit" يحمل ملفات تعريف الارتباط ويقرأ بيانات الحساب. والوعد في «حول» أن الإضافة لا ترسل شيئًا من عند المستخدم؛ وكان يحفظه انضباط الكود وحده.
 // فهذه البوابة تُخفق متى:
 //   ١) نداءُ fetch( (مجرّدًا أو عضوًا: self.fetch( وglobalThis.fetch(…) وسيطُه الثاني ليس كائنًا حرفيًّا فيه credentials: "omit" في مستواه الأعلى،
-//      ما لم يكن وسيطه الأول chrome.runtime.getURL(…) (ملفٌّ من الحزمة نفسها)؛
+//      ومعه redirect: "error" (هـ3، R24D2 §٢: لا يتبع تحويلًا إلى أصلٍ آخر)، كلاهما الأخير بلا نشرٍ ولا مفتاحٍ محسوبٍ بعده،
+//      ما لم يكن وسيطه الأول chrome.runtime.getURL(…) نفسه (ملفٌّ من الحزمة؛ وهو في متغيّرٍ لا يُعرف فتلزمه القاعدة)؛
 //   ٢) أو ذُكر fetch في الكود بلا نداء (إسنادٌ يتجاوز القاعدة) إلا بعد typeof؛
 //   ٣) أو ذُكرت واجهة طلبٍ أخرى لا تحكمها القاعدة: XMLHttpRequest وsendBeacon وEventSource وWebSocket.
 // والتعليقات ونصوص السلاسل والتعابير النمطية لا تُحسب (مقطِّعٌ صغير يكفي كود الإضافة المكتوب باليد؛ والقواميس المولَّدة سلسلةٌ واحدة في JSON.parse).
@@ -97,6 +98,27 @@ function omitWins(props) {
   const k = props.map((p) => CRED.test(p)).lastIndexOf(true);
   return k >= 0 && OMIT.test(props[k]) && !props.slice(k + 1).some((p) => /^(?:\.\.\.|\[)/.test(p));
 }
+// ★ (هـ3، ٢٥ جمادى الآخرة ١٤٤٨هـ، R24D2 §٢) ومنع التحويل بالقاعدة نفسها: redirect: "error" هو الأخير في الكائن الحرفي، ولا يتلوه نشرٌ أو مفتاحٌ محسوب
+// يبدّله (ومعه المختصرة ‎{ redirect }‎ متغيّرًا لا يُعرف): طلبٌ إلى أصلٍ آخر لا يتبع تحويلًا صامتًا إلى ما لم يُقَس
+const NOREDIR = /^(?:redirect|"redirect"|'redirect')\s*:\s*(["'])error\1$/;
+const REDIR = /^(?:redirect|"redirect"|'redirect')\s*(?::|$)/;
+function noRedirWins(props) {
+  const k = props.map((p) => REDIR.test(p)).lastIndexOf(true);
+  return k >= 0 && NOREDIR.test(props[k]) && !props.slice(k + 1).some((p) => /^(?:\.\.\.|\[)/.test(p));
+}
+// ★ (مراجعة هـ3) والإعفاء للوسيط الأول إذا كان كلُّه نداءً واحدًا chrome.runtime.getURL(…): كان يكفي أن يبدأ به، فيمرّ
+// ‎chrome.runtime.getURL("a") && u‎ و‎chrome.runtime.getURL("a").concat(u)‎ وهما رابطٌ إلى غير الحزمة. فالقوس المغلق لهذا النداء آخرُ الوسيط
+function pkgCall(a) {
+  const t = (a || "").trim(), h = /^chrome\.runtime\.getURL\s*\(/.exec(t);
+  if (!h) return false;
+  const m = maskJs(t); let depth = 0;
+  for (let k = h[0].length - 1; k < m.code.length; k++) {
+    const ch = m.code[k];
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") { depth--; if (depth === 0) return k === m.code.length - 1; }
+  }
+  return false;
+}
 const NET = /^(["'`])(?:fetch|XMLHttpRequest|sendBeacon|EventSource|WebSocket)\1$/;
 const lineOf = (src, i) => src.slice(0, i).split("\n").length;
 
@@ -115,10 +137,11 @@ export function fetchViolations(src) {
     }
     const args = callArgs(m, k);
     if (!args) { out.push({ line: lineOf(src, at), why: "نداء fetch لا يُغلق" }); continue; }
-    if (/^chrome\.runtime\.getURL\s*\(/.test((args[0] || "").trim())) continue;
+    if (pkgCall(args[0])) continue;
     const opt = args[1];
-    if (opt && isObjectLiteral(opt) && omitWins(topProps(opt))) continue;
-    out.push({ line: lineOf(src, at), why: "نداء fetch بلا credentials: \"omit\" في كائن خياراته (وليس ملفًّا من الحزمة بـchrome.runtime.getURL)" });
+    const props = opt && isObjectLiteral(opt) ? topProps(opt) : null;
+    if (!props || !omitWins(props)) { out.push({ line: lineOf(src, at), why: "نداء fetch بلا credentials: \"omit\" في كائن خياراته (وليس ملفًّا من الحزمة بـchrome.runtime.getURL)" }); continue; }
+    if (!noRedirWins(props)) out.push({ line: lineOf(src, at), why: "نداء fetch بلا redirect: \"error\" في كائن خياراته بجوار credentials: \"omit\" (وليس ملفًّا من الحزمة بـchrome.runtime.getURL)" });
   }
   // ★ (مراجعة ر24-د2) والفهرس النصّي (self["fetch"](…)) يُخفي الاسم عن المقطِّع لأنه سلسلة: قوسان مربّعان في الكود لا يحويان إلا سلسلةً هي اسم واجهة طلب
   const brk = /\[\s*(["'`])[^"'`\n]*\1\s*\]/g;
@@ -142,6 +165,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const { EXT } = await import("./paths.mjs");
   const bad = scanDir(EXT);
   for (const b of bad) console.error(`✗ ${b.file}:${b.line} ${b.why}`);
-  console.log(bad.length ? `✗ بوابة الجلب: ${bad.length} مخالفة` : "✓ بوابة الجلب: كل fetch في الإضافة بلا اعتماد أو من الحزمة");
+  console.log(bad.length ? `✗ بوابة الجلب: ${bad.length} مخالفة` : "✓ بوابة الجلب: كل fetch في الإضافة بلا اعتماد ولا تحويل، أو من الحزمة");
   process.exit(bad.length ? 1 : 0);
 }

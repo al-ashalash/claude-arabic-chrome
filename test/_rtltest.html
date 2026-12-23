@@ -107,13 +107,93 @@ ad("margin المتناظرة لا شأن للاتجاه بها", "margin", "0 8
 ad("border-radius غير المتناظرة: أربع زوايا منطقية", "border-radius", "4px 8px", "flip border-start-start-radius:4px; border-start-end-radius:8px; border-end-end-radius:4px; border-end-start-radius:8px");
 ad("border-radius الإهليلجية لا تُقلب", "border-radius", "4px / 8px", "unflippable radius-elliptical");
 ad("text-align:left تصير start (لا right)", "text-align", "left", "flip text-align:start");
-ad("float:left فيزيائي احتياطًا ثم منطقي", "float", "left", "flip float:right; float:inline-start");
+// (هـ5-ج) بلا احتياط كروم 102–117: المنطقي وحده (minimum_chrome_version 120، فالفيزيائي قبله كان ميتًا)
+ad("float:left منطقيٌّ وحده بلا فيزيائيٍّ قبله", "float", "left", "flip float:inline-start");
+ad("clear:right منطقيٌّ وحده بلا فيزيائيٍّ قبله", "clear", "right", "flip clear:inline-end");
 ad("translateX بقيمة حرفية يُقلب في موضعه", "transform", "translateX(-50%)", "flip transform:translateX(50%)");
 ad("متغيّر الإزاحة السينية يُقلب عند تصريحه بلفّ calc", "--tw-translate-x", "calc(var(--spacing) * -4)", "flip --tw-translate-x:calc(calc(var(--spacing) * -4) * -1)");
 ad("استعمال متغيّر الإزاحة لا يُقلب ثانيةً (لا قلب مزدوج)", "translate", "var(--tw-translate-x) var(--tw-translate-y)", "null");
 ad("var() عارية قد تكون متغيّر تبديل — لا قلب أعمى", "translate", "var(--_prose-noscope) 0 .1em", "unflippable translate-keyword");
-ad("ظلّ بإزاحة سينية يُحصى للطبيب ولا يُقلب", "box-shadow", "2px 4px 6px #000", "unflippable shadow");
+ad("★ (هـ5-ي) ظلّ بإزاحة سينية صريحة يُقلب بنفيها وحدها (كان عجزًا يُحصى للطبيب)", "box-shadow", "2px 4px 6px #000", "flip box-shadow:-2px 4px 6px #000");
 ad("ظلّ بلا إزاحة سينية محايد", "box-shadow", "0 4px 6px #000", "null");
+// ★ (هـ1-ب4، ٢٥ جمادى الآخرة ١٤٤٨هـ — ت17-0 «الاتجاه» F3 وF5 وF6) كلٌّ بحالته وبحارسه؛ وعلى محرّك الأساس تسقط الثلاثة الأولى من كلٍّ (كانت عجزًا)
+check("★ (هـ1-ب4، F3؛ وهـ5-ي round()) متغيّر الإزاحة السينية بـvar() عارية يُقلب بـ‎calc(-1 * …)‎، وround() يُنفى بلفّه في calc (منذ هـ5-ي)، ومتعدّد الأجزاء يبقى عجزًا",
+  "flip --tw-translate-x:calc(-1 * var(--pull))|flip --tw-translate-x:calc(-1 * var(--pl-hover-tx))|flip --tw-translate-x:calc(round(-50%, 1px) * -1)|unflippable var-translate-keyword",
+  [["var(--pull)"], ["var(--pl-hover-tx)"], ["round(-50%, 1px)"], ["var(--a) 2px"]].map(function (x) { return fmtA(R.analyzeDecl("--tw-translate-x", x[0])); }).join("|"));
+check("★ (هـ1-ب4، F5) ‎-webkit-mask-box-image‎ بتدرّجٍ ذي زاوية وشرائح متناظرة تُعكس زاويته؛ والشرائح غير المتناظرة أو بمتغيّرٍ خارج الدوالّ، وborder-image، عجزٌ كما كانت",
+  "flip -webkit-mask-box-image:linear-gradient(90deg,transparent,#000 .25em) 0 fill / 0|flip -webkit-mask-box-image:linear-gradient(90deg,red,blue) 2 4 2 4 fill / 1px|unflippable gradient-angle|unflippable gradient-angle|unflippable gradient-angle",
+  [["linear-gradient(270deg,transparent,#000 .25em) 0 fill / 0"], ["linear-gradient(270deg,red,blue) 2 4 2 4 fill / 1px"], ["linear-gradient(270deg,red,blue) 0 4 0 0 fill"],
+   ["linear-gradient(270deg,red,blue) var(--s) fill"]].map(function (x) { return fmtA(R.analyzeDecl("-webkit-mask-box-image", x[0])); }).join("|") + "|" +
+  fmtA(R.analyzeDecl("border-image", "linear-gradient(270deg,red,blue) 1")));
+var SBAR = "[data-cds=Table] tr:is([data-selected=true],[data-active=true])>td:first-child:not(.sticky)";
+check("★ (هـ1-ب4، F6؛ وعُمِّم في هـ5-ي) ظلُّ الصفّ المختار يُقلب بإزاحته الصريحة، ومنذ هـ5-ي في كل محدِّد (آخر، وقائمة ضُمّ إليها محدِّد، وبلا محدِّد) وtext-shadow",
+  "flip box-shadow:inset -2px 0 0 0 var(--accent)|flip box-shadow:inset -3px 0 0 0 #000,0 1px 0 red|flip box-shadow:inset -2px 0 0 0 red|flip box-shadow:inset -2px 0 0 0 red|flip box-shadow:inset -2px 0 0 0 red|flip text-shadow:-2px 0 0 red",
+  [fmtA(R.analyzeDecl("box-shadow", "inset 2px 0 0 0 var(--accent)", null, SBAR)),
+   fmtA(R.analyzeDecl("box-shadow", "inset 3px 0 0 0 #000, 0 1px 0 red", null, "[data-cds-contrast=more] " + SBAR)),
+   fmtA(R.analyzeDecl("box-shadow", "inset 2px 0 0 0 red", null, ".zq-row>td:first-child")),
+   fmtA(R.analyzeDecl("box-shadow", "inset 2px 0 0 0 red", null, SBAR + ", .zq-other")),
+   fmtA(R.analyzeDecl("box-shadow", "inset 2px 0 0 0 red")),
+   fmtA(R.analyzeDecl("text-shadow", "2px 0 0 red", null, SBAR))].join("|"));
+(function () {
+  var fs6 = R.flipSheet([{ sel: SBAR, decls: [{ prop: "box-shadow", value: "inset 2px 0 0 0 var(--accent)", important: false }], ctx: [], layer: "", idx: 0 }], {});
+  var css6 = R.serializeRules ? R.serializeRules(fs6.logical) : JSON.stringify(fs6.logical);
+  check("★ (هـ1-ب4، F6) والمولِّد يبثّ الظلّ المقلوب خلف بوابة RTL (المحرّك نفسه في المولِّد والورقة الحيّة)", "true|true",
+    /box-shadow:inset -2px 0 0 0 var\(--accent\)/.test(css6) + "|" + /html\[data-cml-rtl/.test(css6));
+})();
+// ★ (هـ5-ي، ١ رجب ١٤٤٨هـ — خطة H5I §٦ البند 1) أشكال المحرّك: كل حالةٍ بقيمتها المتوقّعة مكتوبة. الإيجاب، والنقيض الذي يبقى كما هو، والقريب منه
+function adList(prop, list) { return list.map(function (x) { return fmtA(R.analyzeDecl(prop, x)); }).join(" ¦ "); }
+check("★ (هـ5-ي) الظلّ: inset، وعدّة ظلال، وألوانٌ بفواصل وأقواس، والسالب، والصفر، وcalc()، ولونٌ فيه var()، و‎!important‎ لا يمسّه (تحمله القاعدة)",
+  "flip box-shadow:inset -3px 0 var(--cds-text-primary) ¦ flip box-shadow:80px 200px 120px #0000001a,8px 20px 48px #00000026 ¦ " +
+  "flip box-shadow:rgba(0, 0, 0, .1) -2px 0 4px,inset 3px 0 0 color-mix(in srgb, red 50%, blue) ¦ flip box-shadow:12px 0 32px #1f1e1d3d ¦ " +
+  "flip box-shadow:0 4px red,-2px 0 blue ¦ flip box-shadow:calc(calc(1px + 2px) * -1) 0 red ¦ flip box-shadow:rgb(var(--c)) -2px 0 ¦ flip box-shadow:-5px 5px ¦ " +
+  "flip box-shadow:inset 1px 0 #14141312",
+  adList("box-shadow", ["inset 3px 0 var(--cds-text-primary)", "-80px 200px 120px #0000001a,-8px 20px 48px #00000026",
+    "rgba(0, 0, 0, .1) 2px 0 4px, inset -3px 0 0 color-mix(in srgb, red 50%, blue)", "-12px 0 32px #1f1e1d3d", "0 4px red, 2px 0 blue",
+    "calc(1px + 2px) 0 red", "rgb(var(--c)) 2px 0", "5px 5px", "inset -1px 0 #14141312"]));
+check("★ (هـ5-ي) الظلّ: النقيض والقريب — var() عارية قبل الإزاحة أو مكان الصادية، وظلٌّ كاملٌ في var() بجوار ظلٍّ مُزاح، عجزٌ؛ وبلا إزاحة سينية، وnone، وظلٌّ كاملٌ في var() وحده محايد",
+  "unflippable shadow ¦ unflippable shadow ¦ unflippable shadow ¦ null ¦ null ¦ null ¦ null",
+  adList("box-shadow", ["var(--c) 2px 0", "2px var(--y) red", "var(--tw-shadow), 2px 0 red", "0 4px 6px #000", "none", "var(--tw-shadow)", "0 0 0 1px red, inset 0 -1px blue"]));
+check("★ (هـ5-ي) text-shadow: الزوج المتناظر (الخطّ العريض المصطنع) يُقلب إلى مكافئه، والمفرد يُنفى، والصفر محايد",
+  "flip text-shadow:.2px 0,-.2px 0 ¦ flip text-shadow:-1px 1px 0 #fff ¦ null",
+  adList("text-shadow", ["-.2px 0,.2px 0", "1px 1px 0 #fff", "0 1px 2px #000"]));
+(function () {
+  var shIn = R.flipSheet([{ sel: ".zq-panel", decls: [{ prop: "box-shadow", value: "-12px 0 32px #000", important: true }], ctx: [], layer: "", idx: 0 }], {});
+  var all = (R.serializeRules(shIn.logical) + "\n" + R.serializeRules(shIn.logicalImp || [])), m = /box-shadow:12px 0 32px #000( !important)?/.exec(all);
+  check("★ (هـ5-ي) المولِّد يبثّ الظلّ المقلوب بأهميته خلف بوابة RTL، ويحمل استثناء جزر LTR (قيمة فيزيائية، PHYS_VALUE)", "true|true|true",
+    !!m + "|" + !!(m && m[1]) + "|" + (all.indexOf(R.ISLAND_EXEMPT || ":not(") !== -1));
+})();
+check("★ (هـ5-ي) translate: النسبة والطول وcalc() وround() تُنفى؛ والكلمات العامة (inherit/initial/unset/revert) وnone محايدة؛ وrevert-layer وvar() عارية في السيني عجز",
+  "flip translate:100% ¦ flip translate:-1px var(--pill-y,0) ¦ flip translate:calc(calc(50% - 2px) * -1) 0 ¦ flip translate:calc(round(-50%, 1px) * -1) 0 ¦ " +
+  "null ¦ null ¦ null ¦ null ¦ null ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ null",
+  adList("translate", ["-100%", "1px var(--pill-y,0)", "calc(50% - 2px) 0", "round(-50%, 1px) 0", "inherit", "initial", "unset", "revert", "none", "revert-layer",
+    "var(--cds-page-header-tabs-pull)", "var(--active-tab-left) -50%", "var(--sheet-card-w,0px) 0", "var(--tw-translate-x) var(--tw-translate-y)"]));
+check("★ (هـ5-ي) الموضع العددي: الطول المطلق ‎right <س> top <ص>‎ بقيمةٍ أو اثنتين، ومع كلمةٍ صادية، وبـcalc()، وبطبقات؛ والنسبة حول المئة؛ وobject-position",
+  "flip background-position:right 5px top 5px ¦ flip background-position:right 5px top 50% ¦ flip background-position:right 5px top 0 ¦ flip background-position:right 1rem bottom 0 ¦ " +
+  "flip background-position:right 1rem top 50% ¦ flip background-position:right calc(10px + 1em) top 0 ¦ flip background-position:right 5px top 5px, 100% 0 ¦ flip background-position:80% 0 ¦ " +
+  "flip background-position:100% 0 ¦ flip background-position:right 5px top",
+  adList("background-position", ["5px 5px", "5px", "5px top", "1rem bottom", "1rem center", "calc(10px + 1em) 0", "5px 5px, 0 0", "20% 0", "0 0", "left 5px top"]));
+check("★ (هـ5-ي) الموضع: النقيض والقريب — المنتصف محايد، وvar() في أي طبقة لا يُمسّ (قد تكون جزأين)، والكلمة الصادية أولًا ليست صيغتنا، وثلاثة أجزاء بلا كلمة جهة لا تُفهم",
+  "null ¦ null ¦ null ¦ null ¦ null ¦ null ¦ flip object-position:right 2px top 50%",
+  adList("background-position", ["50% 0", "center", "var(--p) 0", "5px 5px, var(--a)", "top 5px", "5px 5px 5px"]) + " ¦ " + fmtA(R.analyzeDecl("object-position", "2px center")));
+check("★ (هـ5-ي-ب) الطبقات المختلطة في الموضع تُقلب طبقةً طبقة: كلمة الجهة تُبدَّل (ومعها إزاحتها: ‎right 10px top‎، وvar() داخلها)، والعددية بالصيغة ذات الأربع، والنسبة حول المئة، والصفر 100%، والمنتصف كما هو",
+  "flip background-position:right top, right 5px top 0 ¦ flip background-position:right 5px top 0, left 10px top ¦ flip background-position:right top, 80% 0 ¦ " +
+  "flip background-position:left 10px top, right calc(100% - 4px) top 50%, 100% 0 ¦ flip background-position:left var(--x) top, right 5px top 0 ¦ flip background-position:right top, 100% 0 ¦ " +
+  "flip background-position:right bottom, right 1rem top 50%, center",
+  adList("background-position", ["left top, 5px 0", "5px 0, right 10px top", "left top, 20% 0", "right 10px top, calc(100% - 4px) 50%, 0 0", "right var(--x) top, 5px 0", "left top, 0 0",
+    "left bottom,1rem center,center"]));
+check("★ (هـ5-ي-ب؛ وهـ5-ي2) الطبقات المختلطة: النقيض والقريب — طبقةُ var() أو طبقةٌ لا تُفهم بجوار كلمة جهة عجزٌ مُحصًى لا نصفُ قلب (هـ5-ي2، F-28)، وبلا طبقةٍ عددية تتغيّر تبقى الفواصل كما هي، وvar() في اسمها left ليست كلمة جهة، وobject-position بكلمةٍ وإزاحة",
+  "unflippable position-layer-unknown ¦ unflippable position-layer-unknown ¦ unflippable position-layer-unknown ¦ unflippable position-layer-unknown ¦ " +
+  "flip background-position:right top,center ¦ flip background-position:right 0, 50% 0 ¦ null ¦ flip object-position:left 10px top ¦ flip object-position:right 4px center",
+  adList("background-position", ["left top, var(--p)", "left top, 5px 5px, var(--a)", "left top, top 5px", "left top, 5px 5px 5px", "left top,center", "left 0, 50% 0", "var(--edge-left) 0, 5px 0"]) +
+  " ¦ " + adList("object-position", ["right 10px top", "left 4px center"]));
+check("★ (هـ5-ي2) الطبقة الصادية وحدها (top، top center، bottom) محايدةٌ أفقيًّا بجوار كلمة الجهة فيُقلب ما سواها، وكلمةٌ ثم طبقةٌ عددية ثم var() عجز، وطبقةٌ عددية بجوار var() بلا كلمة جهة كما كانت",
+  "flip background-position:right top, top ¦ flip background-position:right top, top center ¦ flip background-position:left 5px bottom, bottom ¦ unflippable position-layer-unknown ¦ unflippable position-layer-unknown ¦ null",
+  adList("background-position", ["left top, top", "left top, top center", "right 5px bottom, bottom", "left, 5px 0, var(--x)", "left top, 0 var(--y)", "var(--p), 5px 0"]));
+check("★ (هـ5-ي) transform-complex يبقى عجزًا: مرآةُ الدوران والإمالة والتحجيم تحتاج transform-origin معكوسًا معها، ولا يراه تحليل الإعلان الواحد (والطبيب في engine.js يحلّل الإعلان وحده)؛ وvar() عارية في السيني قيمةٌ لا تُعرف",
+  "unflippable transform-complex ¦ unflippable transform-complex ¦ unflippable transform-complex ¦ unflippable transform-complex ¦ unflippable transform-complex ¦ unflippable transform-complex ¦ unflippable transform-matrix ¦ unflippable transform-complex ¦ flip transform:translateX(50%) scale(2) ¦ flip transform:translate3d(-4px,2px,0) ¦ null",
+  adList("transform", ["translate(-50%)rotate(180deg)", "translateX(10px) rotateZ(5deg)", "translateX(4px) skewX(10deg)", "translate(4px) skew(10deg, 2deg)",
+    "translateX(var(--indicator-x,0))", "translateX(calc(var(--nudge)*1.2%))rotate(var(--lean))scale(.9)", "matrix(1,0,0,1,10,0)",
+    "translateX(-50%)translate3d(var(--dx),var(--dy),0)rotate(var(--dr))", "translateX(-50%) scale(2)", "translate3d(4px,2px,0)", "rotate(45deg)"]));
 ad("left تصير inset-inline-start مع مصفِّر", "left", "50%", "flip inset-inline-start:50% | neutral left:unset");
 ad("direction واعية بالاتجاه أصلًا", "direction", "ltr", "logical");
 // ★ (ر16-أ2، ٦ جمادى الأولى ١٤٤٨هـ) القيم الملتصقة بعد القوس (‎padding:var(--sp-8)var(--sp-12)‎ في أوراق claude.com المضغوطة، وأزرار لافتة
@@ -132,7 +212,7 @@ ad3("★ (ر16-أ2) مختصرٌ بمسافات من متغيّراتٍ مكوِ
 ad3("★ (ر16-أ2) متغيّر التبديل (مصرَّحٌ به فارغًا ولو في موضعٍ واحد) يبقى على الحماية", "padding", "var(--_t) 0 0 8px", "unflippable shorthand-var-toggle");
 ad3("★ (ر16-أ2) احتياطٌ فارغ ‎var(--x, )‎ يبقى على الحماية", "margin", "var(--a, ) 0 0 8px", "unflippable shorthand-var-toggle");
 check("★ (ر16-أ2) متعدّد المكوِّنات، ومجهولٌ بلا احتياط، وكلمةٌ عامّة، واحتياطٌ متعدّد، ودَورٌ: كلُّها على الحماية",
-  "5/5", [["var(--m) 0"], ["var(--zz) 0"], ["var(--w) 0"], ["var(--zz, 1px 2px) 0"], ["var(--cy1) 0"]].filter(function (x) {
+  "5/5", [["var(--m) 0"], ["var(--zz) 0"], ["var(--w) 0 0 8px"], ["var(--zz, 1px 2px) 0"], ["var(--cy1) 0"]].filter(function (x) {
     return fmtA(R.analyzeDecl("padding", x[0], VT0)) === "unflippable shorthand-var-toggle"; }).length + "/5");
 ad3("★ (ر16-أ2) قيمةُ المتغيّر نفسُها var() تُحلّ بالقاعدة ذاتها", "padding", "var(--r)var(--b)var(--r)var(--a)",
   "flip padding-inline-end:var(--b); padding-inline-start:var(--a)");
@@ -162,6 +242,52 @@ check("★ (ر16-أ2، المراجعة) فواصل CSS البيضاء كلها 
 var VT2 = R.varTable ? R.varTable([[["--k1", "unset"], ["--k2", "revert"], ["--k3", "revert-layer"], ["--k4", "INHERIT"]]]) : null;
 check("★ (ر16-أ2، المراجعة) الكلمات العامّة كلها (unset وrevert وrevert-layer وبأيّ حالةٍ للحروف) على الحماية", "4/4",
   ["--k1", "--k2", "--k3", "--k4"].filter(function (k) { return fmtA(R.analyzeDecl("padding", "var(" + k + ") 0 0 8px", VT2)) === "unflippable shorthand-var-toggle"; }).length + "/4");
+
+// ★ (هـ5-ي2، ٢ رجب ١٤٤٨هـ — خطة H5I §٦ البند 2) متغيّر التبديل وvar() العارية في translate: حالتا التبديل من الأوراق (فارغٌ أو initial)، والتناظر
+// بعدٍّ يشهد له الجدول (مكوِّنٌ واحدٌ أو مُبطِلٌ للإعلان كله)، والطول المصرَّح به وحده في translate. الإيجاب والنقيض والقريب، كلٌّ بقيمته المتوقّعة
+var VT3 = R.varTable ? R.varTable([R.parseCss(":root{--t: ;--len:4px;--two:4px 8px;--d2:5px;--kw:none;--z:0px;--nest:var(--len);--inh:inherit;" +
+  "--ci:var(--t) var(--fl) calc(1em + 1px);--fl:initial}.a{--t:initial;--d2:5px 6px;--fl: ;--inh:3px}@property --reg{syntax:\"*\";inherits:true;initial-value:2px}" +
+  ".r{--reg: }.r2{--reg:initial}").vars]) : null;
+function ad4(prop, value) { return fmtA(R.analyzeDecl(prop, value, VT3)); }
+check("★ (هـ5-ي2) متغيّر التبديل في المختصر: المتناظر بعده لا شيء، وغير المتناظر يُقلب ومتغيّرُ التبديل محمولٌ في كل قيمةٍ مقلوبة (يبطل معها كما يبطل الأصل)، والتبديل وحده لا شيء",
+  "null ¦ flip padding-inline-end:var(--t) 2px; padding-inline-start:var(--t) 4px ¦ flip margin-inline-end:var(--t) 1px; margin-inline-start:var(--t) 2px ¦ null ¦ " +
+  "flip border-start-start-radius:var(--t) 1px; border-start-end-radius:var(--t) 2px; border-end-end-radius:var(--t) 1px; border-end-start-radius:var(--t) 2px ¦ null",
+  [ad4("padding", "var(--t) .5em .875em"), ad4("padding", "var(--t) 1px 2px 3px 4px"), ad4("margin", "var(--t)0 1px 0 2px"), ad4("border-radius", "var(--t) 2px"),
+   ad4("border-radius", "var(--t) 1px 2px"), ad4("padding", "var(--t)")].join(" ¦ "));
+check("★ (هـ5-ي2) متغيّر التبديل في translate: السيني صفرٌ بعده لا شيء، والطول يُنفى والتبديل محمول",
+  "null ¦ flip translate:var(--t) -5px 0", [ad4("translate", "var(--t) 0 1em"), ad4("translate", "var(--t) 5px 0")].join(" ¦ "));
+check("★ (هـ5-ي2) تبديلٌ متداخل في تصريح المتغيّر (‎--ci: var(--t) var(--fl) calc(…)‎) باحتياطٍ من مكوِّنٍ واحد: مكوِّنٌ واحدٌ أبدًا فيُقلب ويُعدّ؛ وinherit وحده يكفي للتناظر",
+  "null ¦ flip padding-inline-end:var(--ci,.5em); padding-inline-start:1px ¦ null",
+  [ad4("padding", "var(--ci,.5em) var(--ci,.75em)"), ad4("padding", "0 var(--ci,.5em) 0 1px"), ad4("padding", "var(--inh) var(--len)")].join(" ¦ "));
+check("★ (هـ5-ي2) المختصر: النقيض والقريب — غير المصرَّح به، والمتعدّد، والمصرَّح به مختلفًا في قاعدتين، وinherit بلا احتياطٍ في غير المتناظر، والتبديل باحتياط، والمسجَّل بـ‎@property‎",
+  "unflippable shorthand-var-toggle ¦ unflippable shorthand-var-toggle ¦ unflippable shorthand-var-toggle ¦ unflippable shorthand-var-toggle ¦ unflippable shorthand-var-toggle ¦ unflippable shorthand-odd",
+  [ad4("padding", "var(--und) var(--len)"), ad4("padding", "var(--two) var(--len)"), ad4("padding", "var(--d2) var(--len)"), ad4("padding", "var(--inh) var(--len) 0 0"),
+   ad4("padding", "var(--t,1px) 1px 2px 3px"), ad4("padding", "var(--reg) 1px 2px 3px 4px")].join(" ¦ "));
+check("★ (هـ5-ي2) translate بـvar() عارية مصرَّحٍ بها طولًا (وصفرًا، وبسلسلة var، وinherit، وباحتياط var طولٍ) تُنفى بلفّها في ‎calc(… * -1)‎",
+  "flip translate:calc(var(--len) * -1) ¦ flip translate:calc(var(--z) * -1) ¦ flip translate:calc(var(--nest) * -1) ¦ flip translate:calc(var(--inh) * -1) ¦ flip translate:calc(var(--len,var(--z)) * -1) 0",
+  [ad4("translate", "var(--len)"), ad4("translate", "var(--z)"), ad4("translate", "var(--nest)"), ad4("translate", "var(--inh)"), ad4("translate", "var(--len,var(--z)) 0")].join(" ¦ "));
+check("★ (هـ5-ي2) translate: النقيض والقريب — غير المصرَّح به (ولو باحتياط طول)، والمتعدّد، والمختلف في قاعدتين، والكلمة none، واحتياطٌ متعدّد أو كلمة، والمسجَّل، والفارغ أبدًا لا شيء",
+  "unflippable translate-keyword ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ null",
+  [ad4("translate", "var(--und)"), ad4("translate", "var(--und,4px) 0"), ad4("translate", "var(--two)"), ad4("translate", "var(--d2)"), ad4("translate", "var(--kw,none)"),
+   ad4("translate", "var(--len,var(--two)) 0"), ad4("translate", "var(--len,none) 0"), ad4("translate", "var(--reg)"), ad4("translate", "var(--t)")].join(" ¦ "));
+check("★ (مراجعة هـ5-ي2) translate: الصفرُ بلا وحدة في تصريح المتغيّر أو في احتياطه (‎var(--x,0)‎) لا يُنفى بـ‎calc(… * -1)‎ (عددٌ لا طول فيبطل المقلوب ويضيع الصادي)، والصفرُ بوحدته يُنفى",
+  "unflippable translate-keyword ¦ unflippable translate-keyword ¦ unflippable translate-keyword ¦ flip translate:calc(var(--len,0px) * -1) 5px",
+  (function () {
+    var V = R.varTable ? R.varTable([R.parseCss(":root{--zn:0;--len:4px;--zm:4px}.a{--zm:0}").vars]) : null;
+    return [fmtA(R.analyzeDecl("translate", "var(--zn) 5px", V)), fmtA(R.analyzeDecl("translate", "var(--len,0) 5px", V)),
+      fmtA(R.analyzeDecl("translate", "var(--zm) 5px", V)), fmtA(R.analyzeDecl("translate", "var(--len,0px) 5px", V))].join(" ¦ ");
+  })());
+(function () {
+  var p = R.parseCss(":root{--t: ;--a:2px;--b:initial;--c:3px}.x{--t:initial}.z{--b:4px}.p{padding-left:8px}.q{padding:var(--t) .0625em .375em}.w{padding:var(--b) var(--c)}.v{padding:var(--a) var(--c)}");
+  var out = R.flipSheet(p.rules, { layerOrder: p.layerOrder, vars: R.varTable ? R.varTable([p.vars]) : null });
+  var got = out.logical.map(function (r) { return r.sel.replace(/^.*:where\(/, "").replace(/\)$/, "") + "{" + r.decls.map(function (d) { return d.prop + ":" + d.value; }).join(";") + "}"; }).join(" ");
+  check("★ (هـ5-ي2) النسخة المطابقة لمختصرٍ فيه متغيّر التبديل: الخانة الأفقية مما سواه ويُحمل التبديل (لا ‎.0625em‎)، والمتناظر بـinherit/initial بلا احتياطٍ لا يُنسخ (يفكّ ارتباطه بإبطال الأصل)",
+    ".p{padding-inline-start:8px} .q{padding-inline:var(--t) .375em} .v{padding-inline:var(--c)}", got);
+})();
+check("★ (هـ5-ي2) بلا جدولٍ: التبديل وvar() العارية في translate على الحماية كما كانت، والمحلّل يعلّم الخاصية المسجَّلة لجدولها",
+  'unflippable shorthand-var-toggle ¦ unflippable translate-keyword ¦ [["--p","","registered"],["--q",""]]',
+  [fmtA(R.analyzeDecl("padding", "var(--t) .5em .875em")), fmtA(R.analyzeDecl("translate", "var(--len)")),
+   JSON.stringify(R.parseCss("@property --p{syntax:\"*\";inherits:false}.x{--q: }").vars || null)].join(" ¦ "));
 
 // ===== الطبقة ١/ج: ترتيب flipSheet والقسمان =====
 var FR = [
@@ -402,8 +528,8 @@ function finish() {
   check("★ (ر16-أ2، المراجعة) الورقة الحيّة تجمع تصريحات أوراق الصفحة كلها: المصرَّح به في ورقةٍ ثانية يُعدّ، والفارغ فيها يحمي", "true/false",
     String(!!liveVar2 && /:where\(\.lw\)\{padding-inline-end:var\(--b2\);padding-inline-start:var\(--d2\)\}/.test(liveVar2.css)) + "/" +
     String(!!liveVar2 && /:where\(\.lt\)\{padding-inline/.test(liveVar2.css)));
-  check("★ (ر30-ب2) REV المحرّك 10 (يدخل بصمة الورقة الحيّة فلا تبقى ورقةٌ مخزَّنة تعكس زاويةً بجوار طبقةٍ شعاعية أو مخروطية بموضعٍ عددي، ولا ما قبل ر30-ب)", "10", String(CMLRtl.REV));
-  cascadeCases().then(htmlCompoundCase).then(htmlCompoundQuoted).then(gluedVarCases).then(shippedGlued).then(finalize, function (e) {
+  check("★ (هـ1-ب4؛ وهـ5-ي؛ وهـ5-ي2؛ وهـ6-ب) REV المحرّك 15 (يدخل بصمة الورقة الحيّة فلا تبقى ورقةٌ مخزَّنة بلا صيغة هـ6-ب ولا قلوب هـ5-ي2: متغيّر التبديل وvar() الطول في translate، ولا قلوب هـ5-ي، ولا F3 وF5 وF6 من ت17-0)", "15", String(CMLRtl.REV));
+  cascadeCases().then(htmlCompoundCase).then(htmlCompoundQuoted).then(resetIslandCase).then(gluedVarCases).then(shippedGlued).then(finalize, function (e) {
     check("استثناء في حالات التعاقب", "(لا شيء)", String(e && e.message || e));
     finalize();
   });
@@ -481,7 +607,8 @@ function htmlCompoundCase() {
     sh.replaceSync(gen);
     (function walk(list) { for (var i = 0; i < list.length; i++) { if (list[i].selectorText !== undefined) nRead++; if (list[i].cssRules) walk(list[i].cssRules); } })(sh.cssRules);
   } catch (e) { nRead = -1; }
-  check("★ (ر9-هـ) مركّب html بسمةٍ فيها ‎~=‎ أو مسافة لا يبتلع ما بعده: يقرأ المتصفح كلَّ قاعدةٍ مولَّدة", "9/9", nGen + "/" + nRead);
+  // ★ (هـ6-ب) 11 لا 9: نسخة ‎button{border-radius:0}‎ الشرطية صار لها توأمٌ تحت ‎@supports not‎، ومعها قاعدة علامة الجزر المسمّاة — والعقد كما هو: يقرأ المتصفح كلَّ مولَّد
+  check("★ (ر9-هـ) مركّب html بسمةٍ فيها ‎~=‎ أو مسافة لا يبتلع ما بعده: يقرأ المتصفح كلَّ قاعدةٍ مولَّدة", "11/11", nGen + "/" + nRead);
   return new Promise(function (res) {
     var f = document.createElement("iframe");
     f.style.cssText = "position:absolute;left:-9999px;width:300px;height:120px";
@@ -528,6 +655,37 @@ function htmlCompoundQuoted() {
       check("★ (ر9، المراجعة الموحّدة) مركّب html بقيمة سمةٍ بين علامتي تنصيص فيها ] أو ( وبصنفٍ فيه محرفٌ مهرَّب: يقرأ المتصفح كلَّ قاعدةٍ مولَّدة وتنعكس العناصر كلها",
         "8/8|3px:0px/4px/5px/7px", nGen + "/" + nRead + "|" +
         [st("q").marginRight + ":" + st("q").marginLeft, st("n").paddingRight, st("e").marginRight, st("z").marginRight].join("/"));
+      f.remove();
+      res();
+    };
+    document.body.appendChild(f);
+  });
+}
+
+// ===== ★ (هـ1-ب2، ر29-ل، ٢٤ جمادى الآخرة ١٤٤٨هـ) عيب إعادة الضبط: تمهيد الموقع لا يغلب قواعده الطبقية داخل جزر LTR =====
+// اللقطة فيها تمهيد ‎@layer base *{padding:0}‎ ومقلوبٌ بعده، وقاعدةُ الموقع ‎@layer components .rk{padding:0 6px}‎ خارج اللقطة (كورقة المرجع
+// التي لم تُلتقط) فلا نسخة لها. كانت نسخة التمهيد ‎:where(*){padding-inline:0}‎ بتخصيص الدرجة 3 تمحو حشوتها داخل الجزيرة (pre وجزيرة الورقة
+// النقطية) فتصير 0/0؛ وصارت تحمل استثناء الجزر فيحسمها الموقع بطبقاته (6/6). وخارج الجزر لا يتغيّر شيء (النسخة تغلب كما كانت)، والمقلوب داخل
+// الجزيرة على أصله (يسارٌ 4px)
+function resetIslandCase() {
+  var SNAP = "@layer base,components,utilities;@layer base{*{padding:0}}@layer utilities{.ra{padding-left:4px}}";
+  var EXTRA = "@layer components{.rk{padding:0 6px}}";
+  var ISL = ['html[data-cml="on"] .risl'];
+  var parsed = R.parseCss(SNAP);
+  var out = R.flipSheet(parsed.rules, { layerOrder: parsed.layerOrder, islands: ISL });
+  var gen = "@layer cml-point,cml-imp;@layer cml-imp{" + R.serializeRules(out.neutralImp.concat(out.logicalImp, out.dirBoostImp)) + "}" +
+    R.serializeRules(out.neutral.concat(out.logical, out.dirBoost));
+  return new Promise(function (res) {
+    var f = document.createElement("iframe");
+    f.style.cssText = "position:absolute;left:-9999px;width:300px;height:160px";
+    f.srcdoc = '<html dir="rtl" data-cml-rtl="v2" data-cml="on"><head><style>' + SNAP + EXTRA + "</style><style>" + gen +
+      '</style><style>pre,html[data-cml="on"] .risl{direction:ltr}</style></head><body style="margin:0">' +
+      '<pre><span class="rk" id="k">k</span><span class="ra" id="a">a</span></pre><div class="risl"><span class="rk" id="p">p</span></div>' +
+      '<div><span class="rk" id="o">o</span></div></body></html>';
+    f.onload = function () {
+      var w = f.contentWindow, d = f.contentDocument, st = function (id) { var c = w.getComputedStyle(d.getElementById(id)); return c.paddingLeft + ":" + c.paddingRight; };
+      check("★ (هـ1-ب2، ر29-ل) نسخة تمهيد الموقع لا تغلب قاعدته الطبقية داخل جزيرة pre وجزيرة الورقة النقطية، وخارجهما كما كانت، والمقلوب في الجزيرة على أصله",
+        "6px:6px|6px:6px|0px:0px|4px:0px", [st("k"), st("p"), st("o"), st("a")].join("|"));
       f.remove();
       res();
     };

@@ -1,0 +1,366 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>composer test</title>
+<!--
+  اتجاه مربع الكتابة وعناوين المحادثات (4.0.0، م2-ج؛ القرار 158 والقرار 176: تصميم م0 المعتمد، project/study/m0/DESIGN-SPEC.md §٤
+  «اتجاه مربع الكتابة وعناوين المحادثات (موسّع)»، والدراسة البند 10): صفحة الإعدادات الحقيقية وعامل الخدمة الحقيقي في إطار بقشرة
+  _options-harness.js، ومعها إطار محادثةٍ مصنوعة بالمحرّك الحقيقي وورقتَي الإضافة (base.css وapp-point.css) على تخزين القشرة نفسه.
+  والنصوص في المحادثة والعناوين أمثلةٌ كتبناها نحن، لا من محادثةٍ حقيقية. وبنية العناوين بنية _usernamedtest (حزم الموقع، S9-M).
+   ١) #composerDir في «الاتجاه» › «مفاتيح الاتجاه» بعد صفّ #chatrtl وسطر سببه، بتسميته وسطره حرفًا، مفتاحٌ (role=switch) متوقّفٌ افتراضًا، ومعرّفاته
+      الجديدة مرةً واحدة، والمعرّفات القديمة الـ263 باقية؛ ولا خيارا فرضٍ، ولا ضابط في النافذة المنبثقة.
+   ٢) الكتابة بطريق الإعدادات: التفعيل يكتب true في local وحده، والإطفاء يحذف المفتاح، وفتح الصفحة لا يكتب، وما كتبه غيرها يُعرض محصورًا،
+      و«إعادة القراءة كلها» لا تمسّه.
+   ٣) المحدِّدات من CMLConst.COMPOSER_SEL: كلٌّ قاعدةٌ وحده يقبلها المتصفح، ويطابق موضعه في المحادثة المصنوعة.
+   ٤) المحرّك: مطفأً لا ورقة ولا سمة، والأنماط المحسوبة والرأس وسمات <html> كما كانت حرفًا؛ ومفعَّلًا كل سطرٍ في مربع الكتابة وكل عنوانٍ
+      باتجاه نصّه (الإنجليزي يبدأ من اليسار والعربي من اليمين) وتغلب محاذاةَ الشريط الجانبي اليمنى، والسطر الفارغ على حاله، والنص المؤقت
+      باتجاه نصّه؛ ولا يتغيّر إلا unicode-bidi وtext-align؛ ولا سمة dir تُكتب؛ ولا قراءة لنصّ مربع الكتابة والعناوين ولا تغيير.
+   ٥) التداخل: «عكس الاتجاه» مطفأ، و«ضبط اتجاه نص المحادثة» مطفأ ومفعَّل، وورقة القراءة مفعّلة (ورقتها كما هي حرفًا)، والمفتاح الرئيس؛
+      وموقعٌ آخر (مركز المساعدة) لا يكتب شيئًا والمفتاح مفعَّل.
+   ٦) ملف الإعدادات يحمله ويستعيده بتأكيدٍ يسرده.
+  العقد: document.title = "composer N/N".
+-->
+<style>body{font-family:system-ui;padding:16px;max-width:1000px;margin:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td,th{border:1px solid #ccc;padding:6px 8px;font-size:13px;text-align:right;vertical-align:top;word-break:break-word}
+.ok{color:#127a2b;font-weight:700}.bad{color:#b00;font-weight:700}
+#frames iframe{width:1000px;height:700px;border:1px solid #999;display:block;margin-top:8px}
+#chatbox iframe,#chatbox2 iframe{width:1000px;height:600px;border:1px solid #999;display:block;margin-top:8px}</style>
+<h1>اختبار اتجاه مربع الكتابة وعناوين المحادثات (م2-ج)</h1>
+<table id="tbl"><thead><tr><th>الحالة</th><th>المتوقَّع</th><th>الناتج</th><th></th></tr></thead><tbody></tbody></table>
+<div id="frames"></div>
+<div id="chatbox"></div>
+<div id="chatbox2"></div>
+<script>var jsErrors = 0; window.onerror = function () { jsErrors++; };</script>
+<script src="_chrome-mock.js"></script>
+<script src="../extension/cml-const.js"></script>
+<script>var TEST_NAME = "composer";</script>
+<script src="_options-harness.js"></script>
+<script>
+var C = CMLConst, K = C.K.COMPOSER_DIR;
+var IDS_M2C = ["composerRow", "composerLabel", "composerHint", "composerDir"];
+var LABEL = "اتجاه مربع الكتابة وعناوين المحادثات", HINT = "كل سطرٍ باتجاه نصّه، تنسيقًا وحده، في claude.ai";
+var SEED = { cml_enabled: true, cml_rtl: true, cml_chatrtl: true, cml_schema: 1 };
+function J(x) { return JSON.stringify(x); }
+function clearKeys() { try { ["cml_ui_tab", "cml_theme", "cml_ui_domain", "cml_ui_more", "cml_ui_goto"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+function feed(E, id, text) {
+  var dt = new E.w.DataTransfer();
+  dt.items.add(new E.w.File([text], "f.json", { type: "application/json" }));
+  var inp = E.$(id); inp.files = dt.files; inp.dispatchEvent(new E.w.Event("change"));
+}
+function setLocal(E, o) { return new Promise(function (r) { E.w.chrome.storage.local.set(o, function () { setTimeout(r, 150); }); }); }
+function removeLocal(E, keys) { return new Promise(function (r) { E.w.chrome.storage.local.remove(keys, function () { setTimeout(r, 150); }); }); }
+
+// إطار المحادثة المصنوعة: ورقتا الإضافة كما يحقنهما البيان (base.css أولًا بإعلان الطبقات، ثم app-point.css)، وأصناف الموقع كما في لقطة أوراقه
+// (‎.truncate‎ و‎.text-left‎ والنص المؤقت ‎float:left‎ بـ‎attr(data-placeholder)‎)، والشريط الجانبي ورأس المحادثة بمحدِّدات APP_USER_NAMED، ومربع
+// كتابة ProseMirror فيه سطرٌ عربي وسطرٌ إنجليزي وسطرٌ فارغ (‎br.ProseMirror-trailingBreak‎) وسطرٌ يبدأ بشيفرةٍ معزولة، ومربعٌ فارغ بنصٍّ مؤقت
+var DICT = "dictionary.js", CHROME_VAR = null, BOX = "chatbox";
+function chatFrame(E) {
+  var box = document.getElementById(BOX);
+  box.innerHTML = "";
+  window[CHROME_VAR || "__chatChrome"] = {
+    storage: E.mock.chrome.storage,
+    runtime: { id: "cmlcomposer", lastError: undefined, getURL: function (p) { return EXT + (p || ""); }, sendMessage: function () {},
+               onMessage: { addListener: function () {} }, onConnect: { addListener: function () {} } },
+  };
+  var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="' + EXT + '">' +
+    '<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="rtl-overrides.css"><link rel="stylesheet" href="app-point.css"><style>' +
+    'body{margin:0;font:16px/1.5 system-ui}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.text-left{text-align:left}' +
+    '.row{display:block;width:260px}.lbl{display:block}.lbl>.truncate{display:block}' +
+    '.ProseMirror{width:520px;line-height:1.5}.ProseMirror p{margin:0}.ProseMirror>p>code{unicode-bidi:isolate}' +
+    '.ProseMirror p.is-editor-empty:first-child:before{content:attr(data-placeholder);float:left;pointer-events:none;height:0}' +
+    'fieldset{margin:0;padding:0;border:0}#hBtn,#hStand{display:block;width:300px;padding:0;border:0;background:none;font:inherit;text-align:inherit}#hEn,#hStandIn{display:block}</style>' +
+    '<script>window.chrome = parent.' + (CHROME_VAR || "__chatChrome") + ';<\/script></head><body>' +
+    '<nav class="dframe-sidebar" id="side"><div class="dframe-recents-by-mode" data-mode="chat"><div data-kind="chat">' +
+      '<div data-row-key="chat:1"><a href="#" data-row="" class="row text-left"><span data-row-label="iconless" class="lbl text-left" id="tEnBox"><span class="truncate text-left" id="tEn">Budget notes</span></span></a></div>' +
+      '<div data-row-key="chat:2"><a href="#" data-row="" class="row text-left"><span data-row-label="iconless" class="lbl" id="tArBox"><span class="truncate" id="tAr">ملاحظات الميزانية</span></span></a></div>' +
+      '<div data-row-key="chat:3"><a href="#" data-row="" class="row text-left"><span data-row-label="iconless" class="lbl"><span class="truncate" id="tLong">' +
+        'A very long English conversation title that does not fit in the sidebar row</span></span></a></div>' +
+    '</div></div></nav>' +
+    '<header><div data-testid="chat-title-split" id="hSplit"><button id="hBtn"><span class="truncate" id="hEn">Trip plan</span></button><button id="hMenu">v</button></div>' +
+      '<button data-testid="chat-title-standin" id="hStand"><span class="truncate" id="hStandIn">عنوانٌ مؤقت</span></button></header>' +
+    '<fieldset><div class="ProseMirror tiptap" contenteditable="true" id="ed">' +
+      '<p id="lAr">مرحبًا، هذا سطرٌ عربي.</p><p id="lEn">Hello, this is an English line.</p>' +
+      '<p id="lEmpty"><br class="ProseMirror-trailingBreak"></p><p id="lCode"><code>npm run build</code> ثم شغّل الاختبار.</p></div></fieldset>' +
+    '<div class="ProseMirror tiptap" contenteditable="true" id="ed2"><p class="is-empty is-editor-empty" data-placeholder="كيف أساعدك اليوم؟" id="ph">' +
+      '<br class="ProseMirror-trailingBreak"></p></div>' +
+    // ★ (مراجعة م2-ج) النص المؤقت عنصرًا كما في مربع الكتابة الجديد (‎[data-composer-placeholder]‎ أخًا قبل المحرِّر): نصٌّ يعرّبه المحرّك مختلطًا معزولًا، ونصٌّ لا ترجمة له
+    '<div data-composer-placeholder="" id="phAr" style="display:block;width:520px">Reply to Claude…</div>' +
+    '<div data-composer-placeholder="" id="phEn" style="display:block;width:520px">Draft zq7 notes</div>' +
+    '<div class="prose" id="msgBox"><p id="msg">Settings</p></div>' +
+    '<script src="cml-const.js"><\/script><script src="cml-shared.js"><\/script><script src="' + DICT + '"><\/script><script src="engine.js"><\/script>' +
+    '</body></html>';
+  var ifr = document.createElement("iframe");
+  ifr.srcdoc = html;
+  box.appendChild(ifr);
+  return until(function () {
+    var w = ifr.contentWindow;
+    return w && w.document.readyState === "complete" && (DICT !== "dictionary.js" || w.document.documentElement.getAttribute("data-cml") === "on");
+  }, 15000).then(function () { return sleep(400).then(function () { return ifr.contentWindow; }); });
+}
+// الجهة التي يبدأ منها نصّ العنصر في صندوقه: L بدايته عند الحافة اليسرى، R عند اليمنى (والطويل المقصوص يفيض من نهايته)
+function side(cw, el) {
+  var r = cw.document.createRange(); r.selectNodeContents(el);
+  var a = r.getBoundingClientRect(), b = el.getBoundingClientRect();
+  var lg = a.left - b.left, rg = b.right - a.right;
+  return Math.abs(lg) < 1.5 && rg > 1.5 ? "L" : Math.abs(rg) < 1.5 && lg > 1.5 ? "R" : Math.abs(lg) < 1.5 && rg < -1.5 ? "L…" : Math.abs(rg) < 1.5 && lg < -1.5 ? "…R" : "?" + Math.round(lg) + "," + Math.round(rg);
+}
+// موضع السطر الفارغ (عنصر br فيه): يمين الصندوق أم يساره
+function brSide(cw, p) { var a = p.querySelector("br").getBoundingClientRect(), b = p.getBoundingClientRect(); return a.left - b.left < b.right - a.right ? "L" : "R"; }
+var WATCH = ["tEnBox", "tEn", "tArBox", "tAr", "tLong", "hBtn", "hEn", "hStand", "hStandIn", "ed", "lAr", "lEn", "lEmpty", "lCode", "ed2", "ph", "msg", "phAr", "phEn"];
+// الأنماط المحسوبة كلها لكل عنصرٍ مراقَب ولنصّ ph المؤقت، والرأس وسمات <html>
+function snap(cw) {
+  var d = cw.document, o = {};
+  WATCH.forEach(function (id) {
+    var cs = cw.getComputedStyle(d.getElementById(id));
+    o[id] = [].map.call(cs, function (p) { return p + ":" + cs.getPropertyValue(p); }).join(";");
+  });
+  var pb = cw.getComputedStyle(d.getElementById("ph"), "::before");
+  o["ph::before"] = [].map.call(pb, function (p) { return p + ":" + pb.getPropertyValue(p); }).join(";");
+  o.head = d.head.innerHTML;
+  o.html = [].map.call(d.documentElement.attributes, function (a) { return a.name + "=" + a.value; }).sort().join("|");
+  return o;
+}
+function diffProps(cw, a, b) {   // خصائص العناصر التي اختلفت بين لقطتين
+  var out = {};
+  Object.keys(a).forEach(function (id) {
+    if (id === "head" || id === "html" || a[id] === b[id]) return;
+    var A = a[id].split(";"), B = b[id].split(";");
+    for (var i = 0; i < Math.max(A.length, B.length); i++) if (A[i] !== B[i]) out[(A[i] || B[i]).split(":")[0]] = 1;
+  });
+  return Object.keys(out).sort().join(",");
+}
+function ub(cw, id, pseudo) { var s = cw.getComputedStyle(cw.document.getElementById(id), pseudo || null); return s.unicodeBidi + "/" + s.textAlign; }
+// جاسوس القراءة (نموذج _blockprotspytest): كل قراءةٍ لنصٍّ في مربع الكتابة أو العناوين، أو لسلفٍ يحويه، عبر كل جالب نص
+function spy(cw) {
+  var d = cw.document, prot = ["ed", "ed2", "side", "hSplit", "hStand"].map(function (i) { return d.getElementById(i); }), n = { reads: 0, on: false };
+  function hit(x) { return !!x && prot.some(function (p) { return p === x || (p.contains && p.contains(x)) || (x.contains && x.contains(p)); }); }
+  [[cw.Node.prototype, "textContent"], [cw.Node.prototype, "nodeValue"], [cw.CharacterData.prototype, "data"], [cw.HTMLElement.prototype, "innerText"],
+   [cw.Element.prototype, "innerHTML"], [cw.Element.prototype, "outerHTML"]].forEach(function (pp) {
+    var ds = Object.getOwnPropertyDescriptor(pp[0], pp[1]);
+    if (!ds || !ds.get) return;
+    Object.defineProperty(pp[0], pp[1], { configurable: true, enumerable: ds.enumerable, set: ds.set, get: function () { if (n.on && hit(this)) n.reads++; return ds.get.call(this); } });
+  });
+  return n;
+}
+function texts(cw) {
+  var out = [];
+  ["ed", "ed2", "side", "hSplit", "hStand"].forEach(function (id) {
+    var tw = cw.document.createTreeWalker(cw.document.getElementById(id), 4), t;
+    while ((t = tw.nextNode())) out.push(t);
+  });
+  return out;
+}
+function dirCount(cw) {
+  return ["ed", "ed2", "side", "hSplit", "hStand"].reduce(function (n, id) { var r = cw.document.getElementById(id); return n + r.querySelectorAll("[dir]").length + (r.hasAttribute("dir") ? 1 : 0); }, 0);
+}
+
+(async function () {
+  try {
+    clearKeys();
+    OPTS_HTML = await fetch(EXT + "options.html").then(function (r) { return r.text(); });
+    var POP = await fetch(EXT + "popup.html").then(function (r) { return r.text(); });
+    var D = new DOMParser().parseFromString(OPTS_HTML, "text/html");
+
+    // ══ ١) الموضع والتسمية والمعرّفات ══
+    var row = D.getElementById("composerRow"), inp = D.getElementById("composerDir");
+    var prev = row && row.previousElementSibling, prev2 = prev && prev.previousElementSibling;
+    check("★ #composerDir في «الاتجاه» › «مفاتيح الاتجاه» بعد صفّ #chatrtl وسطر سببه (#chatWhy)، آخرَ البطاقة",
+      "direction/runSection/chatWhy/chatRow/true",
+      (row && row.closest('[role="tabpanel"]').getAttribute("data-tab")) + "/" + (row && row.closest("section").id) + "/" + (prev && prev.id) + "/" +
+      (prev2 && prev2.id) + "/" + (row && row.parentNode.lastElementChild === row));
+    var lab = D.querySelector('label[for="composerDir"]');
+    check("★ التسمية والسطر تحتها بحروف التصميم، والسطر مربوطٌ بـ aria-describedby", LABEL + "|" + HINT + "|composerHint",
+      (lab ? lab.textContent : "-") + "|" + D.getElementById("composerHint").textContent + "|" + inp.getAttribute("aria-describedby"));
+    check("★ مفتاحٌ واحد (checkbox بدور switch)، ولا خيارا فرضٍ «يمين» و«يسار» ولا عنصر إدخالٍ غيره في الصفّ", "checkbox/switch/1/0/false",
+      inp.type + "/" + inp.getAttribute("role") + "/" + row.querySelectorAll("input, select, button").length + "/" +
+      row.querySelectorAll('input[type="radio"], select').length + "/" + /يمين|يسار/.test(D.getElementById("runSection").textContent));
+    var all = [].map.call(D.querySelectorAll("[id]"), function (e) { return e.id; });
+    var once = IDS_M2C.filter(function (i) { return D.querySelectorAll('[id="' + i + '"]').length !== 1; });
+    // (م4) ومعرّفات «خط الواجهة» و«خط القراءة» الخمسة بعدها (يفحصها _tabstest و_readsettest): خارج القديمة، والصفحة 267 بدونها
+    // (هـ5-ل) ومعرّف سطر رصف في «حول» (يفحصه _optionstest و_tabstest) معها خارج القديمة
+    // (م10-أ) وجملتا الخصوصية وسطر Muse في «حول» (يفحصها _optionstest و_tabstest) معها خارج القديمة
+    var M4 = ["uiFontHead", "readFontRow", "readFontLabel", "readFontHint", "readFont", "rasfLine", "matchesLine", "cfgFileLine", "museLine", "duetLine"];   // (ح-د) ومعها سطر Claude Duet
+    var old = all.filter(function (i) { return IDS_M2C.indexOf(i) < 0 && M4.indexOf(i) < 0; });
+    // (م12) وحذف تخطيطُ الإعدادات (ب) معرّفَي التبويب المحذوف وحدهما (tab-checks وpanel-checks)، فالقديمة 261 والصفحة 265
+    check("★ معرّفات م2-ج الأربعة كلٌّ مرةً واحدة، ولا معرّف مكرّر، والمعرّفات القديمة 261 والصفحة 265", "4//true/261/265",
+      IDS_M2C.length + "/" + once.join(",") + "/" + (all.length === new Set(all).size) + "/" + old.length + "/" + all.filter(function (i) { return M4.indexOf(i) < 0; }).length);
+    var PD = new DOMParser().parseFromString(POP, "text/html");
+    var pids = [].map.call(PD.querySelectorAll("[id]"), function (e) { return e.id; });
+    check("★ النافذة المنبثقة بلا ضابطٍ له (التصميم لا يضعه فيها): لا معرّف ولا نصّ، ومعرّفاتها 30 كما كانت", "false/false/30",
+      (pids.indexOf("composerDir") >= 0) + "/" + (PD.body.textContent.indexOf("مربع الكتابة") >= 0) + "/" + pids.length);
+
+    // ══ ٢) الكتابة بطريق الإعدادات ══
+    var E = await makeFrame("options.html", SEED);
+    var w = E.w, el = E.$("composerDir");
+    check("★ الافتراضي «متوقّف»: المفتاح غير معلَّم وaria-checked=false، وفتح الصفحة لا يكتب cml_composer_dir ولا يحذفه",
+      "false/false/false/0/0/false", [C.settingDefault(K), el.checked, el.getAttribute("aria-checked"), E.mock.localWrites.filter(function (o) { return K in o; }).length,
+      E.removes.filter(function (k) { return k === K; }).length, K in E.store].join("/"));
+    el.click(); await sleep(120);
+    check("★ التفعيل يكتب true في local، وaria-checked يتبعه", "true/true/true", E.store[K] + "/" + el.checked + "/" + el.getAttribute("aria-checked"));
+    el.click(); await sleep(120);
+    check("★ الإطفاء يحذف المفتاح ولا يكتب false", "false/true/false/false", (K in E.store) + "/" + (E.removes.indexOf(K) >= 0) + "/" + el.checked + "/" + el.getAttribute("aria-checked"));
+    E.mock.chrome.storage.local.set({ cml_composer_dir: true }); await sleep(120);
+    var x1 = el.checked + "/" + el.getAttribute("aria-checked");
+    E.mock.chrome.storage.local.set({ cml_composer_dir: "yes" }); await sleep(120);
+    var x2 = el.checked + "/" + E.store[K];
+    await removeLocal(E, [K]);
+    var x3 = el.checked + "";
+    check("★ ما كتبه غيرها يُعرض محصورًا بالمخطط ولا يُعاد كتابته: true مفعَّل، والفاسد «متوقّف»، والحذف «متوقّف»", "true/true|false/yes|false", [x1, x2, x3].join("|"));
+    var syncW = Object.keys(E.mock.syncStore || {}).filter(function (k) { return k.indexOf(K) === 0; }).length +
+      (E.mock.syncWrites || []).filter(function (o) { return K in o; }).length;
+    check("★ في chrome.storage.local وحده: لا cml_composer_dir في sync ولا كتابة", "0", syncW);
+    el.click(); await sleep(120);
+    E.$("tab-reading").click(); await sleep(60);
+    var sz = E.$("readSize"); sz.focus(); sz.value = "120"; sz.dispatchEvent(new w.Event("input", { bubbles: true })); await sleep(60);
+    E.$("readReset").click(); await sleep(120);
+    check("★ «إعادة القراءة كلها» لا تمسّه (ليس من ضوابط القراءة ولا الإعدادات المسبقة)", "true/true/false",
+      E.store[K] + "/" + el.checked + "/" + ("cml_read_size" in E.store));
+    E.$("tab-general").click(); await sleep(40);
+    el.click(); await sleep(120);
+
+    // ══ ٣) المحدِّدات ══
+    var S = C.COMPOSER_SEL, SH = C.composerSheet();
+    var parts = [S.lines].concat(S.holder, S.titles);
+    var bad = parts.filter(function (x) { try { return !CSS.supports("selector(" + x + ")"); } catch (e) { return true; } });
+    check("★ المحدِّدات في CMLConst.COMPOSER_SEL (سطور المحرِّر، والنص المؤقت 3، وعناوين المحادثات 4) يقبلها المتصفح كلها", "8/0/",
+      parts.length + "/" + bad.length + "/" + bad.join(","));
+    var ts = document.createElement("style"); ts.textContent = SH; document.head.appendChild(ts);
+    var L = ts.sheet.cssRules[0], inner = L && L.cssRules ? [].slice.call(L.cssRules) : [];
+    var PT = inner.slice(0, 12), RL = inner[12];
+    check("★ الورقة طبقة cml-point فيها 12 قاعدة plaintext كلها مقبولة (كل محدِّدٍ قاعدةٌ وحده) وقاعدة RLM للنص المؤقت عنصرًا، وتصريحها plaintext وstart بـ!important، ولا سمة dir ولا قاعدة @ غيرها",
+      "cml-point/12/13/true/true/false", (L && L.name) + "/" + (SH.match(/\{ unicode-bidi/g) || []).length + "/" + inner.length + "/" +
+      PT.every(function (r) { return r.style.getPropertyValue("unicode-bidi") === "plaintext" && r.style.getPropertyPriority("unicode-bidi") === "important" &&
+        r.style.getPropertyValue("text-align") === "start" && r.style.getPropertyPriority("text-align") === "important" && r.style.length === 2; }) + "/" +
+      (!!RL && /\[data-composer-placeholder\]::after$/.test(RL.selectorText) && RL.style.length === 1 && /^"\u200f" \/ ""$/i.test(RL.style.getPropertyValue("content"))) + "/" +
+      (/\bdir\b|@(?!layer)/.test(SH.replace(/data-cml/g, ""))));
+    ts.remove();
+
+    // ══ ٤) المحرّك في محادثةٍ مصنوعة ══
+    var cw = await chatFrame(E), cd = cw.document;
+    function $c(id) { return cd.getElementById(id); }
+    var S0 = snap(cw), T0 = texts(cw), D0 = T0.map(function (t) { return t.data; }).join("|");
+    check("★ المفتاح غائب: لا ورقة cml-composer ولا سمةٌ جديدة على <html>، والصفحة مقلوبة (rtl)", "false/rtl/" + "on",
+      !!$c("cml-composer") + "/" + cd.documentElement.dir + "/" + cd.documentElement.getAttribute("data-cml"));
+    var M = cd.querySelectorAll(S.lines).length, MT = S.titles.map(function (x) { return cd.querySelectorAll(x).length; }).join(","),
+        MH = cd.querySelectorAll(S.holder[1]).length;
+    check("★ المحدِّدات تطابق مواضعها في المحادثة المصنوعة: ثلاثة سطور (لا الفارغ ولا النص المؤقت الفارغ)، والعناوين 3 و1 و0 و1", "3/lAr,lEn,lCode/3,1,0,1/2",
+      M + "/" + [].map.call(cd.querySelectorAll(S.lines), function (e) { return e.id; }).join(",") + "/" + MT + "/" + MH);
+    var B0 = [side(cw, $c("lAr")), side(cw, $c("lEn")), side(cw, $c("lCode")), brSide(cw, $c("lEmpty")), side(cw, $c("tEn")), side(cw, $c("tAr")), side(cw, $c("tLong")), side(cw, $c("hEn"))].join(",");
+    check("المطفأ في الصفحة المقلوبة كما في 3.0.0: السطور كلها من اليمين، والعنوان الإنجليزي يمينًا بمحاذاة app-point.css", "R,R,R,R,R,R,…R,R", B0);
+    var PH0 = [side(cw, $c("phAr")), side(cw, $c("phEn")), cw.getComputedStyle($c("phAr"), "::after").content].join(","), PHT = $c("phAr").firstChild.data;
+    var FL0 = cw.getComputedStyle($c("ph"), "::before").cssFloat, UB0 = cw.getComputedStyle($c("lEmpty")).unicodeBidi;
+    var N = spy(cw), MO = [];
+    var mo = new cw.MutationObserver(function (l) { l.forEach(function (m) { MO.push(m.type + ":" + (m.attributeName || "") + ":" + (m.target.id || m.target.nodeName)); }); });
+    ["ed", "ed2", "side", "hSplit", "hStand"].forEach(function (id) { mo.observe($c(id), { attributes: true, childList: true, characterData: true, subtree: true }); });
+    N.on = true;
+    el.click();
+    await until(function () { return !!$c("cml-composer"); }, 3000);
+    await sleep(80);
+    var S1 = snap(cw);
+    check("★ التفعيل في الصفحة يبلغ المحادثة المفتوحة حيًّا: ورقةٌ واحدة cml-composer (data-cml=composer) نصّها CMLConst.composerSheet()، ولا سمة على <html>",
+      "1/composer/true/" + S0.html, cd.querySelectorAll("#cml-composer").length + "/" + ($c("cml-composer") || { getAttribute: function () {} }).getAttribute("data-cml") + "/" +
+      (($c("cml-composer") || {}).textContent === SH) + "/" + S1.html);
+    check("★ كل سطرٍ في مربع الكتابة باتجاه نصّه: العربي من اليمين والإنجليزي من اليسار، والسطر الذي يبدأ بشيفرةٍ معزولة باتجاه ما بعدها (العربي)",
+      "R/L/R/plaintext/start", side(cw, $c("lAr")) + "/" + side(cw, $c("lEn")) + "/" + side(cw, $c("lCode")) + "/" + ub(cw, "lEn"));
+    check("★ والسطر الفارغ على حاله (المؤشر حيث النص المؤقت، لا يقفز إلى اليسار)، والنص المؤقت باتجاه نصّه في موضعه", "R/" + UB0 + "/plaintext/start/" + FL0,
+      brSide(cw, $c("lEmpty")) + "/" + cw.getComputedStyle($c("lEmpty")).unicodeBidi + "/" + ub(cw, "ph", "::before") + "/" + cw.getComputedStyle($c("ph"), "::before").cssFloat);
+    check("★ (مراجعة م2-ج) النص المؤقت عنصرًا: المعرَّب المختلط المعزول («الرد على Claude…») يبقى من اليمين بعلامة RLM خفية بعده، وغير المعرَّب الإنجليزي من اليسار، ونصّه كما كتبه المحرّك",
+      "R,R,none|R,L,\"\u200f\" / \"\"|true/" + PHT, PH0 + "|" + [side(cw, $c("phAr")), side(cw, $c("phEn")), cw.getComputedStyle($c("phAr"), "::after").content.toLowerCase()].join(",") + "|" +
+      (PHT.charCodeAt(0) === 0x2067 && /Claude/.test(PHT)) + "/" + $c("phAr").firstChild.data);
+    check("★ وكل عنوانٍ باتجاه نصّه بمحاذاةٍ إلى بدايته تغلب محاذاة الشريط الجانبي اليمنى: الإنجليزي يسارًا والطويل يُقصّ من آخره، والعربي يمينًا، وعنوان الرأس",
+      "L/R/L…/L/R/plaintext/start", [side(cw, $c("tEn")), side(cw, $c("tAr")), side(cw, $c("tLong")), side(cw, $c("hEn")), side(cw, $c("hStandIn")), ub(cw, "tEn")].join("/"));
+    check("★ تنسيقٌ وحده: لا يتغيّر في العناصر إلا unicode-bidi وtext-align، ورسالة المحادثة (.prose) لا تُمسّ", "text-align,unicode-bidi/" + S0.msg.length,
+      diffProps(cw, S0, S1) + "/" + (S1.msg === S0.msg ? S0.msg.length : "changed"));
+    el.click();
+    await until(function () { return !$c("cml-composer"); }, 3000);
+    await sleep(80);
+    var S2 = snap(cw);
+    N.on = false;
+    var same = Object.keys(S0).filter(function (k) { return S0[k] !== S2[k]; });
+    check("★ الإطفاء يعيد كل شيء كما كان حرفًا: الأنماط المحسوبة كلها (ومعها النص المؤقت)، والرأس، وسمات <html>", "0//" + Object.keys(S0).length,
+      same.length + "/" + same.join(",") + "/" + Object.keys(S2).length);
+    var T1 = texts(cw);
+    check("★ لا سمة dir على مربع الكتابة والعناوين، ولا تغيير فيها (لا سمة ولا عقدة ولا نص)، ولا قراءة لنصّها بأي جالبٍ في التفعيل والإطفاء", "0/0/0/true",
+      dirCount(cw) + "/" + MO.length + "/" + N.reads + "/" + (T1.length === T0.length && T1.every(function (t, i) { return t === T0[i]; }) && T1.map(function (t) { return t.data; }).join("|") === D0));
+
+    // ══ ٥) التداخل ══
+    el.click(); await until(function () { return !!$c("cml-composer"); }, 3000);
+    await setLocal(E, { cml_rtl: false });
+    await until(function () { return cd.documentElement.dir !== "rtl"; }, 3000); await sleep(80);
+    check("★ «عكس الاتجاه» مطفأ (الصفحة من اليسار): الورقة باقية، والسطر العربي والعنوان العربي من اليمين، والإنجليزي من اليسار",
+      "true/R/L/R/L", !!$c("cml-composer") + "/" + side(cw, $c("lAr")) + "/" + side(cw, $c("lEn")) + "/" + side(cw, $c("tAr")) + "/" + side(cw, $c("tEn")));
+    check("★ (مراجعة م2-ج) و«عكس الاتجاه» مطفأ: النص المؤقت المعرَّب المعزول من اليمين، وغير المعرَّب من اليسار", "R,L,true",
+      [side(cw, $c("phAr")), side(cw, $c("phEn")), [0x2067, 0x2068].indexOf($c("phAr").firstChild.data.charCodeAt(0)) >= 0].join(","));
+    el.click(); await until(function () { return !$c("cml-composer"); }, 3000); await sleep(60);
+    check("★ وبلا المفتاح في الصفحة غير المقلوبة: العربي من اليسار كما في الموقع", "L/L", side(cw, $c("lAr")) + "/" + side(cw, $c("tAr")));
+    el.click(); await until(function () { return !!$c("cml-composer"); }, 3000);
+    await setLocal(E, { cml_rtl: true });
+    await until(function () { return cd.documentElement.dir === "rtl"; }, 3000); await sleep(60);
+    var c1 = [ub(cw, "lEn"), side(cw, $c("lEn")), side(cw, $c("tEn"))].join(",");
+    await setLocal(E, { cml_chatrtl: false }); await sleep(120);
+    var c2 = [ub(cw, "lEn"), side(cw, $c("lEn")), side(cw, $c("tEn"))].join(",") + "/" + (cd.querySelectorAll("[data-cml-dir]").length);
+    await setLocal(E, { cml_chatrtl: true }); await sleep(120);
+    var c3 = [ub(cw, "lEn"), side(cw, $c("lEn")), side(cw, $c("tEn"))].join(",") + "/" + (cd.querySelectorAll("#msgBox[data-cml-dir]").length);
+    check("★ «ضبط اتجاه نص المحادثة» مفعَّلًا ومطفأً لا يغيّر مربع الكتابة والعناوين، ويبقى يعمل في رسالة المحادثة وحدها",
+      "plaintext/start,L,L|plaintext/start,L,L/0|plaintext/start,L,L/1", [c1, c2, c3].join("|"));
+    var RS0 = null;
+    await setLocal(E, { cml_read_size: 120 });
+    await until(function () { return !!$c("cml-read"); }, 3000); await sleep(60);
+    RS0 = $c("cml-read").textContent;
+    var r1 = [!!$c("cml-composer"), ub(cw, "lEn"), side(cw, $c("lEn")), cw.getComputedStyle($c("lEn")).zoom].join(",");
+    el.click(); await until(function () { return !$c("cml-composer"); }, 3000); await sleep(60);
+    var RS1 = $c("cml-read").textContent;
+    check("★ ومع ورقة القراءة: الورقتان معًا، ومربع الكتابة لا يكبر بضابط الحجم، وورقة القراءة واحدةٌ حرفًا بالمفتاح وبدونه",
+      "true,plaintext/start,L,1|size|true", r1 + "|" + cd.documentElement.getAttribute("data-cml-read") + "|" + (RS0 === RS1 && RS0.indexOf("plaintext") < 0));
+    await removeLocal(E, ["cml_read_size"]);
+    el.click(); await until(function () { return !!$c("cml-composer"); }, 3000);
+    await setLocal(E, { cml_enabled: false });
+    await until(function () { return !$c("cml-composer"); }, 3000);
+    var m1 = !!$c("cml-composer") + "/" + side(cw, $c("tEn"));
+    await setLocal(E, { cml_enabled: true });
+    await until(function () { return !!$c("cml-composer"); }, 3000);
+    check("★ المفتاح الرئيس مطفأ يرفع الورقة والإضافة كلها (الصفحة كما في الموقع)، وتشغيله يعيدها", "false/L|true", m1 + "|" + !!$c("cml-composer"));
+    el.click(); await until(function () { return !$c("cml-composer"); }, 3000); await sleep(80);
+    var S3 = snap(cw), same3 = Object.keys(S0).filter(function (k) { return S0[k] !== S3[k]; });
+    check("★ وبعد هذا كله، والمفتاح مطفأ: كل شيءٍ كما كان أول مرة حرفًا", "0/", same3.length + "/" + same3.join(","));
+
+    // ══ ٦) ملف الإعدادات ══
+    el.click(); await sleep(120);
+    var n = E.blobs.length;
+    E.$("cfgExport").click();
+    await until(function () { return E.blobs.length > n; }, 4000);
+    var F = JSON.parse(await blobText(E));
+    check("★ ملف الإعدادات يحمل cml_composer_dir بقيمته (true)", "true", F.settings.cml_composer_dir);
+    var G = JSON.parse(J(F)); G.settings.cml_composer_dir = false;
+    var cf0 = E.confirms.length;
+    feed(E, "cfgImportFile", J(G));
+    await until(function () { return !(K in E.store); }, 4000); await sleep(120);
+    check("★ واستعادة ملفٍ فيه false تحذف المفتاح بعد تأكيدٍ يسرد «مفعّل ← متوقّف»، والمفتاح يتبعها", "false/true/false/false",
+      (K in E.store) + "/" + /اتجاه مربع الكتابة وعناوين المحادثات: مفعّل ← متوقّف/.test(E.confirms.slice(cf0).join("|")) + "/" + el.checked + "/" + el.getAttribute("aria-checked"));
+    G.settings.cml_composer_dir = true; cf0 = E.confirms.length;
+    feed(E, "cfgImportFile", J(G));
+    await until(function () { return E.store[K] === true; }, 4000); await sleep(120);
+    check("★ وملفٌ فيه true يكتبه بعد تأكيدٍ يسرد «متوقّف ← مفعّل»، والمفتاح يتبعه", "true/true/true/true",
+      E.store[K] + "/" + /اتجاه مربع الكتابة وعناوين المحادثات: متوقّف ← مفعّل/.test(E.confirms.slice(cf0).join("|")) + "/" + el.checked + "/" + el.getAttribute("aria-checked"));
+
+    // ══ ٧) موقعٌ آخر: لا شيء والمفتاح مفعَّل ══
+    // قشرةٌ مستقلة بتخزينٍ مفتاحُه مفعَّل، في إطارٍ ثانٍ (الأول باقٍ بمستمعيه على تخزين القشرة الأولى)
+    var M2 = makeChromeMock({ session: false });
+    Object.assign(M2.localStore, { cml_enabled: true, cml_rtl: true, cml_composer_dir: true, cml_schema: 1 });
+    DICT = "dict-support.js"; CHROME_VAR = "__supChrome"; BOX = "chatbox2";
+    var sw2 = await chatFrame({ mock: M2 });
+    await sleep(200);
+    var s1 = !!sw2.document.getElementById("cml-composer") + "/" + ["lEn", "tEn", "hEn"].filter(function (id) {
+      var st = sw2.getComputedStyle(sw2.document.getElementById(id)); return st.unicodeBidi === "plaintext"; }).length;
+    M2.chrome.storage.local.remove([K]); M2.fireChanged({ cml_composer_dir: { oldValue: true } }, "local"); await sleep(200);
+    check("★ في موقعٍ غير claude.ai (مركز المساعدة) لا ورقة ولا أثر والمفتاح مفعَّل، ولا بإطفائه", "false/0|false", s1 + "|" + !!sw2.document.getElementById("cml-composer"));
+    DICT = "dictionary.js"; CHROME_VAR = null; BOX = "chatbox";
+
+    check("★ لا أخطاء JavaScript", "0", jsErrors);
+  } catch (e) {
+    check("لا استثناء في الاختبار", "-", String(e && e.stack || e));
+  }
+  clearKeys();
+  document.title = "composer " + pass + "/" + total;
+})();
+</script>
